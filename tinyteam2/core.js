@@ -16,7 +16,7 @@ import { sfx, unlock, isMuted, setMuted } from '/penalty/sound.js';
 import { mergeGeometries } from '/penalty/lib/BufferGeometryUtils.js?v=2';
 import { ROOMS } from './rooms.js?v=3';
 import { makeWorld, MOVE } from '/shared/future/phys.js?v=2';
-import { makeInput, KEYS } from './input.js?v=4';
+import { makeInput, KEYS } from './input.js?v=5';
 import { makeNet } from './net.js?v=5';
 import { makeHud, makeRoomScreen, WHO, FACE, STAR, esc, named } from './ui.js?v=13';
 import { PAIR } from '/shared/future/heroes.js?v=1';
@@ -437,7 +437,7 @@ function heard(m) {
   if (m.t === 'rd' && S.wait && S.wait.n === m.n) { S.wait = null; S.newHost = false; E.freeze = false; HUD.wait(null); IN.on = true; G.big('GO!', '', 900); return; } if (m.t === 'no') { if (NET.host) open(S.at); return; } if (m.t === 'hb') return;
   if (m.t === 'lv' && m.n === S.n) return;   // (said twice)
   if (m.t === 'lv') { S.names = m.names; HUD.names(S.names); open(m.id, m.seed, m.n, m.tale); return; } if (m.t === 'rd') { S.ready = m.n; if (S.built === m.n) both(); return; }
-  if (m.t === 'mp') { S.stars = m.stars; S.wins = m.wins; S.at = m.at; S.names = m.names; HUD.names(S.names); toMap(); return; } if (m.t === 'm') { if (MAP && m.s && S.phase === 'map') MAP.apply(m.s); return; } if (m.t === 'i') { Object.assign(FARIN, { x: m.x, y: m.y, jump: m.j, power: m.p }); return; }
+  if (m.t === 'mp') { S.stars = m.stars; S.wins = m.wins; S.at = m.at; S.names = m.names; HUD.names(S.names); toMap(); return; } if (m.t === 'm') { if (MAP && m.s && S.phase === 'map') MAP.apply(m.s); return; } if (m.t === 'mk') { if (MAP && NET.host && S.phase === 'map') MAP.go(m.n); return; } if (m.t === 'i') { Object.assign(FARIN, { x: m.x, y: m.y, jump: m.j, power: m.p }); return; }
   if (m.t === 'nx') { if (S.phase === 'result') nextStep(m.k); return; } if (m.t === 'pick') { onPlay(m.id); return; } if (m.t === 're') { if (!NET.host) return; if (AGAIN) S.tale = m.tale || { id: '' }; if (m.tale) return; if (S.phase === 'map') { if (m.ph !== 'map') tellMap(); } else if (m.g === S.n) { for (const x of LOG) if (x.i > m.i) NET.send({ ...x, t: 'e', g: S.n }); } else if (S.level) NET.send({ t: 'lv', id: S.at, seed: S.seed, n: S.n, names: S.names }); } }   // (back after a break: the events he missed, or the level or the map that was opened meanwhile)
 NET.on.open = () => { S.mode = 'room'; S.me = NET.host ? 'a' : 'b'; S.names = NET.host ? { a: NET.name, b: NET.other } : { a: NET.other, b: NET.name }; HUD.names(S.names); hideScreens(); sfx.star(1); ROOM.save(); NET.on.error = errText; S.hello = AGAIN ? null : NET.host ? [`${NET.other.toUpperCase()} IS HERE!`, ''] : [`${NET.other.toUpperCase()}'S ROOM`, `You are ${NET.name}`]; if (!NET.host) { LOAD.querySelector('b').textContent = `${NET.other.toUpperCase()}'S ROOM`; } if (NET.host) S.n += Math.floor(Math.random() * 1e6); whenAll(async () => { if (S.mode !== 'room') return; if (NET.host) { const l = (AGAIN && AGAIN.lv) || QS.get('level'); if (l && AGAIN) for (let i = 0; i < 60 && !S.tale; i++) await rest(50);   /* (what happened meanwhile, from the friend: he answers at once) */ const q = S.tale; S.tale = AGAIN = null; if (q && q.id === l) open(l, q.seed, q.n, q); else if (l) open(l); else toMap(); } }); };
 // while one of them builds the level his pictures stand still now and then: the other one hears that he is there
@@ -514,7 +514,7 @@ async function others() { const fonts = Promise.race([nameReady(), rest(2500)]);
   const map = MAPFILE ? import(MAPFILE) : null; if (map) map.catch(() => {});
   if (!FAST && !S.hurry) { bar(72, 'Warming up…'); await E.warm((t) => bar(72, t)); mark('warm'); }   // (the start page's own things for the plain way of drawing, and the small test how fast this device draws)
   bar(80, 'Putting them into the van…');
-  if (map) await map.then(async (m) => { mark('map code'); MAP = await m.makeMap({ DAY, figs: FIG, E, levels: LEVELS.filter((l) => !l.test && l.sky).map((l) => ({ id: l.id, name: l.name, need: l.need, powers: l.powers, level: l })), low, onPlay: (id) => { GO = id; }, snd: SND, onTap: () => { tapT = 0.25; } }); }).catch((e) => { MAP = null; quietly('map.js')(e); });
+  if (map) await map.then(async (m) => { mark('map code'); MAP = await m.makeMap({ DAY, figs: FIG, E, levels: LEVELS.filter((l) => !l.test && l.sky).map((l) => ({ id: l.id, name: l.name, need: l.need, powers: l.powers, level: l })), low, onPlay: (id) => { GO = id; }, onGo: (n) => NET.send({ t: 'mk', n }), snd: SND, onTap: () => { tapT = 0.25; } }); }).catch((e) => { MAP = null; quietly('map.js')(e); });
   mark('map made'); if (MAP && !FAST) { bar(90, 'Lighting up the galaxy…'); await rest(0); if (SND.early) SND.early(); /* (the audio engine is made here, 80 ms; it still sounds only after the first tap) */ await Promise.all([unseen(MAP.root).then(() => mark('unseen')), HUD.firstMap().then(() => mark('first map'))]); }   /* (the map and its card drawn once with everything that is still hidden: else it stands still at the first look and again when a road rolls out) */
   await fonts; bar(100, 'Ready!'); S.all = true; E.hold = HOLD; there(); for (const m of LATE.splice(0)) heard(m); if (S.phase === 'menu') soon(); }
 (async () => {
