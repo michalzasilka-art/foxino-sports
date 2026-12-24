@@ -532,7 +532,7 @@ function renderStart() { S.stars = store.get(SAVE.stars, {}); nameIt(); const r 
 // Who has no star yet comes from PLAY straight into planet 1, without the map (which is not even made then: toMap makes it). ?map=1 = to the map all the same (tests)
 const fresh = () => !!window.TT.page && !QS.has('map') && !sum(store.get(SAVE.stars, {}));
 const begin = (mode) => whenAll(() => { S.mode = mode; S.active = 'a'; S.me = 'ab'; S.names = { ...WHO }; HUD.names(S.names); const l = QS.get('level') || (fresh() ? 'l1' : ''); if (l) open(l); else toMap(); });
-const devices = () => { sfx.click(); hideScreens(); NET.libs().catch(() => {}); roomPage(); $('rErr').textContent = ''; $('rName').value = oldName(); };
+const devices = () => { sfx.click(); hideScreens(); NET.warm(); roomPage(); $('rErr').textContent = ''; $('rName').value = oldName(); };
 $('oneBtn').onclick = () => { sfx.click(); begin('split'); }; $('aloneBtn').onclick = () => { sfx.click(); if (OWN.get()) whenAll(() => OWN.on()); else begin('solo'); }; $('playBtn').onclick = devices; $('friendBtn').onclick = () => { if (!HOME.keys()) { devices(); return; } sfx.click(); HOME.page('friend'); }; $('homeBack').onclick = () => { sfx.click(); HOME.page(); };
 const oldName = () => store.get(SAVE.name, '') || store.get('tiny-name', '') || store.get('tennis-name', '') || '';   /* (a name is no star: it may come from the older games) */
 const myName = () => { const n = $('rName').value.trim().replace(/\s+/g, ' ').slice(0, 12); if (n) store.set(SAVE.name, n); return n; };   /* (no name typed: he is called like his robot) */
