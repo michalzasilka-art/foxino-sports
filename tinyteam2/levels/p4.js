@@ -124,6 +124,7 @@ export default {
     G.on('flap', ({ w, id }) => {
       const c = D.cubes.find((x) => x.it.id === id), o = G.other(w), O = D.ord[o], f = D.flaps[w]; if (!c || c.state !== 'home' || f.t >= 0) return; c.it.lock(true); f.t = 0; f.c = c; f.ok = c.ok && !O.busy && !!O.q[O.i]; c.state = 'flap'; if (!f.ok && !O.busy) O.tries++;
       if (f.ok) { O.busy = true; G.snd.play('fold'); this.yes(G, O.q[O.i], O.tries); return; }   /* (the right cube in the flap IS the answer: it counts and is spoken now, not only when the friend has carried it to the train) */ G.sfx.aww(); G.lose(5, f.flat); G.say(w, O.busy ? `Wait. ${G.WHO[o]} has one now.` : `No. ${G.WHO[o]} does not need that.`, 1800); });
+    G.on('cubeback', ({ id }) => { const c = D.cubes.find((x) => x.it.id === id); if (c && (c.state === 'home' || c.state === 'over') && !c.it.held) { G.fx.dust(c.it.pos, 1); c.it.back(); } });
     G.on('load', ({ w, id }) => {
       const c = D.cubes.find((x) => x.it.id === id), O = D.ord[w]; if (!c || c.state !== 'over') return; c.state = 'fly'; c.on = O.i; c.of = w; c.it.lock(true); const p = this.loadAt(D, w, c.on, V()); c.it.to({ x: p.x, y: p.y, z: p.z }, 0.7, 1.6, () => { c.state = 'on'; G.snd.play('drop'); });
       O.i++; O.tries = 0; O.busy = false; for (const x of D.cubes) if (x.w === G.other(w)) x.ok = false; D.happy = 1; G.points(50, G.P[w].pos); G.act(w, 'throw'); if (D.step === 4 && (G.mode === 'solo' ? D.ord.a.i + D.ord.b.i > 1 : D.ord.a.i > 1 && D.ord.b.i > 1)) { D.step = 5; G.snd.play('win'); D.happy = 2; } });
@@ -199,17 +200,22 @@ export default {
   },
   once(D, k) { return D.told[k] ? false : (D.told[k] = true); },
 
+  // can he walk to it: is it on (or at the edge of) the floor of the second stop on his own side
+  reach(D, w, p) { const s = SIDE[w], q = D.F.flat(s, V(P2.x0, 0, P2.z0)), r = D.F.flat(s, V(P2.x1, 0, P2.z1)), m = 0.9; return p.x > Math.min(q.x, r.x) - m && p.x < Math.max(q.x, r.x) + m && p.z > Math.min(q.z, r.z) - m && p.z < Math.max(q.z, r.z) + m; },
+
   // ---------- the cubes through the floor
   cubeStep(G, D, dt) {
     for (const w of WHO) {
       const f = D.flaps[w], it0 = G.P[w].carry, c0 = it0 && D.cubes.find((c) => c.it === it0), p = G.P[w].pos;
-      if (c0 && (G.mode === 'solo' || G.moves(w))) { if (c0.state === 'home' && f.t < 0 && Math.hypot(p.x - f.flat.x, p.z - f.flat.z) < 1.7 && G.T - (f.sent || -9) > 0.8) { f.sent = G.T; G.emit('flap', { w, id: it0.id }); } if (c0.state === 'over') { const q = this.gate2(w), g = D.F.flat(SIDE[w], V(q.x, SIDE[w] > 0 ? 0 : -0.7, q.z)); if (Math.hypot(p.x - g.x, p.z - g.z) < 1.5 && G.T - (f.sl || -9) > 0.8) { f.sl = G.T; G.emit('load', { w, id: it0.id }); } } }
+      if (c0 && (G.mode === 'solo' || G.moves(w))) { if (c0.state === 'home' && f.t < 0 && Math.hypot(p.x - f.flat.x, p.z - f.flat.z) < 1.7 && G.T - (f.sent || -9) > 0.8) { f.sent = G.T; G.emit('flap', { w, id: it0.id }); } if (c0.state === 'over' && c0.of === w) { const q = this.gate2(w), g = D.F.flat(SIDE[w], V(q.x, SIDE[w] > 0 ? 0 : -0.7, q.z)); if (Math.hypot(p.x - g.x, p.z - g.z) < 1.5 && G.T - (f.sl || -9) > 0.8) { f.sl = G.T; G.emit('load', { w, id: it0.id }); } } }
       if (f.t < 0) continue; f.t += dt; const c = f.c, it = c.it;
       if (!f.ok) { f.g.rotation.x = 0.35 * Math.sin(f.t * 22) * Math.exp(-f.t * 4); if (f.t > 0.4 && !f.home) { f.home = true; it.to(it.home, 0.9, 2.6); } if (f.t > 1.5) { f.t = -1; f.home = false; f.g.rotation.x = 0; it.locked = !it.mesh.visible; c.state = 'home'; } continue; }
       // the plate turns over once, the cube goes down here and comes up there
       const u = cl((f.t - 0.35) / 1), here = u < 0.5, q = here ? f.flat : f.far, e = here ? 1 - u * 2 : u * 2 - 1; f.g.rotation.x = PI * sm(u); it.fly = null; it.rest = true; it.on = null; it.yaw = PI; if (f.t < 0.35) it.pos.lerp(_d.set(f.flat.x, 0.35, f.flat.z), 1 - Math.exp(-14 * dt)); else it.pos.set(q.x, 0.35 - 0.8 * (1 - e), q.z); c.s = 0.35 + 0.65 * sm(e);
-      if (f.t >= 1.35) { f.t = -1; f.g.rotation.x = 0; c.s = 1; it.rest = false; it.vy = 1.5; it.locked = false; c.state = 'over'; c.of = G.other(w); it.home.set(f.far.x, 0, f.far.z); G.snd.play('pop', 4); }
+      if (f.t >= 1.35) { f.t = -1; f.g.rotation.x = 0; c.s = 1; it.rest = false; it.vy = 1.5; it.locked = false; c.state = 'over'; c.of = G.other(w); it.home.set(f.far.x, 0, f.far.z); it.lay = null; it.lone = 0; G.snd.play('pop', 4); }   // (lay = where it lay before: that is on the OTHER side now. With it the rule `comes` would fly the cube back to where its new owner cannot go)
     }
+    // whatever happens: a cube that nobody holds and that lies where the one who needs it cannot go is back at its place after 4 s
+    if (G.host) for (const c of D.cubes) { const it = c.it; if ((c.state !== 'home' && c.state !== 'over') || !it.mesh.visible || it.held || it.fly || it.locked || this.reach(D, c.state === 'over' ? c.of : c.w, it.pos)) { c.far = 0; continue; } if ((c.far = (c.far || 0) + dt) > 4) { c.far = 0; G.emit('cubeback', { id: it.id }); } }
   },
 
   // ---------- the wheel
