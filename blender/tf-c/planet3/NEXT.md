@@ -6,6 +6,10 @@ Decided by the lead: A, THE FOLDING BOX, is the level; B, THE PARCEL MOON, is th
 ## Build
 `bash go_cg.sh <work folder>`: build, checks (gaps, joints, one plane, grips), packing into `tinyteam2/models/parcels.glb` + `parcels.json`, table in `PARCELS.md` (from `PARCELS-head.md`). Test page: `page.html` + `server.cjs`.
 
+## Checks
+- My own (`check_cg.py`, `same_plane.py`): 0 wrong. No gap at the hinges (900 rays, five folds), none in the closed carton (6,000 rays), nothing flickers. 16 places in one plane are left under the flat carton, same colour, on the ground: nobody sees them.
+- Blender asset check (`qa.py`, 74 pieces, result in the notes: `asset-check.json`): **no piece passes it without a remark.** All remarks were read and accepted: no UV map or UV on one point (the kit has no pictures on it), light strips and signs that float a few mm to cm over their surface, double points at hard edges and colour borders, pieces that do not stand on the ground on purpose. It found no normals the wrong way, no broken edges and no flicker.
+
 ## For the others
 - Coder 1 builds the level. `layout` in `cg_scenes.js` is an example to copy from, fuller than a room should be.
 - Coder 2: `fold.js` in the agreed form (`F.k`, `F.mat(1)`, `F.mat(-1)`, always the same matrices, right after `F.update(dt)`).
