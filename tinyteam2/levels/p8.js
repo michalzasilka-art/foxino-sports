@@ -12,13 +12,13 @@ import { askHtml, itemOf, fits, showRight, makeTags } from '/shared/future/taskt
 import { show } from '/shared/future/show.js?v=3';
 import { check } from '/shared/future/lesson.js?v=3';
 import { place, load, COL, PLACES as P0 } from './clockwork.js?v=4';
-import { makeLost, freed } from '../lost.js?v=15';
+import { makeLost, freed } from '../lost.js?v=16';
 import { kitGate, plainLight } from '/shared/future/gatekit.js?v=3';
 import { makeGuide } from '/shared/future/guide.js?v=3';
-import { puffTo } from '/shared/future/mate.js?v=4';
+import { puffTo } from '/shared/future/mate.js?v=5';
 import { makeBips } from '/shared/future/bips.js?v=1';
-import { makeWords, tint } from './clockwords.js?v=9';
-import { makeFilms, loadFilms } from './clockfilm.js?v=7';
+import { makeWords, tint } from './clockwords.js?v=10';
+import { makeFilms, loadFilms } from './clockfilm.js?v=8';
 import { makeLight } from './clocklight.js?v=1';
 import { makeTeacher } from '/shared/future/teach.js?v=4';
 import { SAVE, store } from '../save.js?v=2';

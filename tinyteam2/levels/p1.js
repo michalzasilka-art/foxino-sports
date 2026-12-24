@@ -11,12 +11,12 @@ import { makeClay } from '/shared/future/forms.js?v=1';
 import { askHtml, giveOf, itemOf, showRight, sayAsk, rightIndex, want, fits, makeTags } from '/shared/future/tasktags.js?v=3';
 import * as FUTURE from '/shared/future/future.js?v=1';
 import { place, live, hide, load, redress, pad, F1, PLACES as P0 } from './diner.js?v=21';
-import { makeLost } from '../lost.js?v=15';
+import { makeLost } from '../lost.js?v=16';
 import { kitGate, plainLight } from '/shared/future/gatekit.js?v=3';
 import { makeGuide } from '/shared/future/guide.js?v=3';
-import { puffTo } from '/shared/future/mate.js?v=4';
+import { puffTo, makeAlive } from '/shared/future/mate.js?v=5';
 import { makeBips } from '/shared/future/bips.js?v=1';
-import * as ends from '../ends.js?v=13';
+import * as ends from '../ends.js?v=14';
 import { furnish, load as loadAlive } from './dineralive.js?v=50';
 import { teach1 } from './p1teach.js?v=5';
 import { todo, flyIn, keys, faceKey, noNudge } from './calm.js?v=1';
@@ -84,7 +84,7 @@ export default {
     D.lost = makeLost(G, { places: P0.bips, points: [40, 20], secs: 5, van: P0.van, K: D.K, when: () => !D.first && (D.hey || D.k > 0) && !this.open(G), off: () => this.open(G), bip: (i) => B.figure({ size: 2, color: [0xff8f33, 0x2f9bf0, 0xff78b4, 0x47c46a, 0x8f6bff][i], top: ['lamp', 'propeller', 'leaf', 'phones', 'spoon'][i], act: 'wait' }) });
     this.finale(G); D.duel = this.duel(G); G.on('hello', () => { D.hi = G.T; for (const w of ['a', 'b']) G.tell(w, null); if (D.alive.cheer) D.alive.cheer(); D.bips.tell('right', TRAY); G.big('WELCOME!', 'The guests are hungry', 1500); G.snd.play('bell'); });
     const lid = G.paint(new THREE.LatheGeometry([[0.001, 0.99], [0.12, 0.92], [0.05, 0.8], [0.34, 0.72], [0.56, 0.5], [0.67, 0.12], [0.76, 0]].reverse().map(([a, b]) => new THREE.Vector2(a, b)), 16), 0xc9d0de); ends.l1(G, { tray: tr, guests: D.guests, lid, part, at: TRAY, up: P0.guest.y, ring: D.ring, spot: [[2.7, 6.3, PI + 0.35], [-0.85, 7.3, PI], [1.15, 7.5, PI + 0.1], [-2.6, 6.4, PI - 0.35]] });
-    D.teach = teach1(G, D, (on) => this.first(G, on)); D.alive = furnish(G, D, D.kit ? { look: FUTURE } : {}); G.on('order', () => { if (D.first) D.alive.wanted(LOOSE); }); if (D.kit) redress(G.root); G.named.length = 0;   // (cooks, belts, stools, glasses, doors, signs, loose food, the roof: Coder 4)
+    /* (the friend ALONE lives, Coder 4: beside the player, pointing at the open question; an open gate he finds by himself) */ D.pal = makeAlive(G, { ask: () => (this.open(G) && D.need && !D.busy && !D.fin ? D.T : null) }); D.teach = teach1(G, D, (on) => this.first(G, on)); D.alive = furnish(G, D, D.kit ? { look: FUTURE } : {}); G.on('order', () => { if (D.first) D.alive.wanted(LOOSE); }); if (D.kit) redress(G.root); G.named.length = 0;   // (cooks, belts, stools, glasses, doors, signs, loose food, the roof: Coder 4)
   },
   // a thing goes back to where it was at the start of the level · it hangs where it is
   home(it) { const q = it.data; q.off = q.gone = 0; q.f = { ...q.f0 }; q.way = q.way0; { const h = q.way ? q.way(window.TT.S.T) : q.f; it.pos.set(h.x, h.y, h.z); }   /* (at once: in the first picture it must not lie on the tray any more) */ it.mesh.scale.setScalar(1); it.show(true); it.fly = null; it.vy = 0; },
@@ -234,7 +234,7 @@ export default {
     this.how(G); if (D.calm && G.host && !D.hey && !D.fin && ['a', 'b'].some((w) => !G.P[w].out && Math.hypot(G.P[w].pos.x - SPOT.x, G.P[w].pos.z - SPOT.z) < 1.5)) { D.hey = true; this.next(G, 0); }
     if (G.host && !D.calm && !D.hey && !D.fin && (['a', 'b'].some((w) => G.P[w].pos.z > -3.6) || G.T > 40)) { D.hey = true; G.emit('hello', {}); G.after(2.2, () => { if (!D.fin) this.next(G, 0); }); }
     if (G.host && !D.fin && !D.asked && G.left < SECS + 6 && !D.duel.on) { D.asked = true; G.emit('space', { list: this.wishes(G) }); }   // (everybody sees the great moment, also the slow ones)
-    if (D.fin) this.floating(G, dt); D.alive.step(dt);
+    if (D.fin) this.floating(G, dt); D.alive.step(dt); D.pal();
   },
 
   // ---------- THE GREAT MOMENT: no weight, one wide picture. Four tasks of the lesson (made by the host): catch the right box, or the pieces one after the other
