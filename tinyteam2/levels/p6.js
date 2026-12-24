@@ -10,6 +10,7 @@ import { makeLost } from '../lost.js?v=5';
 import { plainLight } from '/shared/future/gatekit.js?v=1';
 import { makeGuide } from '/shared/future/guide.js?v=1';
 import { makeBips } from '/shared/future/bips.js?v=1';
+import { makeFilms, loadFilms } from './workshopfilm.js?v=1';
 const GOO = '<svg viewBox="0 0 24 24"><path d="M12 2.500c3.200 4.600 5.500 7.700 5.500 11a5.500 5.500 0 0 1-11 0c0-3.300 2.300-6.400 5.500-11z" fill="currentColor"/><path d="M3 21.500c2-2 4 0 6-1s3 1 5 .5 4.500-1 7 .5" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"/></svg>', FAN = '<svg viewBox="0 0 24 24"><path d="M2 9h12a3 3 0 1 0-3-3M2 13h17a3 3 0 1 1-3 3M2 17h8a2.500 2.500 0 1 1-2.500 2.500" fill="none" stroke="currentColor" stroke-width="2.300" stroke-linecap="round"/></svg>';
 const PI = Math.PI, WHO = ['a', 'b'], SIDE = { a: 1, b: -1 }, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), sm = (t) => { t = cl(t); return t * t * (3 - 2 * t); }, mix = (a, b, k) => a + (b - a) * k, NAME = { a: '{A}', b: '{B}' };
 export const LUNGS = true;                       // false = without the lungs: he sneezes them straight up to his hat
@@ -21,10 +22,10 @@ const K0 = { climb: 1, leg: 4, lift: 5, pocket: 6, hand: 7, hat: 9, cord: 10 };
 export default {
   id: 'l6', name: "GIANT'S WORKSHOP", room: 'space', sky: ['giant', { turn: 180 }], area: { x: -24, z: -92, w: 48, d: 200 }, time: 330, stars: [450, 750, 1000], how: 'A giant sleeps here. Climb up to the cord of his lamp and wake him up. He talks in his sleep: do what he says!',
   powers: { a: { id: 'glue', name: 'GOO', icon: GOO }, b: { id: 'wind', name: 'FAN', icon: FAN } }, at: P0.start, steps: STEPS,
-  load: (G) => Promise.all([ready(), load(G)]),
+  load: (G) => Promise.all([ready(), load(G), loadFilms(G)]),
   build(G) {
     const D = G.data; Object.assign(D, { k: -1, t0: 0, sent: -9, on: { a: false, b: false }, aim: { a: null, b: null }, next: { a: 0, b: 0 }, hot: { a: '', b: '' }, near: { a: null, b: null }, fl: { a: null, b: null }, low: { a: -9, b: -9 }, fall: { a: { t: 0 }, b: { t: 0 } }, up: 0, jt: { a: -9, b: -9 }, eye: { a: false, b: false }, shots: [], deep: 0, hs: 0, sub: 0, pump: 0, ball: { a: false, b: false }, slide: { a: 0, b: 0 } });
-    for (const w of WHO) G.P[w].held = false; G.deep = -5; G.view = { ...G.view, dist: 8.6, high: 2, pitch: 0.2, turn: 0.6, reach: 1.3 }; D.mats = { use: G.mat('glow', { color: 0x2fd8d0 }), way: G.mat('glow', { color: 0xffc24a }) };
+    for (const w of WHO) G.P[w].held = false; G.deep = -5; G.view = { ...G.view, dist: 9.8, high: 2, pitch: 0.2, turn: 0.6, reach: 1.3 }; D.mats = { use: G.mat('glow', { color: 0x2fd8d0 }), way: G.mat('glow', { color: 0xffc24a }) };
     place(G, D); for (const o of D.O) for (const t of o.S) t.act = action(VERB[t.kind], t.kind, t.color);
     // goo and air on their way
     { const goo = new THREE.SphereGeometry(0.26, 10, 8), air = new THREE.TorusGeometry(0.34, 0.07, 6, 18), some = (n, g, mat) => Array.from({ length: n }, () => { const m = new THREE.Mesh(g, mat); m.visible = false; m.userData.noCast = true; return G.add(m); }); D.ammo = { a: some(4, goo, G.mat('gloss', { color: D.goo })), b: some(6, air, G.mat('glow', { color: 0xdff8ff })) }; }
@@ -42,13 +43,13 @@ export default {
     G.on('slide', ({ w }) => { if (D.slide[w]) return; D.slide[w] = G.T; G.pose(w, 'hang'); G.snd.play('whistle', 3); D.low[w] = -9; D.fl[w] = null; const c = D.cord.along(0.4); G.pull(w, { x: c.x + SIDE[w] * 0.3, y: c.y + 0.4, z: c.z }, { speed: 6 }); });
     G.on('ball', ({ w }) => { D.ball[w] = true; G.pose(w, ''); G.snd.play('click'); if (!D.ball[G.other(w)]) { G.say(w, 'I am too light!', 1800); G.say(G.other(w), `${G.WHO[w]} is on the ball. Come too!`, 2200); } this.cards(G); });
     G.on('sync', ({ d, h }) => { if (!G.host) { if (Math.abs(D.deep - d) > 0.12) D.deep = d; if (Math.abs(D.hs - h) > 0.08) D.hs = h; } });
-    G.on('done', () => { if (D.over) return; D.over = true; for (const w of WHO) G.tell(w, null); G.points(300, { x: 0, y: 22, z: -19 }); G.snd.play('switch'); G.after(0.45, () => { D.GI.wake(); G.snd.play('win'); G.after(1.2, () => G.win()); }); });
+    G.on('done', () => { if (D.over) return; D.over = true; for (const w of WHO) G.tell(w, null); G.points(300, { x: 0, y: 22, z: -19 }); G.snd.play('click'); G.after(0.5, () => { D.film.stand(); G.win(); }); });
 
     // ---------- the lost Bips, the side contest, the arrows
     const B = D.bips = makeBips({ scene: G.root, W: G.W, low: G.E.low });
     D.lost = makeLost(G, { places: P0.bips, words: ['shoe', 'key', 'book', 'cup', 'lamp', 'ball', 'umbrella'], points: [40, 20], secs: 5, van: P0.van, K: D.K2, when: () => G.T > 6 && !D.over && D.k < K0.lift, bip: (i) => B.figure({ size: 2, color: [0xff8f33, 0x2f9bf0, 0xff78b4, 0x47c46a, 0x8f6bff][i], top: ['lamp', 'cap', 'propeller', 'phones', 'spoon'][i], act: 'wait' }) });
     this.duel(G); D.guide = makeGuide(G, { area: () => 'r', links: {}, goal: (w) => { const g = this.goal(G, w); return g && { stop: 1.4, ...g, in: 'r' }; } });
-    D.K.done(); D.K2.done(); G.add(D.K2.root);
+    D.film = makeFilms(G, D); G.film(D.film.end); D.K.done(); D.K2.done(); G.add(D.K2.root);
   },
   // the side contest on the bench: big buttons pop up everywhere
   duel(G) {
@@ -57,7 +58,7 @@ export default {
     D.duel = plainLight(G, () => G.duel({ ...P0.bell, name: 'CATCH THE BUTTONS', how: 'Run and touch them. Who is faster?', look: [0, -48], secs: 20, start: () => M.forEach((c, k) => seat(c, k, 0)), end: () => { for (const c of M) { c.on = false; c.g.visible = false; } }, update: (d) => M.forEach((c, k) => { if (c.on && G.T > c.from + 0.15) for (const w of d.near(c.x, c.z)) if (Math.hypot(G.P[w].pos.x - c.x, G.P[w].pos.z - c.z) < 1.1) d.touch(`${k}:${c.i}`, w, 'box', { k, i: c.i }); }) }));
     D.duel.got.box = ({ w, k, i, at }) => { const c = M[k]; if (c.i !== i || !D.duel.on) return; G.fx.confetti(V(c.x, 0.8, c.z), 0.4, 8); G.snd.play('star', 1); D.duel.add(w, 1); seat(c, k, i + 1, at); }; D.catch = M; },
 
-  start(G) { if (G.FIG.a.gadget) { G.FIG.a.gadget('goo'); G.FIG.b.gadget('fan'); } G.speed('a', 1.3); G.speed('b', 1.3); this.enter(G, 0); G.big("GIANT'S WORKSHOP", 'Climb up and wake him up', 1900); },
+  start(G) { const film = G.data.film.first(); if (G.FIG.a.gadget) { G.FIG.a.gadget('goo'); G.FIG.b.gadget('fan'); } G.speed('a', 1.3); G.speed('b', 1.3); this.enter(G, 0); if (!film) G.big("GIANT'S WORKSHOP", 'Climb up and wake him up', 1900); },
   ring(G, ...ids) { for (const t of G.data.T) t.on = ids.includes(t.id); },
   // the partner's way is free: the big cog rolls away
   cog(G, i) { const D = G.data, c = D.cog[i]; if (c.open != null) return; c.open = G.T; G.W.remove(c.b.solid); G.snd.play('roll'); },
@@ -69,19 +70,21 @@ export default {
     if (S.hand) { D.GI.dream(1); D.feather.visible = true; D.hs = 0; } else { D.GI.dream(0); D.feather.visible = false; }
     if (S.lung) { D.up = 0; G.big('AAAAH!', 'He yawns!', 1500); G.snd.play('roll'); for (const w of WHO) { G.freeze(w, true); G.after(0.7, () => { if (!G.P[w].far) G.pull(w, D.GI.at('mouth', [0, 0, -1]), { speed: 13 }); }); }
       G.after(2.1, () => { D.inside = true; D.lung.visible = true; for (const b of D.bel) b.g.visible = true; for (const w of WHO) { G.freeze(w, false); G.put(w, { x: SIDE[w] * 2.7, y: 0.2, z: P0.lung.z - 3.6 }, 0); } this.cards(G); G.big('WHOA!', 'We are in his lungs!', 1500); }); }
+    if (k === K0.leg - 2) D.film.look('leg'); else if (k === K0.lift) D.film.look('belly'); else if (k === K0.hat) D.film.look('hat');   /* (one short look down: how high they are, the tiny van) */
     if (S.up) { D.GI.sneeze(); G.after(1, () => this.hat(G)); }
     this.cards(G);
   },
   // out of the lungs: he sneezes, both fly out of his mouth on to his hat
   out(G) { const D = G.data; if (D.outT) return; D.outT = G.T; for (const w of WHO) { G.tell(w, null); G.freeze(w, true); } D.GI.sneeze(); G.big('ATCHOO!', '', 1300); G.snd.play('splash');
-    G.after(0.9, () => { D.inside = false; D.lung.visible = false; for (const b of D.bel) b.g.visible = false; for (const w of WHO) { const m = D.GI.at('mouth', [SIDE[w] * 0.8, 0, -4]); G.freeze(w, false); if (!G.P[w].far) G.put(w, { x: m.x, y: m.y, z: m.z - 2 }, 0); } this.hat(G); }); },
-  hat(G) { const D = G.data; D.hatT = G.T; for (const w of WHO) { const R = D.R[w === 'a' ? 'brim-2' : 'brim-8']; if (!G.P[w].far) this.fly(G, w, Math.max(3, R.at(0, 0).y - G.P[w].pos.y + 2.4), () => R.at(0, -0.35)); } },
+    G.after(0.9, () => { D.inside = false; D.lung.visible = false; for (const b of D.bel) b.g.visible = false; for (const w of WHO) { const m = D.GI.at('mouth', [SIDE[w] * 0.8, 0, -4]); G.freeze(w, false); if (!G.P[w].far) G.put(w, { x: m.x, y: m.y, z: m.z - 2 }, 0); } this.hat(G); D.film.look('sneeze'); }); },
+  hat(G) { const D = G.data; D.hatT = G.T; for (const w of WHO) { const R = D.R[w === 'a' ? 'brim-2' : 'brim-8']; if (!G.P[w].far) this.fly(G, w, Math.max(3, R.at(0, 0).y - G.P[w].pos.y + 2.4), () => R.at(0, -0.35), 5); } },
 
   // ---------- a jelly (or a sneeze) throws him: he flies to the place by himself, the stick only helps a little
-  fly(G, w, high, to) { const p = G.P[w], q = to(), g = G.MOVE.g, secs = Math.sqrt(2 * high / g) + Math.sqrt(2 * Math.max(0.2, high - (q.y - p.pos.y)) / (g * 1.3)); G.launch(w, high, { x: (q.x - p.pos.x) / secs, z: (q.z - p.pos.z) / secs }, 0); G.data.fl[w] = { to, t: G.T, secs }; },
+  // bow = how far he swings out to the front on his way (round the edge over him)
+  fly(G, w, high, to, bow = 0) { const p = G.P[w], q = to(), g = G.MOVE.g, secs = Math.sqrt(2 * high / g) + Math.sqrt(2 * Math.max(0.2, high - (q.y - p.pos.y)) / (g * 1.3)); G.launch(w, high, { x: (q.x - p.pos.x) / secs, z: (q.z - p.pos.z) / secs }, 0); G.data.fl[w] = { to, t: G.T, secs, bow }; },
   // down the cord: he hangs on it and swings with it, then he stands on the ball
   down(G, w) { const D = G.data, p = G.P[w], u = (G.T - D.slide[w] - 0.55) / 2.7; if (u < 0 || p.out) return; if (u < 1) { const m = 0.5 + (D.cord.length - 2.2) * (u < 0.15 ? u * u / 0.3 : u - 0.075) / 0.925, q = D.cord.along(m); p.held = true; p.pull = null; p.on = null; p.ground = false; p.air = 1; p.vel.set(0, 0, 0); p.pos.set(q.x + SIDE[w] * 0.32, q.y - 1.5, q.z); p.yaw = 0; } else if (p.held) { p.held = false; G.put(w, { on: D.R.ball, x: SIDE[w] * 1.0, z: 0, y: 0.1 }, 0); G.pose(w, ''); } },
-  glide(G, w) { const D = G.data, p = G.P[w], f = D.fl[w]; if (!f) return; const t = G.T - f.t, r = Math.max(0.12, f.secs - t); if (p.out || p.pull || t > 0.25 && p.ground || t > f.secs + 0.8) { D.fl[w] = null; return; } const q = f.to(), vx = (q.x - p.pos.x) / r, vz = (q.z - p.pos.z) / r, v = Math.hypot(vx, vz), m = v > 11 ? 11 / v : 1; p.vel.x = vx * m + (p.want.x || 0) * 0.3; p.vel.z = vz * m + (p.want.z || 0) * 0.3; },
+  glide(G, w) { const D = G.data, p = G.P[w], f = D.fl[w]; if (!f) return; const t = G.T - f.t, half = f.bow && t < f.secs * 0.45, r = Math.max(0.12, (half ? f.secs * 0.45 : f.secs) - t); if (p.out || p.pull || t > 0.25 && p.ground || t > f.secs + 0.8) { D.fl[w] = null; return; } const q = f.to(), vx = (q.x - p.pos.x) / (f.secs - t > 0.12 ? f.secs - t : 0.12), vz = (q.z - (half ? f.bow : 0) - p.pos.z) / r, v = Math.hypot(vx, vz), m = v > 11 ? 11 / v : 1; p.vel.x = vx * m + (p.want.x || 0) * 0.3; p.vel.z = vz * m + (p.want.z || 0) * 0.3; },
 
   // who has what to read
   cards(G) {
@@ -126,7 +129,7 @@ export default {
   update(G, dt) {
     const D = G.data, T = G.T, P = G.P, S = STEPS[D.k], GI = D.GI; if (!S) return;
     // the shots arrive: goo makes puddles, air makes jellies
-    D.shots = D.shots.filter((s) => { if (T < s.t0 + s.secs) return true; const st = s.w === 'a' ? 1 : 2; s.t.L.forEach((j, n) => { j.state = st; j.t = 9; j.born = T + n * 0.09; }); G.snd.play(st === 1 ? 'splash' : 'spring'); if (st === 2) G.points(10 * Math.min(3, s.t.L.length), s.t.at()); this.cards(G); return false; });
+    D.shots = D.shots.filter((s) => { if (T < s.t0 + s.secs) return true; const st = s.w === 'a' ? 1 : 2; s.t.L.forEach((j, n) => { j.state = st; j.t = 9; j.born = T + n * 0.09; }); G.snd.play(st === 1 ? 'splash' : 'boing'); if (st === 2) G.points(10 * Math.min(3, s.t.L.length), s.t.at()); this.cards(G); return false; });
     for (const w of WHO) { const p = P[w];
       // the ring he can hit: the nearest one that needs his tool
       let b = null, best = 1e9; if (!p.out && !D.duel.on) for (const t of D.T) if (t.on && t.state === (w === 'a' ? 0 : 1) && !(t.busy > T)) { const q = t.at(), d = Math.hypot(q.x - p.pos.x, q.y - p.pos.y, q.z - p.pos.z); if (d < t.far && d < best) { best = d; b = t; } } D.aim[w] = b;
@@ -135,7 +138,7 @@ export default {
       // his last safe place on the narrow ledges, and how deep he may fall
       if (p.ground && p.on && p.on.kind === 'field' && !p.on.frame) { const s = p.on, c = Math.cos(s.yaw), n = Math.sin(s.yaw), dx = p.pos.x - s.x, dz = p.pos.z - s.z, u = dx * c - dz * n, v = dx * n + dz * c, at = (u, v, o) => o.set(s.x + u * c + v * n, p.pos.y, s.z - u * n + v * c), a = Math.max(0, s.w / 2 - 0.6), b = Math.max(0, s.d / 2 - 0.7); at(cl(u, -a, a), cl(v, -b, b), p.safe); p.safe.y = s.y; p.so = null; if (s.rim) { const e = s.w / 2 - 0.1, f = s.d / 2 - 0.1; if (Math.abs(u) > e || v < -f) at(cl(u, -e, e), Math.max(v, -f), p.pos); } }   /* (a rim: nobody walks off a narrow ledge, he has to jump) */ if (p.ground) { const y = this.low(G, w); if (p.pos.y > y || y > 38) D.low[w] = Math.max(y, p.pos.y - 3.2); else D.low[w] = -9; } if (!p.ground && !p.pull && !D.fl[w] && D.low[w] > 0 && p.pos.y < D.low[w]) { const f = G.W.floor(p.pos.x, p.pos.y, p.pos.z); if (!f || f.y < this.low(G, w)) G.back(w); }
       // a jelly under him
-      if (T - D.jt[w] > 0.45 && p.vel.y <= 0.6) for (const j of D.jelly) { if (j.state !== 2 || !j.high || T < (j.born || 0) + 0.3) continue; const q = j.at(), dy = p.pos.y - q.y; if (dy < -0.3 || dy > 1 || Math.hypot(q.x - p.pos.x, q.z - p.pos.z) > j.r) continue; const u = j.up && p.hold ? j.up : j; D.jt[w] = T; this.fly(G, w, u.high, u.to); G.emit('boing', { w, j: j.i, up: u !== j ? 1 : 0 }); break; }
+      if (T - D.jt[w] > 0.45 && p.vel.y <= 0.6) for (const j of D.jelly) { if (j.state !== 2 || !j.high || T < (j.born || 0) + 0.3) continue; const q = j.at(), dy = p.pos.y - q.y; if (dy < -0.3 || dy > 1 || Math.hypot(q.x - p.pos.x, q.z - p.pos.z) > j.r) continue; const u = j.up && p.hold ? j.up : j; D.jt[w] = T; this.fly(G, w, u.high, u.to, j.bow); G.emit('boing', { w, j: j.i, up: u !== j ? 1 : 0 }); break; }
     }
     // the belly: his feet are glued, he blows, it goes up
     if (S.lift) { const q = D.feet.at(), me = P.b, in_ = Math.hypot(me.pos.x - q.x, me.pos.z - q.z) < 1.6 && me.pos.y > 14, own = G.mine('b') && !me.far; D.blow = !D.sub && D.on.b && in_ && D.feet.state === 1; if (own && D.blow) me.vel.x = me.vel.z = 0; if (own && D.on.b && !D.sub && !D.feet.state && me.ground) { me.vel.z -= 14 * dt; if (T > (D.slip || 0)) { D.slip = T + 2.5; G.say('b', 'Whoa! I slide away. Glue my feet!', 1600); } } D.deep = cl(D.deep + dt * (D.blow ? 0.5 : -0.22)); } else { D.blow = false; D.deep = cl(D.deep - dt * 0.4); } GI.deep = D.deep;
@@ -160,7 +163,7 @@ export default {
   draw(G, rdt) {
     const D = G.data, T = G.T, cams = D.cams = window.TT.view().map((v) => v.cam); D.GI.sort(cams);
     // the lens: on the bench as always, on him it looks straight at him
-    for (const w of WHO) { const p = G.P[w].pos, to = p.y > 1.8 || D.inside ? { x: p.x, z: p.z + 10 } : null; if (to || D.eye[w]) G.look(w, to); D.eye[w] = !!to; }
+    for (const w of WHO) { const to = this.eye(G, w); if (to || D.eye[w]) G.look(w, to); D.eye[w] = !!to; }
     // jellies and rings
     for (const j of D.jelly) { const g = j.g, age = T - (j.born || 0), on = j.state > 0 && age > 0; if (g.visible !== on) g.visible = on; if (!on) continue; j.t += rdt; if (j.state === 1) { const s = sm(age / 0.25); g.scale.set(s * 1.05, 0.1 * s + 0.02, s * 1.05); } else { const u = cl(age / 0.45), k = 1 - Math.pow(1 - u, 3), b = jellyBeat(cl(j.t / 0.7)), w = 1 + 0.025 * Math.sin(T * 3 + j.i), o = u < 1 ? 1 + 0.25 * Math.sin(PI * u) : 1; g.scale.set(b[0] * (0.95 + 0.05 * k) / w, Math.max(0.1, k) * b[1] * w * o, b[2] * (0.95 + 0.05 * k) / w); } }
     for (const t of D.T) { const m = t.m, on = t.on && t.state < 2 && !(t.busy > T); m.visible = on; if (!on) continue; const q = t.at(); m.material = D.aim[t.state ? 'b' : 'a'] === t ? D.mats.way : D.mats.use; m.position.set(q.x, q.y + (t.s > 1.4 ? 0.5 : 0.35), q.z); m.scale.setScalar(t.s * (1 + 0.08 * Math.sin(T * 5))); }
@@ -171,9 +174,11 @@ export default {
     for (const o of D.O) for (const t of o.S) { if (!t.g.visible) continue; const u = T - t.at, on = o.state === 'done' && t.n === o.right, near = D.near[o.doer] && D.near[o.doer].t === t, h = t.m.parent; t.big += ((near ? 1 : 0) - t.big) * (1 - Math.exp(-10 * rdt)); h.scale.setScalar(1 + 0.12 * t.big); h.rotation.z = T - t.no < 0.6 ? 0.14 * Math.sin((T - t.no) * 34) * (1 - (T - t.no) / 0.6) : 0;
       if (t.kind === 'wheel') t.m.rotation.z = on ? u * 3 : u < 0.5 ? 0.6 * Math.sin(u * 12) : 0; else if (t.kind === 'button') t.m.scale.y = 1 - 0.5 * (u < 0.35 ? Math.sin(PI * u / 0.35) : on ? 0.6 : 0); else if (t.kind === 'rope') for (const q of t.parts[0]) q.scale.y = 1 + (u < 0.6 ? 0.35 * Math.sin(PI * u / 0.6) : on ? 0.2 : 0); else for (const q of t.parts[0]) q.scale.setScalar(on ? 1 : 0.001); if (t.tried && T - t.no > 0.9) t.g.visible = false; }
     for (const c of D.cog) if (c.open != null) { const u = sm((T - c.open) / 1.4); c.g.rotation.z = u * 5 * c.s; c.g.position.x = c.s * (8.2 + 9 * u); c.g.position.y = 13.5 - 6 * u * u; c.g.visible = u < 1; }
-    if (D.feather.visible) { const f = D.feather, y = (D.fy || D.pocket.y + 3.4) + (D.fan ? 0.9 : 0); f.position.x = D.feX(T); f.position.y += (y + 0.25 * Math.sin(T * 1.9) - f.position.y) * (1 - Math.exp(-3 * rdt)); f.position.z = D.pocket.z - 1.5; f.rotation.set(0.3 * Math.sin(T * 1.3), 0.4 * Math.sin(T * 0.7), 0.5 + 0.35 * Math.sin(T * 1.5)); }
+    if (D.feather.visible) { const f = D.feather, y = (D.fy || D.pocket.y + 3.4) + (D.fan ? 0.9 : 0); f.position.x += (D.feX(T) - f.position.x) * (1 - Math.exp(-6 * rdt)); f.position.y += (y + 0.25 * Math.sin(T * 1.9) - f.position.y) * (1 - Math.exp(-3 * rdt)); f.position.z = D.pocket.z - 1.5; f.rotation.set(0.3 * Math.sin(T * 1.3), 0.4 * Math.sin(T * 0.7), 0.5 + 0.35 * Math.sin(T * 1.5)); }
     for (const c of D.catch) { c.g.visible = c.on && T > c.from; if (c.g.visible) { c.g.rotation.y += rdt * 2; c.g.position.y = 0.4 + 0.25 * Math.abs(Math.sin(T * 4)); } }
-    this.far(G); D.guide.draw(rdt); D.lost.draw(rdt); const at = [G.P.a.pos, G.P.b.pos]; D.K.update(rdt, at, cams); D.K2.update(rdt, at, cams); D.bips.update(rdt, { t: T, people: [G.P.a, G.P.b], cams }); },
+    this.far(G); D.film.tick(rdt); D.guide.draw(rdt); D.lost.draw(rdt); const at = [G.P.a.pos, G.P.b.pos]; D.K.update(rdt, at, cams); D.K2.update(rdt, at, cams); D.bips.update(rdt, { t: T, people: [G.P.a, G.P.b], cams }); },
+  // the lens on him: always a little over what stands behind (toe, belly, fingers), and it looks along the way
+  eye(G, w) { const D = G.data, p = G.P[w].pos, y = p.y, z = p.z, to = (pitch, x = 0, d = 10) => ({ x: p.x + x, z: z + d, pitch }); if (D.inside) return to(0.32); if (D.slide[w]) return to(0.06); if (y < 1.8 && z < -30) return null; if (y > 39) return to(0.4); if (z < -31.4) return to(mix(0.04, 0.5, sm((y - 15) / 4))); if (y > 31) return D.k <= K0.hand + 1 && !D.outT ? to(0.1, -SIDE[w] * 12, 8) : to(0.4); if (y > 14.2 && z > -21) return to(0.86); if (z < -22) return to(1.04); return to(mix(1.02, 0.66, sm((z + 22) / 7))); },
   // what belongs to another part of the way is not drawn
   far(G) { const D = G.data, k = D.k, lo = Math.min(G.P.a.pos.y, G.P.b.pos.y); D.O.forEach((o, i) => { const on = i < 2 ? k >= K0.climb && k <= K0.lift : i === 2 ? k >= K0.leg && k <= K0.hand : k >= K0.hat - 1; for (const t of o.S) if (!t.tried) t.g.visible = on; }); for (const q of D.lost.list) if (q.state !== 'free') q.root.visible = q.p.y > 5 ? k >= K0.climb && k <= K0.lift : lo < 9 && k < K0.lift; },
   end(G) { if (G.data.film) G.data.film.stop(); },
