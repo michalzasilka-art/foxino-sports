@@ -201,7 +201,7 @@ export default {
     // the tickling
     if (S.tickle) { D.blow = D.on.b && this.tickles(G); him.laugh = cl(him.laugh + dt * (D.blow ? 0.7 : -0.5)); D.tick = Math.max(0, D.tick + dt * (D.blow ? 1 : -0.3)); } else D.blow = false;
     if (S.bells) { him.dance = cl(him.dance + dt); const n = Math.floor(T - D.bt) + 1; if (n >= 1 && n <= 12 && n !== D.bn) { D.bn = n; him.act('ring'); G.snd.play('bell'); G.big(NUM[n - 1], '', 780); } }
-    D.lost.tick(dt); if (!G.host) return;
+    D.lost.tick(dt); if (S.words === 0 && D.gate.T.state === 'idle') D.gate.T.asked = !!(D.lost.at && !D.lost.at.away); /* (the gate waits while a lost Bip asks) */ if (!G.host) return;
     // ---------- only the host
     const go = (ok) => { if (ok && T - D.sent > 0.8 && T - D.t0 > 0.3) { D.sent = T; G.emit('step', { k: D.k + 1 }); } }, t = T - D.t0, all = (f) => WHO.every((w) => f(P[w].pos, P[w]));
     if (S.pillow) { if (T > D.nx) { D.ci = (D.ci || 0) + 1; const w = WHO[D.ci % 2], p = P[w].pos, lie = D.C.some((c) => c.on && !c.back && c.c === D.want[w]), c = D.hits[w] < NEED && (!lie || Math.random() < 0.3) ? D.want[w] : Math.floor(Math.random() * 4); D.nx = T + 1.05; G.emit('toss', { i: D.ci, c, x: +cl(p.x + (Math.random() - 0.5) * 5, -12, 12).toFixed(2), z: +cl(p.z + (Math.random() - 0.4) * 5, -30, -4).toFixed(2) }); } if (T > D.sx) { D.sx = T + 7; G.emit('stamp', { s: D.ci % 2 }); } go(D.hits.a >= NEED && D.hits.b >= NEED); }
