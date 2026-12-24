@@ -28,7 +28,7 @@ function test(e) { if (DRAWS.has(e)) return DRAWS.get(e); let ok = true; try { i
 export const picOf = (w) => { const p = isPic(w) ? String(w).trim() : rawPic(w); return !p || isAddress(p) || /^\d+$/.test(p) || draws(p) ? p : null; };
 
 // ---------- the voice: British first, voices of the device first
-// A voice in the list is not yet a voice that speaks (seen in Edge: three British ones, each ends with 'synthesis-failed'). So at the first touch one is tried without a sound; one that fails is never asked again and the next one takes over.
+// A voice in the list is not yet a voice that speaks (seen on a PC whose screens and headphones were off: three British ones, each ends with 'synthesis-failed'). So at the first touch one is tried without a sound; one that fails is never asked again and the next one takes over.
 // When none is left the device counts as without voice: hasVoice() turns to false, and a loudspeaker that stands alone becomes its word, on the page and in the room
 const SY = typeof speechSynthesis !== 'undefined' ? speechSynthesis : null, hear = new Set(), LIVE = new Set(), broken = new Set(), silent = new Map(), idOf = (v) => v.voiceURI + '|' + v.name, APPLE = typeof navigator !== 'undefined' && /Apple/.test(navigator.vendor || '') && navigator.maxTouchPoints > 0; let voice = null, token = 0, unlocked = false;
 const choose = () => { if (!SY) return null; const all = SY.getVoices().map((v) => ({ v, l: (v.lang || '').replace('_', '-').toLowerCase() })).filter((x) => x.l.startsWith('en') && !broken.has(idOf(x.v))), rank = (x) => (x.v.localService ? 0 : 4) + (x.l === 'en-gb' ? 0 : 1) + (/compact|eloquence|espeak|whisper|zarvox|bells|novelty/i.test(x.v.voiceURI + x.v.name) ? 8 : 0); all.sort((a, b) => rank(a) - rank(b)); voice = all.length ? all[0].v : null; return voice; };
@@ -45,6 +45,8 @@ export function speak(text, { rate = 0.88, tap = false } = {}) { const s = spoke
 // the first touch: iPhones speak only after a first word inside a touch, and here every device shows whether its voice works
 const trial = () => { if (!SY || SY.speaking || SY.pending) return; const v = voice || choose(); if (!v && !APPLE) return; try { const u = new SpeechSynthesisUtterance(APPLE ? ' ' : 'a'); if (v) { u.voice = v; u.lang = v.lang; } u.volume = 0; u.onerror = (x) => { if (v && isBad(x.error) && fail(v)) setTimeout(trial, 40); }; self.__try = u; SY.speak(u); } catch (e) { /* no voice */ } };
 if (SY && typeof addEventListener !== 'undefined') { const on = APPLE ? ['touchend', 'click', 'keydown'] : ['pointerup', 'keydown'], f = () => { if (unlocked) return; unlocked = true; const had = !!(voice || choose()); trial(); if (!had) voiceReady.then(() => setTimeout(trial, 100)); for (const n of on) removeEventListener(n, f, true); }; for (const n of on) addEventListener(n, f, true); }
+// headphones or a screen with sound came later, or the page is opened again: the broken voices get a new chance
+if (SY && typeof document !== 'undefined' && document.addEventListener) { const again = () => { if (!unlocked || !broken.size || document.hidden) return; broken.clear(); silent.clear(); choose(); trial(); }; document.addEventListener('visibilitychange', again); try { navigator.mediaDevices.addEventListener('devicechange', () => setTimeout(again, 800)); } catch (e) { /* not known here */ } }
 export const can = { pic: hasPic, key: rawPic /* the picture itself: two words with the same one never stand in one question */, get sound() { return hasVoice() && !isMuted(); } };
 
 // ---------- what is on it: text, picture, loudspeaker
