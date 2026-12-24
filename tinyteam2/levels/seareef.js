@@ -31,8 +31,9 @@ export function land(G, D, H, K, P5) {
   for (let z = -8, i = 0; z < 240; z += low ? 9 : 7, i++) { if (z > 44 && z < 160) continue; const s = i % 2 ? 1 : -1, x = s * (9.6 + 1.6 * R()); if (!free(x, z, 0.6)) continue; const [m, c] = FOOT[(i * 7 + 3) % FOOT.length]; add(m, x, 0, z, { color: c, s: 0.55 + 0.2 * R(), yaw: m === 'coral-fan' ? s * PI / 2 : R() * 6 }); add('grass', x - s * 0.8, 0, z + 1, { color: GRN }); add('stones-1', x + s * 0.4, 0, z - 1, { color: ROSE, s: 0.5 }); }
   // in the deep, below the boat: big soft shapes
   for (let z = 64, i = 0; z < 150; z += low ? 10 : 8, i++) { const s = i % 2 ? 1 : -1; add(FOOT[(i * 3) % 9][0], s * (11 + 5 * R()), DEEP, z, { color: FOOT[(i * 3) % 9][1], s: 1.5 + 0.5 * R() }); if (!low) add('kelp-' + (1 + i % 2), -s * (12 + 4 * R()), DEEP, z + 3, { color: GRN, s: 1.4 }); }
-  // lamps beside the way
-  const lamps = (z0, z1) => { for (let z = z0, i = 0; z < z1; z += 8.5, i++) { const s = i % 2 ? 1 : -1; for (const x of [s * 4.7, s * 5.6, s * 10.8]) if (free(x, z, -0.9)) { add('lampweed', x, 0, z, { yaw: s > 0 ? PI : 0, color: SUN }); break; } } }; lamps(1, 40); lamps(159, 238);
+  // lamps beside the way, never right before a letter
+  const LET = P5.reefs.flatMap((r) => [...r.jelly.map(([x, , z]) => [x, z]), ...r.clam]), before = (x, z) => LET.some(([a, b]) => Math.abs(a - x) < 2 && z < b + 1 && z > b - 7.5);
+  const lamps = (z0, z1) => { for (let z = z0, i = 0; z < z1; z += 8.5, i++) { const s = i % 2 ? 1 : -1; for (const x of [s * 4.7, s * 5.6, s * 6.4, s * 10.8, -s * 4.7, -s * 5.6]) if (free(x, z, -0.9) && !before(x, z)) { add('lampweed', x, 0, z, { yaw: s > 0 ? PI : 0, color: SUN }); break; } } }; lamps(1, 40); lamps(159, 238);
   // small things that roll away from the feet
   if (G.scatter) for (const [z, d] of [[14, 30], [172, 30], [220, 26]]) { const S = G.scatter({ shapes: ['star', 'ball'], colors: [0xffbe52, 0xf9a2bc, 0xfff1dc, 0xa080f2], r: 0.13 }); S.fill({ x: 0, y: 0.02, z, w: 21, d, n: low ? 24 : 46, h: 0.1 }); }
   // far away the lightest form is enough, and in the blue nobody sees the small things: from how many metres on

@@ -84,6 +84,8 @@ Nothing else glows in these three. On the page: white glass = read this, dark gl
 | `alive.js`, `alivemore.js` + `models/alive.glb` | belts, cooks, doors, lamps, signs, floating things, a roof that opens, no weight |
 | `scatter.js`, `crumbs.js` | hundreds of small things that roll away |
 | `zip.js`, `fold.js` | two halves of the ground that a slider closes; a floor that folds up along its middle, so each player's wall is his floor |
+| `sealight.js`, `bubbles.js` | light painted under water (a creeping net, the bright roof of the water, rays that swing); bubbles in one drawing, from a crumb of air to one that holds a figure |
+| `song.js` | a small orchestra of five notes that fit in every order: pipes, a deep voice that answers, a funny wrong one, a chord at the end |
 | `wide.js` | the great moment: one wide lens for both |
 | `guide.js` | arrows of light to the next thing to do |
 | `space.js`, `drift.js`, `pieces.js` + `models/van.glb`, `nest.glb` | van, mother whale, rings, stars, post boxes; clouds and stones; big models that lie far away |

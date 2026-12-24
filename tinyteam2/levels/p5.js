@@ -30,7 +30,7 @@ const SEA = { weight: 0.42, high: 0.85, speed: 1.16, sink: 2.5, stroke: 3.3, str
 const NEAR = { A: 'E', E: 'I', I: 'E', O: 'U', U: 'O', B: 'P', P: 'B', C: 'K', K: 'C', G: 'J', J: 'G', S: 'C', M: 'N', N: 'M', T: 'D', D: 'T', F: 'V', V: 'F', W: 'V', L: 'R', R: 'L', H: 'N', Y: 'J' }, ABC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', WORDS = [0, 4, 6];   // (the steps in which there are words)
 
 export default {
-  id: 'l5', name: 'BUBBLE OCEAN', room: 'space', sky: ['sea', { turn: 180 }], area: { x: -40, z: -26, w: 80, d: 300 }, time: 480, stars: [600, 950, 1250], how: 'The reef has lost its song! Spell six words: {b} blows bubbles, {a} throws the net of light.',
+  id: 'l5', name: 'BUBBLE OCEAN', room: 'space', sky: ['sea', { turn: 180 }], area: { x: -40, z: -26, w: 80, d: 300 }, time: 600, stars: [700, 1150, 1550], how: 'The reef has lost its song! Spell six words: {b} blows bubbles, {a} throws the net of light.',
   powers: { a: { id: 'net', name: 'NET OF LIGHT', icon: NET }, b: { id: 'bubble', name: 'BUBBLES', icon: BUB } }, at: P5.start,
   load: (G) => Promise.all([ready(), load(G), /[?&]grey=1/.test(location.search) ? null : loadPlanets({ low: G.E.low }).then((s) => { SPACE = s; }).catch(() => null)]),
   build(G) {
