@@ -2,7 +2,7 @@
 // ALONE nobody has to be the other one: both rows of buttons have their words on his own side, the friend jumps underneath (p4mate.js).
 //   build: D.teach = teach4(G, D, level);   start: D.teach.start();   draw: D.teach.draw(rdt); D.teach.help(rdt);   end: D.teach.stop();
 import { makeTeacher } from '/shared/future/teach.js?v=5';
-import { askStep } from '/shared/future/tasktags.js?v=4';
+import { askStep } from '/shared/future/tasktags.js?v=5';
 import { SAVE, store } from '../save.js?v=2';
 import { P1, P2, V } from './railland.js?v=9';
 

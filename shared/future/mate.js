@@ -1,5 +1,5 @@
 // FUTURE KIT · THE FRIEND (Coder 4, 24 Dec 2026). ALONE one leads one of the two; the other one is a helper: he comes along by himself, does his own half visibly, and nothing ever waits for a change of faces.
-//   import { makeAlive, makeMate, go, makeLazy, tipGate } from '/shared/future/mate.js?v=6';
+//   import { makeAlive, makeMate, go, makeLazy, tipGate } from '/shared/future/mate.js?v=7';
 //
 // 1  HE COMES ALONG      build:  D.mate = makeMate(G, { goal, gates, off });      update:  D.mate();
 //      goal(m)   where m should go now, { x, z, stop } or null (the same function that shows the arrows, guide.js)      gates()  word gates: he follows through the door with the right word as soon as the other one is through
@@ -10,7 +10,7 @@
 // 4  HE IS ALIVE      makeAlive, at the end: beside the player, ahead, waving, jumping, pointing, glad
 // He never answers a question. As soon as one becomes the other one, his own thumb leads him.
 import * as THREE from '/penalty/lib/three.module.min.js';
-import { shownTags } from './tasktags.js?v=4';
+import { shownTags } from './tasktags.js?v=5';
 import { host } from './host.js?v=1';
 const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 export function puffTo(G, m, v) {

@@ -7,15 +7,15 @@
 //   run      full speed and light at the same time, the rail ends, it jumps, turns over and lands on the rail of the other city (railfilm.js)
 // The place and the track: railland.js. The test player: tests/bot-p4.js. The state is worked out on both devices; what somebody decides comes as an event, the host's train corrects the other one twice a second.
 import * as THREE from '/penalty/lib/three.module.min.js';
-import { askHtml, sayAsk, showRight, rightIndex, makeTags } from '/shared/future/tasktags.js?v=4';
+import { askHtml, sayAsk, showRight, rightIndex, makeTags } from '/shared/future/tasktags.js?v=5';
 import { show } from '/shared/future/show.js?v=4';
-import { teach4 } from './p4teach.js?v=7';
+import { teach4 } from './p4teach.js?v=8';
 import { mate4 } from './p4mate.js?v=3';
-import { says, noNudge } from './calm.js?v=2';
+import { says, noNudge } from './calm.js?v=3';
 import { FACE } from '../ui.js?v=19';
 import { load, place, STAR, MOON, P1, P2, P3, MARKS, markSvg, pin, sign, flower, perch, pad, flap, wheel, bar, cube, ledge, buds, FU, noCast, V, cl, sm, PI, USE, WAY } from './railland.js?v=9';
 import { makeFilms } from './railfilm.js?v=9';
-import { makeAlive } from '/shared/future/mate.js?v=6';
+import { makeAlive } from '/shared/future/mate.js?v=7';
 import { makeGuide } from '/shared/future/guide.js?v=3';
 
 const WHO = ['a', 'b'], SIDE = { a: 1, b: -1 }, LEN = 3.42, TAIL = 2 * LEN, BACK = -PI / 2, Z0 = { x: 0, y: 0 }, _o = V(), _d = V(), _t = { p: V(), q: new THREE.Quaternion() };
