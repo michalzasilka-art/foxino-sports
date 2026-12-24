@@ -1,5 +1,5 @@
 // FUTURE KIT · THE FRIEND (Coder 4, 24 Dec 2026). ALONE one leads one of the two; the other one is a helper: he comes along by himself, does his own half visibly, and nothing ever waits for a change of faces.
-//   import { makeAlive, makeMate, go, makeLazy, tipGate } from '/shared/future/mate.js?v=7';
+//   import { makeAlive, makeMate, go, makeLazy, tip, tipGate } from '/shared/future/mate.js?v=7';
 //
 // 1  HE COMES ALONG      build:  D.mate = makeMate(G, { goal, gates, off });      update:  D.mate();
 //      goal(m)   where m should go now, { x, z, stop } or null (the same function that shows the arrows, guide.js)      gates()  word gates: he follows through the door with the right word as soon as the other one is through
@@ -35,12 +35,15 @@ export function makeLazy(G, key, acts) {
   let was = null, t = 0, n = 0, c = null, still = 0, fell = false; const calm = () => { const p = G.P[G.active], back = fell && !p.out; fell = p.out > 0; if (!p.ground || Math.hypot(p.vel.x, p.vel.z) > 0.6) still = G.T; return back || G.T - still > 0.6; };
   return () => { if (G.mode !== 'solo' || !G.playing || G.S.film) { t = G.T; c = null; return; } const ok = calm(), k = key(); if (k == null || k !== was) { was = k; t = G.T; n = 0; c = null; return; } if (c && (G.T > c.t || (ok && puffTo(G, G.active, c.v) && (G.say(G.active, 'Let me help you!', 2400), true)))) c = null; if (G.T - t < acts[n][0]) return; const v = acts[n++][1](); if (v && v.x != null) c = { v, t: G.T + 14 }; if (n >= acts.length) { n = 0; t = G.T; } };
 }
+// the last help at a question: he runs to the right place, points at it and says the word (the question steps aside for these 3 s).   at = { x, z } of the right one, or nothing: he only says it
+export const tip = (G, text, at, secs = 8) => { G.say(G.active, text, 3000, { now: true }); if (!at) return; const b = G.P[G.active].pos, d = flat(at, b) || 1, r = Math.min(1.3, d / 2) / d; G.data.tipAt = { x: at.x, z: at.z, to: { x: at.x + (b.x - at.x) * r, z: at.z + (b.z - at.z) * r, r: 0.7 }, until: G.T + secs }; };
 // a word gate (G.gate, kitGate) nobody goes through: the friend says what he thinks. The player still has to go
-export const tipGate = (G, L) => { const g = L.find((q) => q.state === 'ask' && !q.away); if (g) G.say(G.active, `I think it is "${g.q.words[g.q.correct].text}"!`, 3000); return !!g; };
+export const tipGate = (G, L) => { const g = L.find((q) => q.state === 'ask' && !q.away); if (g) tip(G, `I think it is "${g.q.words[g.q.correct].text}"!`, { x: g.x + [2.03, 0, -2.03][g.q.correct], z: g.z }); return !!g; };
 // 4 THE FRIEND IS ALIVE (rule 2 of CLEAR-AND-ALIVE.md): whatever the planet has no job for him, he runs beside the player, runs ahead and waves, jumps when the player jumps, points at the question, is glad with him. Never still for more than 4 s.
 //      build:  D.pal = makeAlive(G, { … });      update, as the last line:  D.pal();      everything may be left out:
 //      goal      nothing to give: the way is the one of the arrows (guide.js: G.guideWay)
 //      ask()     { x, z } = the place of the question that is open now (by itself: the word gate that asks). Then he stands at the side, never between the player and the answers
+//      pose(m)   the name of a pose in which he may walk about all the same ('hold': he carries a lamp)
 //      stay(m)   true = he is needed where he stands (a plate, a handle): he stays there, and waves and looks about      home(m)  { x, z, r } = he waits there and walks about only so far from it (his own side of a wall), null = he goes with the player
 //      twin(p, m) his ground is not the player's (the other side of a floor, a mirror): the place p of the player as it is on the ground of m
 //      things(w) [{ x, y, z }] what the player has to see now besides the boxes (G.items): he does not stand before it
@@ -88,7 +91,7 @@ export function makeAlive(G, o = {}) {
     const I = [], J = []; trail.forEach((c, i) => { if (c.s && !W.S.includes(c.s)) return; const v = at(c); if (!may(v, m)) return; if (Math.abs(v.y - p.y) < 0.9 && len2(v.x - p.x, v.z - p.z) < 2.6) I.push([i, v]); if (Math.abs(v.y - q.y) < 1.4 && len2(v.x - q.x, v.z - q.z) < 2) J.push(i); });
     let b = null; for (const [i, v] of I) for (const j of J) { const a = Math.min(i, j), e = Math.max(i, j); let cut = false; for (let k = a + 1; k <= e; k++) if (trail[k].cut || (o.free && !may(at(trail[k]), m))) { cut = true; break; } if (cut) continue; const s = e - a + 1.5 * len2(v.x - p.x, v.z - p.z); if (!b || s < b.s) b = { s, i, j }; } if (!b) return null;
     const d = b.j > b.i ? 1 : -1, v0 = at(trail[b.i]), G1 = (k) => trail[d > 0 ? k + 1 : k].gap; if (b.i === b.j) return { v: v0, near: 0.4 };
-    if (G1(b.i)) { if (len2(v0.x - p.x, v0.z - p.z) > 0.5) return { v: v0, near: 0.4 }; const c = trail[b.i + d], v = at(c), i = inner(v); return { v: () => { const u = at(c); return { x: u.x + i.x, y: u.y, z: u.z + i.z }; }, near: 0.45, leap: true, hop: v.y > p.y + 0.35, mark: trail[d > 0 ? b.i + 1 : b.i] }; }
+    if (G1(b.i)) { if (len2(v0.x - p.x, v0.z - p.z) > 0.5) return { v: v0, near: 0.4 }; const c = trail[b.i + d], v = at(c), i = inner(v); if (len2(v.x - v0.x, v.z - v0.z) > 5.8) return null;   /* (the stone has moved away since then: nobody leaps so far) */ return { v: () => { const u = at(c); return { x: u.x + i.x, y: u.y, z: u.z + i.z }; }, near: 0.45, leap: true, hop: v.y > p.y + 0.35, mark: trail[d > 0 ? b.i + 1 : b.i] }; }
     let k = b.i, best = null; for (let h = 0; h < 7 && k !== b.j; h++) { k += d; const v = at(trail[k]); if (straight(p, v.x, v.z, v.y)) best = trail[k]; if (k !== b.j && G1(k)) break; } if (best) return { v: () => at(best), near: 0.45 }; return { v: len2(v0.x - p.x, v0.z - p.z) > 0.5 ? v0 : at(trail[b.i + d]), near: 0.4 }; };
   // ---------- moving
   // on his way to v he runs round the player, not through him, and from behind he first goes to the side: else he runs up in the line of the lens
@@ -120,21 +123,21 @@ export function makeAlive(G, o = {}) {
     if (q.ground) up = false; else if (!up) { up = true; if (q.vel.y > 2.5 && !q.pull && !q.held) jump = t + 0.12 + 0.12 * Math.random(); }   // (the player jumps: he jumps, too)
     if (p.out) { if (!fell) { fell = true; if (leapt && t - leapt.t < 4) leapt.c.cut = true;   /* (this leap does not work: never again, another way or a puff) */ falls = falls.filter((x) => t - x < 9); falls.push(t); } cur = null; there = false; return; } const back = fell; fell = false;
     if (back && falls.length > 1 && o.home) { const H = o.home(m), f = H && near(H.x, H.z, a.y); if (f && puffTo(G, m, { x: H.x, z: H.z, y: f.y })) { G.bot(m, []); cur = null; falls = []; next = plan = t + 0.3; return; } }   // (he fell twice on his way to his place: he comes there with a small puff, on every planet)
-    if (busy && !mine) { cur = act = face = null; there = false; next = plan = t + 0.3; jump = 0; was = { x: a.x, z: a.z, t }; if (Math.hypot(p.vel.x, p.vel.z) > 0.25 || !p.ground || p.pull || p.held || p.carry || p.press.power || G.FIG[m].pose || !idle) idle = t; else if (t - idle > 1.8) { idle = t + 1; G.act(m, n++ % 2 ? 'look' : 'come'); } return; } idle = 0;   // (a job of the planet; he waits at a button: he waves and looks about)
+    if (busy && !mine) { p.speed = q.speed; /* (a job is counted for his usual speed) */ cur = act = face = null; there = false; next = plan = t + 0.3; jump = 0; was = { x: a.x, z: a.z, t }; if (Math.hypot(p.vel.x, p.vel.z) > 0.25 || !p.ground || p.pull || p.held || p.carry || p.press.power || G.FIG[m].pose || !idle) idle = t; else if (t - idle > 1.8) { idle = t + 1; G.act(m, n++ % 2 ? 'look' : 'come'); } return; } idle = 0;   // (a job of the planet; he waits at a button: he waves and looks about)
     // without weight: he swims about near the player (up and down: the level)
     if (G.FIG[m].pose === 'float' && p.lift && !p.pull && !p.held && !p.frozen) { was = { x: a.x, z: a.z, t }; act = null; if (cur && !busy) cur = null; if (!cur || t > plan) { const u = (n += 1) * 2.4 + Math.random(), r = 1.9 + Math.random() * 1.6; plan = t + 2.2; walk(m, { x: b.x + Math.sin(u) * r, z: b.z + Math.cos(u) * r }); } return; }
-    if (p.pull || p.frozen || p.held || G.FIG[m].pose || (o.off && o.off(m)) || G._duels.some((d) => d.on) || (q.carry && q.carry.weight > 1) || (p.carry && p.carry.weight > 1)) { stop(m); there = false; was = { x: a.x, z: a.z, t }; next = plan = t + 0.2; return; }
+    if (p.pull || p.frozen || p.held || (G.FIG[m].pose && !(o.pose && o.pose(m) === G.FIG[m].pose)) || (o.off && o.off(m)) || G._duels.some((d) => d.on) || (q.carry && q.carry.weight > 1) || (p.carry && p.carry.weight > 1)) { stop(m); there = false; was = { x: a.x, z: a.z, t }; next = plan = t + 0.2; return; }
     const lands = (s) => { const f = W.floor(a.x + p.vel.x * s, a.y + 0.5, a.z + p.vel.z * s, 0); return !!f && f.y > a.y - 2.6; };
     if (jump && t >= jump) { jump = 0; if (p.ground && !(cur && cur.leap) && [0.35, 0.6, 0.85].every(lands)) p.jump = true; }   // (only where he comes down on ground again)
     if (!p.ground && !(cur && cur.leap) && p.vel.y < 6 && Math.hypot(p.vel.x, p.vel.z) > 0.6 && !lands(0.22) && lands(0)) { stop(m); p.vel.x = p.vel.z = 0; next = t; plan = t + 0.3; }
-    const X = axes(w), A = (o.ask && o.ask(w)) || gate() || (eye(w), C1), lesson = !!(G.teacher && G.teacher.on), quiet = !!A || lesson, d = len2(b.x - a.x, b.z - a.z), dy = Math.abs(b.y - a.y), run = Math.hypot(q.vel.x, q.vel.z) > 1; if (run) ran = t;
+    const tp = G.data.tipAt && t < G.data.tipAt.until ? G.data.tipAt : null, X = axes(w), A = tp || (o.ask && o.ask(w)) || gate() || (eye(w), C1), lesson = !!(G.teacher && G.teacher.on), quiet = !!A || lesson, d = len2(b.x - a.x, b.z - a.z), dy = Math.abs(b.y - a.y), run = Math.hypot(q.vel.x, q.vel.z) > 1; if (run) ran = t;
     if (cur && !busy) { there = !cur.chase; if (cur.leap) plan = t + 0.05; cur = null; }   // (there he is)
     if (G.S.ok > ok) { glad = t; if (d < 9 && t - ran > 0.2) { stop(m); there = false; next = t + 1.6; jump = t + 0.3; act = { n: 'yay', t: t + 0.12, soft: true }; face = 'him'; } } ok = G.S.ok;
     if (len2(a.x - was.x, a.z - was.z) > 0.8) was = { x: a.x, z: a.z, t };
     const key = A ? A.key || `${Math.round(A.x)},${Math.round(A.z)}` : ''; if (key !== asked) { asked = key; if (key) { next = t; there = false; if (cur && !cur.leap) stop(m); } }   // (a new question: he comes to the side at once)
     const follow = (v) => walk(m, () => round({ x: b.x + X0(w).rx * v.l * v.s + X0(w).fx * v.f, z: b.z + X0(w).rz * v.l * v.s + X0(w).fz * v.f }, m), { chase: true });
     if (!cur && t > spot) { spot = t + 0.35; if (t - ran > 0.3 && !(act && act.t > t) && dy < 1.5 && d < 7 && (d < 1.5 || lensed(a.x, a.z, b, X) || hides(a.x, a.z))) { next = t; there = false; } }   // (the player turned or came nearer: now he stands in the way of the lens, or before a box: he goes to the side)
-    const H = o.home ? o.home(m) : null; if ((o.stay && o.stay(m)) || (H && !H.r)) { stop(m); there = false; was = { x: a.x, z: a.z, t }; if (t >= next) { n++; stand(2.4 + 0.6 * Math.random(), quiet ? QUIET[n % 4] : ['come', 'look', 'hop', 'come', 'dance'][n % 5], n % 2 || !A ? 'him' : A); } }
+    const H = tp ? tp.to : o.home ? o.home(m) : null; if ((o.stay && o.stay(m)) || (H && !H.r)) { stop(m); there = false; was = { x: a.x, z: a.z, t }; if (t >= next) { n++; stand(2.4 + 0.6 * Math.random(), quiet ? QUIET[n % 4] : ['come', 'look', 'hop', 'come', 'dance'][n % 5], n % 2 || !A ? 'him' : A); } }
     else {
       if (cur && p.ground && !cur.leap) { const s = Math.hypot(p.vel.x, p.vel.z); if (s > 0.6) { const f = W.floor(a.x + p.vel.x / s * 0.55, a.y + 0.4, a.z + p.vel.z / s * 0.55, 0); if (!f || f.y < a.y - 0.7) { stop(m); p.vel.x = p.vel.z = 0; plan = t + 0.2; next = t; } } }   // (never over an edge by mistake)
       if (falls.length > 1 && t - falls[falls.length - 1] < 8 && p.ground && puffs() && puff(m, b, X, A)) return;
@@ -149,7 +152,7 @@ export function makeAlive(G, o = {}) {
         else if (far && t - was.t > (d > 9 ? 1 : 1.6)) { was.t = t; if (puffs() && puff(m, b, X, A)) return; const r = ring(a, b, X, A, m); if (r) { walk(m, r); plan = t + 1.5; } else stand(1.2, 'come', 'him'); }
         else { const c = far || d > 2.4 ? steps(a, b, m) : null; if (c) { walk(m, c.v, { ...c, chase: true, max: c.leap ? 2.2 : 3 }); if (c.leap) plan = t + 2.3; } else if (far && !puffs()) { const r = ring(a, b, X, A, m); if (r) { walk(m, r); plan = t + 1.5; } } } } }
       else if (cur) { /* on his way */ }
-      else if (there) { there = false; if (quiet) stand(2.2 + Math.random(), QUIET[n % 4], n % 4 === 1 ? 'him' : A || 'ahead'); else if (len > 3) stand(1.6 + 0.8 * Math.random(), n % 3 ? 'come' : 'hop', 'him'); else stand(1.2 + 1.2 * Math.random(), IDLE[n % 6], n % 2 ? 'him' : 'look'); }
+      else if (there) { there = false; if (tp) stand(1.7, 'point', tp); else if (quiet) stand(2.2 + Math.random(), QUIET[n % 4], n % 4 === 1 ? 'him' : A || 'ahead'); else if (len > 3) stand(1.6 + 0.8 * Math.random(), n % 3 ? 'come' : 'hop', 'him'); else stand(1.2 + 1.2 * Math.random(), IDLE[n % 6], n % 2 ? 'him' : 'look'); }
       else if (t >= next) { n++; let g = null;   // the player stands. A way to go: he runs ahead, waves, comes back a little, runs ahead again; a question: at the side; else he looks about
         if (H) { const e = len2(a.x - H.x, a.z - H.z) > H.r + 0.6; g = e ? (straight(a, H.x, H.z) ? H : corner(a, H, m)) : ring(a, b, X, A, m, H); if (e && !g && t - was.t > 2.5 && puffs()) { const f = near(H.x, H.z, a.y); was.t = t; if (f && puffTo(G, m, { x: H.x, z: H.z, y: f.y })) return; } } else if (len > 3) g = before(R, len, n % 2 ? 5 : 2.8, a, b, m);
         if (!g && !H) g = pick(mix(quiet ? [[SIDE, -0.4], [SIDE + 0.5, 0.5], [1.7, -1.3], [SIDE + 0.9, -0.6], [1.5, -0.8]] : [[SIDE, 1.4], [SIDE + 0.5, 0], [1.7, 2.6], [SIDE + 1.2, 1.9], [1.8, -0.9], [0.9, 3.4]]), a, b, X, A, m, { min: 0.75, calm: true }) || ring(a, b, X, A, m);
@@ -157,6 +160,6 @@ export function makeAlive(G, o = {}) {
     }
     if (!cur && p.ground) { const f = face === 'him' ? b : face && face.x != null ? face : null, y = f ? Math.atan2(f.x - a.x, f.z - a.z) : face === 'ahead' ? Math.atan2(X.fx, X.fz) : null; if (y != null) p.yaw += Math.max(-0.16, Math.min(0.16, turnTo(p.yaw, y))); if (act && t >= act.t) { if (!(act.soft && G.FIG[m].q)) G.act(m, act.n); act = null; } }
   };
-  step.leap = () => last; step.seen = () => (eye(G.active), E1);   // (for tests)
+  step.leap = () => last; step.now = () => (cur ? (cur.leap ? 'leap' : cur.chase ? 'comes' : 'walks') : ''); step.seen = () => (eye(G.active), E1);   // (for tests)
   return step;
 }
