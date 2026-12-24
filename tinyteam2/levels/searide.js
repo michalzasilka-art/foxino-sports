@@ -66,7 +66,9 @@ export function makeRide(G, D, cards) {
   }
   // up through the roof
   function fly() { const g = W.g, T = G.T - rise, u = sm((T - 1.5) / RISE), go = sm((T - 1.3) / 1.6); PATH.getPointAt(cl(u), v0); PATH.getTangentAt(cl(u), v1); g.position.copy(v0); g.rotation.set(-Math.asin(cl(v1.y, -1, 1)) * go, Math.atan2(v1.x, v1.z), 0.25 * go * Math.sin(u * PI), 'YXZ'); g.updateMatrixWorld(true); }
-  function up(dt, t) { fly(); const T = G.T - rise, go = sm((T - 1.3) / 1.6); v0.copy(W.g.position); LOOK.whalePose(W, dt, t, { swim: 0.4 + go, sing: T < 1.2 ? 1 : 0, wow: go });
+  // (the lens looks up into the light there: the top of the sky is nearly white, over a whole picture that dazzles; it turns to a soft blue in 2.5 s. The next setDay, that is the next play, gives it back)
+  const dome = G.E.scene && G.E.scene.getObjectByName('futureSky'), TOP = new THREE.Color(), SOFT = new THREE.Color(0x86c4f6); let top0 = false;
+  function up(dt, t) { fly(); const T = G.T - rise, go = sm((T - 1.3) / 1.6); if (dome && !out) { const c = dome.material.uniforms.uTop.value; if (!top0) { top0 = true; TOP.copy(c); } c.copy(TOP).lerp(SOFT, sm((T - 2.2) / 2.5)); } v0.copy(W.g.position); LOOK.whalePose(W, dt, t, { swim: 0.4 + go, sing: T < 1.2 ? 1 : 0, wow: go });
     if (!out && T > 1.6 && Math.random() < dt * 40) D.B.puff(v0.x, v0.y, v0.z, { n: 3, r: 0.32, wide: 3.4, up: 2.5, secs: 2 }); if (!out && v0.y > ROOF - 4.6) { out = G.T; G.snd.play('splash'); G.snd.play('win'); G.sfx.cheer(); D.song.deep([[0, 0.3], [4, 0.3], [7, 0.3], [12, 1]], { vol: 0.7 }); splash(v0.x + v1.x * 7, v0.z + v1.z * 7, 1.1); } if (out && !back && G.T - out > 1.5 && v0.y < ROOF + 2.6) { back = G.T; G.snd.play('splash'); splash(v0.x + Math.sin(W.g.rotation.y) * 5, v0.z + Math.cos(W.g.rotation.y) * 5, 1.5); } }
   const splash = (x, z, k) => { if (D.film && D.film.splash) D.film.splash(x, z, k); else D.B.puff(x, ROOF, z, { n: 30, r: 0.4, wide: 5, up: 6 }); };
   // both hold the handles on his back
