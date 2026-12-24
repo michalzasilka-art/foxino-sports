@@ -3,7 +3,7 @@
 //   2  his own CUCKOO asks: three springs lie before him, the right one makes him laugh
 // D.words[n] = the question (T of wordpick.js), D.wordDraw(rdt) in every picture: only the place of the step is drawn
 import * as THREE from '/penalty/lib/three.module.min.js';
-import { wordPick, tint } from '/shared/future/wordpick.js?v=3';
+import { wordPick, tint } from '/shared/future/wordpick.js?v=4';
 import { plain } from '../play.js?v=17';
 import { PLACES as P0 } from './clockwork.js?v=2';
 const PI = Math.PI, cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), sm = (t) => { t = cl(t); return t * t * (3 - 2 * t); }, no = { mesh: false, cam: false };
