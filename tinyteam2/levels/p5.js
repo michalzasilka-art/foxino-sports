@@ -25,7 +25,7 @@ import { seeThrough } from '/shared/future/seethrough.js?v=2';
 import { makeBips } from '/shared/future/bips.js?v=1';
 import * as FUTURE from '/shared/future/future.js?v=1';
 import { makeLost } from '../lost.js?v=15';
-import { makeMate, makeLazy, tipGate } from '/shared/future/mate.js?v=2';
+import { makeMate, makeLazy, tipGate } from '/shared/future/mate.js?v=3';
 import { teach5 } from './p5teach.js?v=5';
 const PI = Math.PI, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), sm = (t) => { t = cl(t); return t * t * (3 - 2 * t); }, back = (t) => { t = cl(t); return 1 + 2.2 * (t - 1) ** 3 + 1.2 * (t - 1) ** 2; }, WHO = ['a', 'b'], SIDE = { a: 1, b: -1 }, svg = (d) => `<svg viewBox="0 0 24 24"><path d="${d}" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const NET = svg('M4 6c5-3 11-3 16 0-1 8-4 12-8 14-4-2-7-6-8-14zM8 5l5 14M16 5l-5 14M5 10h14M7 14h10'), BUB = svg('M10 21a6 6 0 1 0 0-12 6 6 0 0 0 0 12zM7.500 14a3 3 0 0 1 2-2M18 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19 15.500a1.500 1.500 0 1 0 0-3 1.500 1.500 0 0 0 0 3z');
@@ -152,7 +152,7 @@ function spot(f, T) {
 }
 // ALONE, nothing new: after 20 s the teacher shows the next piece again (the arrow, the hand on the button), after 40 s the friend blows the bubble round it, or says what he thinks at a word gate
 const lazy = (G, D) => makeLazy(G, () => { const q = D.q, g = D.g.find((x) => x.state === 'ask' && !x.away); return D.duel.on ? null : q ? [q.no, q.bad, q.got.filter(Boolean).length, D.L.some((f) => f.st === 'bub')].join() : g ? 'gate' + g.id + g.tries : null; },
-  [[20, () => { if (D.q && !D.teach.on) D.teach.again(); else if (!D.q) G.say(G.active, 'Swim through the right door!', 2400); }], [40, () => { const q = D.q; if (!q) return tipGate(G, D.g); const t = q.need[q.got.indexOf(false)], i = D.L.findIndex((f) => f.st === 'swim' && f.ch === t); if (i >= 0 && !D.L.some((f) => f.st === 'bub')) { G.say(G.active, 'I help you! Throw the net!', 2400); G.emit('bub', { i }); } }]]);
+  [[20, () => { if (D.q && !D.teach.on) D.teach.again(); else if (!D.q) G.say(G.active, 'Swim through the right door!', 2400); }], [40, () => { const q = D.q; if (!q) return tipGate(G, D.g); const t = q.need[q.got.indexOf(false)], i = D.L.findIndex((f) => f.st === 'swim' && f.ch === t); if (i >= 0 && !D.L.some((f) => f.st === 'bub')) { G.say(G.active, 'Let me help you! Throw the net!', 2400); G.emit('bub', { i }); } }]]);
 const shellOpen = (f, T) => f.st === 'bub' || (T + f.p) % 5 < 2.5, pipeAt = (D, k) => ({ x: ((D.organ.n - 1) / 2 - k) * STEP * PIPE, z: P5.reefs[D.organ.r].organ });
 function tone(G, D, q, k, secs) { const p = D.P[k]; if (D.alive) D.alive.heard(); p.on = G.T; p.secs = secs; D.song.pipe(q.tune[k] ?? 0, { secs }); const s = pipeAt(D, k); D.B.puff(s.x, 0.6 + p.len * PIPE + 0.8, s.z, { n: 4, r: 0.13, up: 1.8 }); }
 // which jellyfish {b}'s bubble would take, which bubble {a}'s net reaches: roughly before him, the nearest one
