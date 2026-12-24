@@ -13,7 +13,7 @@ import * as FUTURE from '/shared/future/future.js?v=1';
 import { go, puffTo } from '/shared/future/mate.js?v=2';
 import { P7, TINT, at, board, part, each } from './canyonland.js?v=3';
 const PI = Math.PI, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), sm = (t) => { t = cl(t); return t * t * (3 - 2 * t); }, WHO = ['a', 'b'], SIDE = { a: 1, b: -1 }, A = P7.one, B = P7.two, LOW = 0.1, EDGE = -0.62, PRESS = { a: 0xff7a6a, b: 0x7a9cff };
-const BUS = { v: 7.5, gap: 13, w: 9.6, d: 3.6, n: 6, stop: 1.0, size: 1.13 }, CUSHION = 6.4, FAT = 1.9;
+const BUS = { v: 7.5, gap: 13, w: 9.6, d: 4.4 /* (the roof one can walk on: as deep as the rows are apart, so there is no crack between them. The bus itself is 3.6. A full jump is 5.5 m long, it ended in the next crack again and again) */, n: 6, stop: 1.0, size: 1.13 }, CUSHION = 6.4, FAT = 1.9;
 
 export function makeStops(G, D, cards) {
   const M = D.moth, one = D.one = { n: 0, dark: 0, lan: { a: false, b: false }, got: { a: -9, b: -9 }, R: [], hold: 0, on: -1 }, two = D.two = { red: false, t0: 0, u0: 0, free: -9, L: null, n: 0, bad: -9, fall: [], text: '' }, R = rng(1 + Math.floor(G.rnd(0, 1e8))), to = V(), v0 = V(), eu = new THREE.Euler(), q1 = new THREE.Quaternion();
@@ -120,10 +120,11 @@ export function makeStops(G, D, cards) {
       return two.red && stands(w, two.btn.a.v, 1.15) ? bus : m === 'a' || still > 40 ? hold('a', 'red a', 'I hold the button!') : null; },
     // ALONE, nothing new: hint after 20 s, help after 40 s (makeLazy in mate.js; key = null: nothing to wait for)
     key() { return D.F.mode !== 'rest' || D.duel.on || D.step === 0 || D.step > 6 ? null : [D.step, G.S.points, G.S.err, G.active, one.n, !!one.dark, one.lan.a, one.lan.b, one.R.map((r) => r.P.filter((p) => p.shut).length), two.n, two.wrong, two.tip, two.red, !!two.L, !!two.full, Math.floor((two.far1 = Math.max(two.far1 || -1e9, pos(G.active).z)) / 6)].join(); },
-    hint() { if (D.step === 2 && seen(one.n)) G.say(G.active, 'Stand on the right one!', 2400); else if (D.step === 6 && two.L && !two.full && inB(G.active).z > B.c[0]) G.say(G.active, 'What comes next?', 2400); },
+    hint() { if (D.step === 2 && seen(one.n)) G.say(G.active, 'Stand on the right one!', 2400); else if (D.step === 6 && two.L && !two.full && inB(G.active).z > B.c[0]) G.say(G.active, 'What comes next?', 2400); else { const t = this.say(G.active); if (t && !t.includes('{')) G.say(G.active, t.replace(/<[^>]+>/g, ''), 2400); } },
     help() {
-      if (D.step === 2 && one.n < 2) { const r = one.R[one.n]; if (seen(one.n)) { const l = r.P.filter((p) => !p.shut && !p.none && p.i !== r.k), t = text(r.q.give[r.k]); if (l.length) G.emit('pick', { n: one.n, i: l[0].i, help: true }); else G.say(G.active, t ? `I think it is "${t}"!` : 'Stand on the last one!', 3000); } else if (one.dark && !one.lan[r.w] && r.w === G.active) G.emit('lan', { w: r.w }); }
-      else if (D.step === 6 && two.L && !two.full && inB(G.active).z > B.c[0]) { two.tip = two.n; G.say(G.active, `Now comes "${two.L[two.n]}"!`, 3000); } },
+      if (D.step === 2 && one.n < 2) { const r = one.R[one.n]; if (seen(one.n)) { const l = r.P.filter((p) => !p.shut && !p.none && p.i !== r.k), t = text(r.q.give[r.k]); if (l.length) G.emit('pick', { n: one.n, i: l[0].i, help: true }); else G.say(G.active, t ? `I think it is "${t}"!` : 'Stand on the last one!', 3000); } else if (one.dark && !one.lan[r.w] && r.w === G.active) G.emit('lan', { w: r.w }); else if (r.done && r.o === G.active) return this.goal(G.active); }
+      else if (D.step === 6 && two.L && !two.full && inB(G.active).z > B.c[0]) { two.tip = two.n; G.say(G.active, `Now comes "${two.L[two.n]}"!`, 3000); }
+      /* only a way is left: over her back, over the buses, the cushion, the bridge, back to the moth. A child who falls there again and again is brought over (makeLazy) */ else if (D.step === 2 ? one.n > 1 : two.red || two.full || inB(G.active).z > B.b[0] - 0.5) return this.goal(G.active); return null; },
     draw(dt, t) {
       { const one1 = solo(); if (one.solo !== one1) { one.solo = one1; for (const r of one.R) for (const p of r.P) G.only(one1 ? null : r.w, p.s); for (const p of two.plates) G.only(one1 ? null : p.w, p.s); if (one1 && one.n === 1) give(1, one.R[1].q); if (one1 && (one.dark || two.L)) cards(); } }   /* (alone he sees every word) */
       if (slow.length) slow.shift()(); const T = G.T, e = (k) => 1 - Math.exp(-k * dt), lid = (l, deg) => l.o.quaternion.copy(l.q).multiply(q1.setFromEuler(eu.set(deg * PI / 180 * (l.s || 1), 0, 0)));
