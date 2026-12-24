@@ -1,5 +1,5 @@
 // node tinyteam2/tests/crumbs.test.mjs : the small things without a picture
-import { makeWorld } from '../phys.js'; import { makeCrumbs } from '../../shared/future/crumbs.js';
+import { makeWorld } from '../../shared/future/phys.js'; import { makeCrumbs } from '../../shared/future/crumbs.js';
 let bad = 0; const ok = (n, v, x = '') => { console.log(v ? 'ok  ' : 'BAD ', n, x); if (!v) bad++; }, still = { pos: { x: 50, y: 0, z: 50 }, vel: { x: 0, y: 0, z: 0 }, ground: true, twirl: 0 };
 const field = (o = {}) => { const W = makeWorld(); W.add({ kind: 'box', x: 0, y: -1, z: 0, w: 12, h: 1, d: 12 }); W.add({ kind: 'box', x: 0, y: 0, z: 6.2, w: 12, h: 1.2, d: 0.4 }); const C = makeCrumbs(W, { max: 600, ...o }); return { W, C }; };
 const run = (C, s, P, dt = 1 / 60, f) => { for (let t = 0; t < s; t += dt) { if (f) f(t, dt); C.step(dt, P); } };

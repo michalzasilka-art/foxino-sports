@@ -1,6 +1,6 @@
 """The finished file: colours with soft shade in the corners, three distances, one GLB (numpy only, a few seconds):  python bip_glb.py <out.glb>
 Nodes: body, heart (child of body), ball, armL, armR, eye, pupil, lidT, lidB, top_lamp, top_propeller, top_spoon, top_star, top_phones, top_cap; further away the same with _1 and _2.   Meshes are called m-<node>, so no name of a mesh looks like the name of a node.
-Materials, all white, the colour is in COLOR_0 (linear):  colour_tint = takes the colour of the Bip whole · glow_tint = the heart, a lamp in his colour · shell, dark, metal, glow, shell_iris (honey gold, the same for all), colour_star = their own colour. The first word is the kind of tinyteam2/future.js"""
+Materials, all white, the colour is in COLOR_0 (linear):  colour_tint = takes the colour of the Bip whole · glow_tint = the heart, a lamp in his colour · shell, dark, metal, glow, shell_iris (honey gold, the same for all), colour_star = their own colour. The first word is the kind of shared/future/future.js"""
 import sys, json, struct; import bip as B, tops; from bip_lib import *
 lin = lambda h: np.array([(c / 12.92 if c <= .04045 else ((c + .055) / 1.055) ** 2.4) for c in (int(h[i:i + 2], 16) / 255 for i in (0, 2, 4))])
 OWN = dict(tint='FFFFFF', iris='FFFFFF', heart='FFFFFF', shell='F6F1EA', dark='262A45', metal='DDE0E8', glow='FFE3A0', star='F7B02E'); NAME = dict(tint='colour_tint', iris='shell_iris', heart='glow_tint', star='colour_star')

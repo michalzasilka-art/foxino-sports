@@ -1,6 +1,6 @@
 # The heroes: VOLT (red) and PIX (blue)
 
-One model for both, and for every later pair: `tinyteam2/models/heroes.glb` (128 KB) and the helper `tinyteam2/hero.js`. Nothing in them knows Tiny Team. Blender A, 24 Dec 2026, branch tf/a. Pictures: shared notes `tinyteam/future/a/heroes/`. The three rough designs before it: `ROUGH.md`.
+One model for both, and for every later pair: `shared/future/models/heroes.glb` (128 KB) and the helper `shared/future/hero.js`. Nothing in them knows Tiny Team. Blender A, 24 Dec 2026, branch tf/a. Pictures: shared notes `tinyteam/future/a/heroes/`. The three rough designs before it: `ROUGH.md`.
 
 ## Use it
 ```js

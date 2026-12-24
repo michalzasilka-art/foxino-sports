@@ -1,6 +1,6 @@
 # The fourteen gadgets of TINY TEAM 2 (Blender E)
 
-Files: `tinyteam2/models/gadgets.glb` (all gadgets, 0.6 MB, no textures) and `tinyteam2/models/gadgets.json` (how the hands hold them, arm poses, what moves).
+Files: `shared/future/models/gadgets.glb` (all gadgets, 0.6 MB, no textures) and `shared/future/models/gadgets.json` (how the hands hold them, arm poses, what moves).
 Build: `python gad_build.py` (numpy, Blender's own Python). `gad_lib.py` shapes and GLB writer, `gad_heads.py` the fourteen heads, `gad_hold.py` closes the hands (writes `hands/hold.json`), `gad_touch.py` measures hand against pot, `gad_qa.py` the asset check. `look.html` shows them in both hands on a local server, `?look=<path of future.js>` with the shared look.
 
 | name | who | reads as | the part that works | loose |
@@ -52,7 +52,7 @@ Five names, no textures, no colours of their own: `shell`, `colour` (the player'
 
 # The five things both hands hold
 
-`tinyteam2/models/touch.glb` (0.18 MB, the same five materials, 680 to 1,180 triangles near, 124 to 300 far) and the part `touch` in `gadgets.json`. Build: `python touch_build.py` (after `gad_build.py`, it adds its part to the table). Checks: `touch_check.py` (does a hand go into anything), `touch.html` (both figures at every thing), `gad_qa.py -- touch`.
+`shared/future/models/touch.glb` (0.18 MB, the same five materials, 680 to 1,180 triangles near, 124 to 300 far) and the part `touch` in `gadgets.json`. Build: `python touch_build.py` (after `gad_build.py`, it adds its part to the table). Checks: `touch_check.py` (does a hand go into anything), `touch.html` (both figures at every thing), `gad_qa.py -- touch`.
 
 | name | what | moves | origin |
 |---|---|---|---|
@@ -73,7 +73,7 @@ Front = -z: he comes from -z and looks to +z, +x is on his left (as in Blender C
 - `next: 60` (wheel): a grip every 60 degrees. One hand after the other lets go and takes the next one: turn p and q about z by 60 degrees. Between -30 and +30 degrees nobody has to let go.
 - Tray: the other one stands at the other end, turned by 180 degrees. The numbers are for the end at -z. Foxino holds it from below, Rob from above (so their wrists stay straight).
 
-In the game `tinyteam2/touch.js` of Coder 5 does all of it. The test page has its own small version, `touch-hands.js`: `const H = handsOn(f, J, 'wheel', () => node, 'a')`, `H.before()` between `A.begin()` and `A.step()`, `H.after()` after the step. After the step the turn of the hand is still missing (A.hand gives it only a place): `after()` sets it and the fingers, and lets the forearm turn with the hand.
+In the game `shared/future/touch.js` of Coder 5 does all of it. The test page has its own small version, `touch-hands.js`: `const H = handsOn(f, J, 'wheel', () => node, 'a')`, `H.before()` between `A.begin()` and `A.step()`, `H.after()` after the step. After the step the turn of the hand is still missing (A.hand gives it only a place): `after()` sets it and the fingers, and lets the forearm turn with the hand.
 
 ## Measured (both, both hands, whole stroke)
 Hand joint to its place 0 mm. Arm at most 0.99 of its length (1 = straight). Bend of the wrist: handle 29, wheel 33, lever 38, tray 25, key 48 degrees at the most. No hand goes into anything next to the grip.

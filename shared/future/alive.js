@@ -22,7 +22,7 @@
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { GLTFLoader } from '/penalty/lib/GLTFLoader.js';
 import { MeshoptDecoder } from '/adventures/lib/meshopt_decoder.module.js';
-import { mergeGeometries } from '/penalty/lib/BufferGeometryUtils.js';
+import { mergeGeometries } from '/penalty/lib/BufferGeometryUtils.js?v=2';
 import { full } from './future.js?v=1';
 import { host } from './host.js?v=1';
 import { more } from './alivemore.js?v=1';

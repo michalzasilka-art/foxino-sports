@@ -1,4 +1,4 @@
-"""TINY TEAM 2, the things both hands hold: python touch_build.py -> tinyteam2/models/touch.glb and the part "touch" in gadgets.json
+"""TINY TEAM 2, the things both hands hold: python touch_build.py -> shared/future/models/touch.glb and the part "touch" in gadgets.json
 handle (Foxino's glove pulls him there, he hangs on it), wheel, lever, tray (for two), key (winds something up). Shapes after Blender C's kit and Blender B's tray, sizes after Foxino's arms (30 cm, shoulders 87 cm high, 21 cm apart).
 Every place for a hand is THE SAME GRIP as on the gadgets (dark rubber 5 cm thick, a turquoise ring at both ends = here you can hold), so the measured fingers of hands/hold.json and hold_left.json fit everywhere.
 Metres, y up, the player comes from -z and looks to +z, +x is on his left (as in the kit). Nodes as in gadgets.glb: X, X_body, X_move, X_screen, X_loose, far: X_body_far, X_move_far."""

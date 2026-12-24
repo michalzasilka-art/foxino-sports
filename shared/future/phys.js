@@ -1,4 +1,4 @@
-// TINY TEAM · the bodies (Coder 2, 23 Dec 2026). Pure numbers, no picture: runs in Node too (tests/phys.test.mjs).
+// FUTURE KIT · the solid world and the bodies in it (Coder 2, 23 Dec 2026). Pure numbers, no picture: runs in Node too (tests/phys.test.mjs).
 // The world is a list of solids: boxes (turned round the upright axis), cylinders and ramps. x, z = the middle, y = the FOOT of the thing, its top is y + h. Metres; one metre = one centimetre of the house.
 //   const W = makeWorld();   const s = W.add({ kind: 'box', x, y, z, w, h, d, yaw });   W.remove(s);
 //   a ramp rises from y at its front edge (its own -z) to y + h at its back edge (its own +z)

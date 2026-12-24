@@ -12,7 +12,7 @@
 // A LEVEL           const DAY = makeDay(E, { low, who: [colour, colour] });  once (who = the colours of the two in the shiny floor).  DAY.open('my planet')  or  DAY.open(1)  light and sky of that planet · DAY.update(dt, [who, who]) in every picture (who = { x, y, z } or null) · DAY.close()
 // TILES             const T = makeTiles({ low, accent }); T.add({ x, y, z, w: 2, d: 2, yaw, way: 3 }); … E.scene.add(T.done());  w, d = 1, 2 or 4 metres (any size works), y = the TOP, way = its number along the way: the line of light wakes under
 //                   their feet and runs ahead over the next six numbers. h = T.add(…); h.move(x, y, z, yaw) for one that moves. T.update([who, who]) in every picture
-// MODELS            fit(gltf.scene)  a Blender model whose materials are named F_Shell, F_Colour, F_Dark, F_Metal, F_Glow, F_Matt, F_Use, F_Way, F_Care (vertex colours stay) · dress(figure.root) a figure of the toy kit
+// MODELS            fit(gltf.scene)  a Blender model whose materials are named F_Shell, F_Colour, F_Dark, F_Metal, F_Glow, F_Matt, F_Use, F_Way, F_Care (vertex colours stay). Take what it gives back: a model that is one single mesh comes back in a group · dress(figure.root) a figure of the toy kit
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { host } from './host.js?v=1';
 

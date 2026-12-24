@@ -1,7 +1,7 @@
 // FUTURE KIT · two halves of the ground that a zip closes behind the slider (Blender C, 23 Dec 2026). The pieces come out of a GLB of yours: nodes zip-start, zip-closed, zip-open, zip-bend-left, zip-half, zip-end … (4 or 8 m long, the light form = the same name with -far, for Low -low); in each piece the left half (+x) is a node whose name ends with -left or -hot, the right half one with -right or -cold. How such a set is built: blender/tf-c/planet2/HOTCOLD.md
 //   const zip = makeZip(K, ['start', 'closed', 'closed', 'bend-left', 'closed', 'closed', 'end'], { x: 0, y: 0, z: 0, low });      K = makeKit(the scene of your GLB) (kit.js). The zip runs from z towards +z; 'bend-left' goes 4 m to +x, 'bend-right' 4 m to -x
 //   scene.add(zip.root);
-//   zip.set(p);                  the slider stands at p metres from the start: closed before him, open behind him. Costs work only for the two or three pieces near him
+//   zip.set(p);                  the slider stands at p metres from the start: open in front of him, closed where he has been. Costs work only for the two or three pieces near him
 //   zip.place(p) -> { x, y, z, turn }        for the slider: slider.position.set(x, y, z); slider.rotation.y = turn
 //   zip.gap(z), zip.line(z)                  how far each side is away from the line, and where the line is (x), at a place z of the world
 //   zip.hole(x, z) -> true                   here is nothing under the feet: the open part between the two halves

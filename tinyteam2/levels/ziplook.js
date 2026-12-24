@@ -3,7 +3,7 @@
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { material, USE, WAY, CARE, PEARL, SMOKE, STEEL } from '/shared/future/future.js?v=1';
 import { makeClay } from '/shared/future/forms.js?v=1';
-import { mergeGeometries } from '/penalty/lib/BufferGeometryUtils.js';
+import { mergeGeometries } from '/penalty/lib/BufferGeometryUtils.js?v=2';
 const PI = Math.PI;
 export const TINT = { a: 0xff7a2a, b: 0x3f8fe8, c: 0xf4f0ee };
 const S = (w) => (w === 'a' ? 1 : -1), N = (w) => (w === 'a' ? 'hot-' : 'cold-');

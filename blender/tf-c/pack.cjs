@@ -1,4 +1,4 @@
-// node pack.cjs <kit.glb, full> <kit.json> <gltfpack folder> <tinyteam2/models> [name = kit]      full -> packed kit.glb + kit.json; every node, material, box, morph and triangle count of the packed file is compared with the full one
+// node pack.cjs <kit.glb, full> <kit.json> <gltfpack folder> <shared/future/models> [name = kit]      full -> packed kit.glb + kit.json; every node, material, box, morph and triangle count of the packed file is compared with the full one
 const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process'), [, , full, info, PACK, OUT, NAME = 'kit'] = process.argv;
 const small = full.replace(/\.glb$/, '-small.glb');
 execFileSync(process.execPath, [path.join(PACK, 'cli.js'), '-i', full, '-o', small, '-cc', '-kn', '-km', '-kv', '-ke', '-vpf', '-vtf'], { stdio: 'inherit' });

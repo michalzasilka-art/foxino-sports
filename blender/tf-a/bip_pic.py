@@ -4,7 +4,7 @@ lin = lambda h: np.array([(c / 12.92 if c <= .04045 else ((c + .055) / 1.055) **
 COL = {k: lin(v) for k, v in dict(red='E8402C', green='3DB65A', blue='2F6FE4', coral='FF7A6B', berry='D0327F', royal='2F5BE0', mint='7ADDB0', lava='F0662B', ice='7CC8F5').items()}; MAT = {k: lin(v) for k, v in dict(shell='F3EFEC', dark='262A45', metal='DDE0E8', glow='FFD978', star='F7B02E').items()}
 POSE = dict(rest={}, happy=dict(T=.0, U=.26, l=140, lean=(-6, 0), Y=5), sad=dict(T=.42, l=6, lean=(13, 0), Y=-14), sleep=dict(T=1, l=6, lean=(10, 6)), cross=dict(T=.40, U=.22, l=40, k=30, lean=(8, 0)), look=dict(T=0, l=20, lean=(-8, -4), Y=16, X=16), wave=dict(T=.02, U=.10, l=150, r=12, lean=(-2, -8)), hold=dict(T=.06, l=78, k=-14, Y=4), blink=dict(T=.6, U=.45))
 def posed(parts, ps, yaw):
-    """the same turns as in tinyteam2/bips.js"""
+    """the same turns as in shared/future/bips.js"""
     c = A(0, B.RB, 0); lx, lz = ps.get('lean', (0, 0)); L = rot(X3, lx) @ rot(Z3, lz); Y = rot(Y3, yaw); out = []
     for k, (m, o) in parts.items():
         R = np.eye(3)
