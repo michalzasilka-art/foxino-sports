@@ -4,7 +4,7 @@
 //   D.ride = makeRide(G, D, cards)    .board() .update(dt) .draw(rdt, t) .cards() .b = the boat .ask = the sentence .hoops .asks      D.on = they sit in the boat
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { WHO as NAMES } from '../ui.js?v=16';
-import * as PLAY from '../play.js?v=19';
+import * as PLAY from '../play.js?v=20';
 import { P5, LOOK } from './sealand.js?v=3';
 import { SCALE } from '/shared/future/song.js?v=1';
 import * as FUTURE from '/shared/future/future.js?v=1';

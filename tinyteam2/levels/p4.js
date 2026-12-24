@@ -9,7 +9,7 @@
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { askHtml, sayAsk, showRight, rightIndex, makeTags } from '/shared/future/tasktags.js?v=3';
 import { show } from '/shared/future/show.js?v=3';
-import { teach4 } from './p4teach.js?v=3';
+import { teach4 } from './p4teach.js?v=4';
 import { mate4 } from './p4mate.js?v=1';
 import { says, noNudge } from './calm.js?v=1';
 import { FACE } from '../ui.js?v=16';
