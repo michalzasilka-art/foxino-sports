@@ -19,7 +19,7 @@ export function makeInput(el) {
   { const c = document.createElement('style'); c.textContent = 'html, body, canvas { touch-action: none !important; overscroll-behavior: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; } input, textarea { -webkit-user-select: text; user-select: text; }'; document.head.appendChild(c); addEventListener('touchmove', (e) => { if (e.cancelable && I.on && !(e.target.closest && e.target.closest('.screen, input'))) e.preventDefault(); }, { passive: false }); }
   const touchOn = () => { if (I.touch) return; I.touch = true; document.body.classList.add('tt-touch'); }; if (I.touch) document.body.classList.add('tt-touch');
   addEventListener('pointerdown', (e) => {
-    if (!I.on || e.target.closest('button, a, input, .screen, .ttc')) return; if (e.pointerType === 'touch') touchOn();
+    if (!I.on || e.target.closest('button, a, input, .screen, .ttc, [data-own]')) return; if (e.pointerType === 'touch') touchOn();
     if (e.pointerType === 'touch' && S.id == null && e.clientX < innerWidth * 0.46 && e.clientY > innerHeight * 0.3) { S.id = e.pointerId; S.x = e.clientX; S.y = e.clientY; stick.style.transform = `translate(${S.x}px, ${S.y}px)`; stick.classList.add('on'); stick.firstElementChild.style.transform = ''; return; }
     if (C.id == null) { C.id = e.pointerId; C.x = e.clientX; C.y = e.clientY; C.who = I.half ? I.half(e.clientX, e.clientY) : 'a'; } });
   addEventListener('pointermove', (e) => {

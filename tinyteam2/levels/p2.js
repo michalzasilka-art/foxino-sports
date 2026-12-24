@@ -6,10 +6,10 @@
 // The place is in zipland.js, the test player in tests/bot-p2.js.
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { opposites, rng, ready } from '../words.js?v=8';
-import { board } from '../things.js?v=16';
+import { board } from '../things.js?v=17';
 import * as FUTURE from '/shared/future/future.js?v=1';
 import { place, load, laneY, LOOK, PLACES as P0, F1, F2, Z0, USE, WAY } from './zipland.js?v=5';
-import { makeLost } from '../lost.js?v=9';
+import { makeLost } from '../lost.js?v=10';
 import { kitGate, plainLight } from '/shared/future/gatekit.js?v=2';
 import { makeGuide } from '/shared/future/guide.js?v=1';
 import { makeBips } from '/shared/future/bips.js?v=1';

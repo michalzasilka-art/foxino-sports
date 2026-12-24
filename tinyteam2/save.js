@@ -8,6 +8,7 @@ export const SAVE = {
   best: 'tt2-best',     // { l1: points }
   ends: 'tt2-ends',     // { l1: 1 } = its film has been seen
   wins: 'tt2-wins',     // { a, b }: side contests
+  taught: 'tt2-taught', // { l1: 1, swap: 1 } = what the teacher has shown already (shared/future/teach.js)
   bips: 'tt2-bips',     // the lost Bips that are free (lost.js)
   roads: 'tt3-roads',   // how many roads of the map have been seen unfolding (map.js)
   name: 'tt2-name',     // the player's name in a room
