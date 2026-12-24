@@ -1,7 +1,7 @@
 // FUTURE KIT · the folding sheet: a floor in two halves that fold up along the line x = 0, so for each player his own wall is the floor (Blender C, 24 Dec 2026)
 // The pieces come out of a GLB of yours: panel (8 m long, 14 m wide, from the line to the side), hinge, tape, panel-flap (16 m long), panel-end-1, panel-end-2, hinge-end, each also as …-far. How such a set is built: blender/tf-c/planet3/PARCELS.md
 // Nothing here knows a game or a planet. Everything is placed and played FLAT (x > 0 = the left half, side 1; x < 0 = the right half, side -1); only the pictures are turned.
-//   import { makeFold } from '/shared/future/fold.js?v=1';
+//   import { makeFold } from '/shared/future/fold.js?v=2';
 //   const F = makeFold({ THREE, K, z0: -8, z1: 88 });        K = makeKit(the scene of your GLB) (kit.js). Lays panels, hinges, flaps, tape and ends from z0 to z1 (steps of 16 m)
 //   F.add('block', { x: 7, z: 12, color })                   like K.add; its half comes from x (or side: 1 | -1). More: tilt (radians, round its own hinge), sy, slide: { x, y, tilt } = where it lies when the sheet is folded. F.add(name, o, K2) takes it from another kit, F.floor(o, K2) a whole platform
 //   F.group(1).add(thing)                                    trees with moving parts (K.thing), figures, shadows, words: put them where they are flat, the group turns them

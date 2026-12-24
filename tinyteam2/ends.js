@@ -5,7 +5,7 @@
 //   held: 1 = they stand exactly on their marks (a boat, a place without a floor)
 //   from = where it starts from the second time on (cues before it are done at once, but not those with 'sound') · the lens moves softly from line to line · t stands still at secs while the card is up
 import * as THREE from '/penalty/lib/three.module.min.js';
-import { FIVE, HUG } from '/shared/future/figs.js?v=2';
+import { FIVE, HUG } from '/shared/future/figs.js?v=3';
 // the lamps and sparks of the old house (G.mag); on a planet it is day and there are none: then the same calls do nothing, only a puff becomes a small burst of the engine
 export const magOf = (G) => { if (G.mag) return G.mag; const n = () => ({ x: 0, y: 0, z: 0, size: 1, k: 0, on: 0, c: new G.THREE.Color(), with: [], base: [], set() {}, move() {}, tone() {}, add() {}, step() {} }); return { dirty() {}, glow: n, lamp: n, trail: n, beam: n, flies() {}, dust() {}, puff(at, o = {}) { if (G.fx && G.fx.confetti) G.fx.confetti(at, Math.min(0.8, (o.size ?? 1) * 0.5), o.n ?? 6); } }; };
 export const cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), soft = (t) => { t = cl(t); return t * t * (3 - 2 * t); }, between = (t, a, b) => soft((t - a) / (b - a)), out = (t) => 1 - (1 - cl(t)) ** 3;

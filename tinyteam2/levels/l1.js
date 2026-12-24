@@ -8,7 +8,7 @@ import { say, listing, pic, ready } from '../words.js?v=8';
 import { material, floorMaterial, candle, lantern, string } from '../look.js?v=5';
 import { makeClay, topGeo } from '../clay.js?v=5';
 import { carpetPic } from '../carpets.js?v=1';
-import * as ends from '../ends.js?v=10';
+import * as ends from '../ends.js?v=11';
 const ROPE = '<svg viewBox="0 0 24 24"><path d="M4 19c6 1 3-9 9-8s2 7 7 2V5M17 7l3-3 2 4" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>', SPRING = '<svg viewBox="0 0 24 24"><path d="M5 20h14M6 16l12-2M6 12l12-2M6 8l12-2M8 4h8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>';
 const WALL = { l: 0x8b5cf6, r: 0x2fb8e8, b: 0xff7ab8 }, REACH = 13, TRAY = { x: 0, y: 0, z: 3.4 }, sm = (t) => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); }, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 // how big a thing is to be carried: its longest side in metres

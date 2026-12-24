@@ -1,10 +1,10 @@
 // TINY TEAM 2 · planet 8 · THE GRUMPY CLOCKWORK: the first picture (the tiny van lands, the lens flies over the loose wheels and the book to his sleeping face), his waking up, the twelve bells (one wide picture; both can still jump) and the end of the whole game (time runs forward, he laughs, all planets come up like the figures of a giant clock) (Coder 1, 24 Dec 2026).
 // Everything here is only a lens and what is in the level anyway, so a film loads nothing. The van: Blender D (space.js), the planets: planets.js (the map has them loaded already).
 import * as THREE from '/penalty/lib/three.module.min.js';
-import { loadPlanets } from '../planets.js?v=2';
-import { makeEnd, friends } from '../ends.js?v=10';
+import { loadPlanets } from '../planets.js?v=3';
+import { makeEnd, friends } from '../ends.js?v=11';
 import { PLACES as P0 } from './clockwork.js?v=1';
-import { HUG } from '/shared/future/figs.js?v=2';
+import { HUG } from '/shared/future/figs.js?v=3';
 const PI = Math.PI, cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), sm = (t) => { t = cl(t); return t * t * (3 - 2 * t); }, FAST = /[?&]fast=1/.test(location.search), FILM = /[?&]film/.test(location.search), WHO = ['a', 'b'], SIDE = { a: 1, b: -1 };
 let SEEN = false, SPACE = null;
 export const loadFilms = (G) => loadPlanets({ low: G.E.low }).then((s) => { SPACE = s; }).catch(() => null);

@@ -6,10 +6,10 @@ import { GLTFLoader } from '/penalty/lib/GLTFLoader.js';
 import { MeshoptDecoder } from '/adventures/lib/meshopt_decoder.module.js';
 import { mergeGeometries } from '/penalty/lib/BufferGeometryUtils.js?v=2';
 import * as FU from '/shared/future/future.js?v=1';
-import { makeFlip } from '/shared/future/flip.js?v=1';
-import { line, beam, points } from '/shared/future/rail.js?v=1';
-import { gecko } from '/shared/future/gecko.js?v=1';
-import { city } from '/shared/future/towers.js?v=1';
+import { makeFlip } from '/shared/future/flip.js?v=2';
+import { line, beam, points } from '/shared/future/rail.js?v=2';
+import { gecko } from '/shared/future/gecko.js?v=2';
+import { city } from '/shared/future/towers.js?v=2';
 import { makeMany } from '/shared/future/many.js?v=1';
 import { pic, sheetUrl, SHEET_COLS, SHEET_CELL } from '../words.js?v=8';
 export const PI = Math.PI, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), sm = (t) => { t = cl(t); return t * t * (3 - 2 * t); }, MID = -0.35, USE = 0x19f0dc, WAY = 0xffc21f, CARE = 0xff2f9a;
@@ -46,7 +46,7 @@ export function makeTrack() {
 
 // ---------- the models, once for all plays of an evening
 let RAW = null, SHEET = null; const LIB = {};
-export async function load(G) { if (RAW) return; const L = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), u = (a) => new URL(a, import.meta.url).href, [g, r] = await Promise.all([L.loadAsync(u('../models/gecko.glb?v=1')), L.loadAsync(u('../models/rails.glb?v=1'))]);   // (whole addresses: ttbump.cjs must find their numbers)
+export async function load(G) { if (RAW) return; const L = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), u = (a) => new URL(a, import.meta.url).href, [g, r] = await Promise.all([L.loadAsync(u('/shared/future/models/gecko.glb?v=1')), L.loadAsync(u('/shared/future/models/rails.glb?v=1'))]);   // (whole addresses: ttbump.cjs must find their numbers)
   const F0 = r.scene.children.find((c) => c.name === 'Flower'); LIB.flowers = MARKS.map((m) => { const f = new THREE.Group(); f.add(F0.clone(true)); return FU.fit(f, { one: true, colours: { 1: m.color } }).children[0]; });
   FU.fit(r.scene, { one: true }); for (const c of [...r.scene.children]) LIB[c.name] = c; FU.fit(g.scene, { one: true }); LIB.gecko = g.scene; LIB.Floor4_hole_far = LIB.Floor4;   /* (from 18 m on one does not see the edge of a hole with a pin in it) */ SHEET = new Image(); SHEET.src = sheetUrl; try { await SHEET.decode(); } catch { /* (it is drawn when it is there) */ } RAW = [g, r]; }
 const piece = (n, side, x, y, z, yaw = 0) => { const c = LIB[n].clone(true); c.position.set(x, y, z); c.rotation.y = yaw; side.add(c); return c; };
