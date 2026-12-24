@@ -4,7 +4,7 @@
 import { makeTeacher } from '/shared/future/teach.js?v=6';
 import { askStep } from '/shared/future/tasktags.js?v=4';
 import { SAVE, store } from '../save.js?v=2';
-import { P1, P2, V } from './railland.js?v=9';
+import { P1, P2, V } from './railland.js?v=10';
 
 export function teach4(G, D, level) {
   const SIDE = { a: 1, b: -1 }, F = D.F, flat = (w, x, z, y = 0) => { const f = F.flat(SIDE[w], V(x, SIDE[w] > 0 ? 0 : -0.7, z)); return { x: f.x, y, z: f.z }; }, near = (w, p, d) => Math.hypot(G.P[w].pos.x - p.x, G.P[w].pos.z - p.z) < d, solo = () => G.mode === 'solo';
