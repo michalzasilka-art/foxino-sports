@@ -7,14 +7,13 @@
 //   run      full speed and light at the same time, the rail ends, it jumps, turns over and lands on the rail of the other city (railfilm.js)
 // The place and the track: railland.js. The test player: tests/bot-p4.js. The state is worked out on both devices; what somebody decides comes as an event, the host's train corrects the other one twice a second.
 import * as THREE from '/penalty/lib/three.module.min.js';
-import { askHtml, askStep, sayAsk, showRight, rightIndex, makeTags } from '/shared/future/tasktags.js?v=1';
+import { askHtml, sayAsk, showRight, rightIndex, makeTags } from '/shared/future/tasktags.js?v=1';
 import { show } from '/shared/future/show.js?v=1';
-import { makeTeacher } from '/shared/future/teach.js?v=1';
-import { SAVE, store } from '../save.js?v=2';
+import { teach4 } from './p4teach.js?v=1';
 import { says } from './calm.js?v=1';
 import { FACE } from '../ui.js?v=14';
 import { load, place, STAR, MOON, P1, P2, P3, MARKS, markSvg, pin, sign, flower, perch, pad, flap, wheel, bar, cube, ledge, buds, FU, noCast, V, cl, sm, PI, USE, WAY } from './railland.js?v=5';
-import { makeFilms } from './railfilm.js?v=5';
+import { makeFilms } from './railfilm.js?v=4';
 import { makeGuide } from '/shared/future/guide.js?v=1';
 
 const WHO = ['a', 'b'], SIDE = { a: 1, b: -1 }, LEN = 3.42, TAIL = 2 * LEN, BACK = -PI / 2, Z0 = { x: 0, y: 0 }, _o = V(), _d = V(), _t = { p: V(), q: new THREE.Quaternion() };
@@ -46,7 +45,7 @@ export default {
     // the halts of the head, in metres of the way; more = by how much the tail's own way is longer
     D.S = { one: T.s0('L1') + P1.head + 108, f0: T.s0('f0') - 5, f1: T.s0('f1') - 5, two: T.s1('L3') - 10, sneeze: T.s1('L3') - 4, three: T.s1('L4') - 8, arm: T.s0('arm') + P3.arm + 4.4, end: T.s0('arm') + P3.arm + P3.run }; D.more = T.s1('tail', 'b') - T.s1('tail', 'a');
     D.tr = { s: D.S.one, v: 0, lim: D.S.one }; D.tb = { s: D.S.one - TAIL, v: 0, lim: 1e9 }; D.tp = 0;
-    this.pins(G, D); this.choices(G, D); this.cubes(G, D); this.crank(G, D); this.tasks(G, D); this.train(G, D); this.knocks(G, D);
+    this.pins(G, D); this.choices(G, D); this.cubes(G, D); this.crank(G, D); this.tasks(G, D); D.teach = teach4(G, D); this.train(G, D); this.knocks(G, D);
     D.guide = makeGuide(G, { area: () => 'c', links: {}, goal: (w) => this.goal(G, w) }); D.side(-1).add(D.guide.list[1].m);
     // the beam of the lamp
     const m = D.beam3 = noCast(new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.16, 1, 14, 1, true).rotateX(PI / 2).translate(0, 0, 0.5), new THREE.MeshBasicMaterial({ color: 0xfff0b0, transparent: true, opacity: 0.55, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, fog: false }))); m.visible = false; m.frustumCulled = false; G.add(m);
@@ -114,7 +113,7 @@ export default {
     const F = D.F; D.cubes = []; D.ord = {}; D.flaps = {}; D.tags = makeTags(G, { min: 0.026 });
     for (const w of WHO) {
       const s = SIDE[w]; D.ord[w] = { q: [], i: 0, tries: 0, busy: false };
-      P2.cubes[w].forEach((x, i) => { const f = F.flat(s, V(x, 0, P2.cubeZ)), m = cube(), it = G.item({ id: 'cube' + w + i, word: 'cube', mesh: m, x: f.x, y: 0, z: f.z, r: 0.45, h: 0.9, yaw: PI }); D.seen(noCast(m), 1, 44); D.cubes.push({ it, w, i, ok: false, item: null, word: '', state: 'home', s: 1, on: -1, of: null, tag: D.tags.add({ at: it, up: 1.15, clamp: false }) }); });
+      P2.cubes[w].forEach((x, i) => { const f = F.flat(s, V(x, 0, P2.cubeZ)), m = cube(), it = G.item({ id: 'cube' + w + i, word: 'cube', mesh: m, x: f.x, y: 0, z: f.z, r: 0.45, h: 0.9, yaw: PI }); D.seen(noCast(m), 1, 44); D.cubes.push({ it, w, i, ok: false, item: null, word: '', state: 'home', s: 1, on: -1, of: null, tag: null }); const c = D.cubes[D.cubes.length - 1]; c.tag = D.tags.add({ at: (v) => F.world(SIDE[c.state === 'over' ? c.of : w], v.copy(it.pos)), up: 1.15, clamp: false }); });
       const p = P2.flap[w], f = D.flaps[w] = flap(D, p[0], p[1]); f.flat = F.flat(s, V(p[0], s > 0 ? 0 : -0.7, p[1])); f.far = F.flat(-s, V(p[0], s > 0 ? -0.7 : 0, p[1])); }
     G.on('flap', ({ w, id }) => {
       const c = D.cubes.find((x) => x.it.id === id), o = G.other(w), O = D.ord[o], f = D.flaps[w]; if (!c || c.state !== 'home' || f.t >= 0) return; c.it.lock(true); f.t = 0; f.c = c; f.ok = c.ok && !O.busy && !!O.q[O.i]; c.state = 'flap'; if (!f.ok && !O.busy) O.tries++;
