@@ -28,7 +28,7 @@ G.update(dt, lenses);  K.update(dt, places, lenses);              // every pictu
 | `G.deep = 0..1` | breathes deeper. **At 1 the top of his belly rises from 15.5 to 19.5 m, exactly the height of the pocket (19.4): a lift** |
 | `G.scratch(side)`, `G.sneeze()`, `G.twitch()` | small things for a laugh. A sneeze is a fine reason for `G.launch` |
 | `G.dream(1)` | a cloud comes out of his head; `G.cloudAt()` = the place for a word card before it. `G.dream(0)` = gone |
-| `G.wake()`, `G.sleep()` | opens his eyes slowly, smiles, the lamp in his hat goes on. `G.on.awake()` tells when he is awake |
+| `G.wake()`, `G.sleep()` | the cord switches everything on in 2.8 s: 0 s the lamp in his hat, 0.45 s the first eye, 0.7 to 1.7 s the second eye flickers and stays on, the lids go up, his smile lights up, last the hat lifts. `G.on.awake()` tells when he is awake. Asleep his eyes and his smile only glimmer, brighter and darker with his breath (his eyes are two lamps, no extra work for the game) |
 | `G.look(place)` | head and eyes go there; `null` = straight on |
 | `G.hand(side, place, { palm, open, secs })` | the hand goes there, `place` = the middle of the palm in the world. `palm: 'up'` = flat, one can stand on it. `null` = back |
 | `G.wave(side, true)` | waves |
@@ -69,7 +69,7 @@ Size = width x height x depth in metres. Tint: what `color` / `colour` dyes. Thr
 |---|---|---|---|---|---|---|
 | `giant-legs` | 5,164 | 2,468 / 776 | 27.11 x 37.58 x 23.62 | -35.48 | own colours | a third of the giant, only with giant.js |
 | `giant-body` | 6,998 | 2,494 / 720 | 33.3 x 45.4 x 25.52 | -18.18 | own colours | a third of the giant, only with giant.js |
-| `giant-head` | 5,428 | 1,870 / 604 | 34.44 x 29.06 x 34.98 | -4.54 | own colours | a third of the giant, only with giant.js |
+| `giant-head` | 5,714 | 2,098 / 643 | 34.44 x 29.06 x 34.98 | -4.54 | own colours | a third of the giant, only with giant.js |
 | `cord` | 768 | 96 | 0.32 x 24 x 0.32 | -24 | own colours | the cord, hangs down from y = 0: 12 links of 2 m, link k + 1 hangs on link k (turn them a little, one after the other). In giant.js: makeCord() |
 | `cord-ball` | 752 | 250 | 4.8 x 4.52 x 4.8 | -3.5 | own colours | the ball of the cord: y = 0 is the top they stand on, the cord ends 1 m over it |
 | `jelly-1` | 580 | 89 | 1.64 x 0.42 x 1.57 | 0 | own colours | jelly step, 1.3 x 1.25 m, 0.42 m high. When it throws: scale y 0.45, then 1.25, then 1, x and z the other way round; size 1 fits on a ledge of his sole |
@@ -139,17 +139,15 @@ Size = width x height x depth in metres. Tint: what `color` / `colour` dyes. Thr
 | `giant-body` | `giant-body-finger-23-tip` | (-14.78, -14.03, 0.3) | giant.js |
 | `giant-body` | `giant-body-thumb-2` | (-8.7, -5.55, 0) | giant.js |
 | `giant-body` | `giant-body-thumb-2-tip` | (-8.7, -8.62, 0) | giant.js |
-| `giant-head` | `giant-head-nose` | (0, 6.13, -10.5) | giant.js |
-| `giant-head` | `giant-head-eye-1` | (4.28, 8.48, -7.48) | giant.js |
-| `giant-head` | `giant-head-lid-1` | (4.28, 8.48, -7.48) | giant.js |
-| `giant-head` | `giant-head-under-1` | (4.28, 8.48, -7.48) | giant.js |
-| `giant-head` | `giant-head-brow-1` | (4.37, 12.01, -8.7) | giant.js |
-| `giant-head` | `giant-head-eye-2` | (-4.28, 8.48, -7.48) | giant.js |
-| `giant-head` | `giant-head-lid-2` | (-4.28, 8.48, -7.48) | giant.js |
-| `giant-head` | `giant-head-under-2` | (-4.28, 8.48, -7.48) | giant.js |
-| `giant-head` | `giant-head-brow-2` | (-4.37, 12.01, -8.7) | giant.js |
-| `giant-head` | `giant-head-smile` | (0, 4.28, 0) | giant.js |
-| `giant-head` | `giant-head-mouth` | (0, 4.28, 0) | giant.js |
+| `giant-head` | `giant-head-nose` | (0, 5.54, -9.93) | giant.js |
+| `giant-head` | `giant-head-eye-1` | (4.28, 8.57, -9.16) | giant.js |
+| `giant-head` | `giant-head-lid-1` | (4.28, 8.57, -9.16) | giant.js |
+| `giant-head` | `giant-head-under-1` | (4.28, 8.57, -9.16) | giant.js |
+| `giant-head` | `giant-head-eye-2` | (-4.28, 8.57, -9.16) | giant.js |
+| `giant-head` | `giant-head-lid-2` | (-4.28, 8.57, -9.16) | giant.js |
+| `giant-head` | `giant-head-under-2` | (-4.28, 8.57, -9.16) | giant.js |
+| `giant-head` | `giant-head-smile` | (0, 3.86, 0) | giant.js |
+| `giant-head` | `giant-head-mouth` | (0, 3.86, 0) | giant.js |
 | `giant-head` | `giant-head-hat` | (0, 12.43, 0.5) | giant.js |
 | `giant-head` | `giant-head-shine` | (0, 12.43, 0.5) | giant.js |
 | `cord` | `cord-1` | (0, 0, 0) | makeCord |

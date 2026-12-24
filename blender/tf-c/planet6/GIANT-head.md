@@ -28,7 +28,7 @@ G.update(dt, lenses);  K.update(dt, places, lenses);              // every pictu
 | `G.deep = 0..1` | breathes deeper. **At 1 the top of his belly rises from 15.5 to 19.5 m, exactly the height of the pocket (19.4): a lift** |
 | `G.scratch(side)`, `G.sneeze()`, `G.twitch()` | small things for a laugh. A sneeze is a fine reason for `G.launch` |
 | `G.dream(1)` | a cloud comes out of his head; `G.cloudAt()` = the place for a word card before it. `G.dream(0)` = gone |
-| `G.wake()`, `G.sleep()` | opens his eyes slowly, smiles, the lamp in his hat goes on. `G.on.awake()` tells when he is awake |
+| `G.wake()`, `G.sleep()` | the cord switches everything on in 2.8 s: 0 s the lamp in his hat, 0.45 s the first eye, 0.7 to 1.7 s the second eye flickers and stays on, the lids go up, his smile lights up, last the hat lifts. `G.on.awake()` tells when he is awake. Asleep his eyes and his smile only glimmer, brighter and darker with his breath (his eyes are two lamps, no extra work for the game) |
 | `G.look(place)` | head and eyes go there; `null` = straight on |
 | `G.hand(side, place, { palm, open, secs })` | the hand goes there, `place` = the middle of the palm in the world. `palm: 'up'` = flat, one can stand on it. `null` = back |
 | `G.wave(side, true)` | waves |

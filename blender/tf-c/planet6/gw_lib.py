@@ -6,8 +6,8 @@ import kit_lib as L
 from cg_lib import *
 U = 1.5; HU = U * 1.12                                                            # the head is a little bigger: he is a friend
 L.LIT = tuple(L.LIT) + ("iris", "lit")
-for n, f, h in (("moss", "F_Matt-71", 0x5f8a68), ("moss2", "F_Matt-72", 0x48705a), ("moss3", "F_Matt-73", 0x8bb27a), ("sun", "F_Shell-74", 0xf6b02a), ("sun2", "F_Shell-75", 0xdd8c22), ("plum", "F_Shell-76", 0x6a4560), ("plum2", "F_Matt-77", 0x4a3048), ("enamel", "F_Shell-78", 0x3f7a58), ("cream", "F_Matt-79", 0xffe9b8),
-                ("face", "F_Shell-80", 0xffc257), ("blush", "F_Shell-81", 0xff9a72), ("iris", "F_Glow-83", 0xffae2e), ("jelly", "F_Glass-84", 0x8b45f0), ("board", "F_Matt-85", 0xe2b777), ("board2", "F_Matt-86", 0xcf9f60), ("board3", "F_Matt-95", 0xdcae6c), ("cloud", "F_Matt-96", 0xfffaf0), ("room", "F_Matt-87", 0xc08a78), ("room2", "F_Matt-88", 0xd8ab8c), ("soot", "F_Matt-89", 0x3a2432), ("mouth", "F_Matt-91", 0x7c3f50), ("tongue", "F_Shell-92", 0xff8a80), ("lit", "F_Glow-93", 0xffe7a3), ("jelly2", "F_Shell-94", 0xb98aff)):
+for n, f, h in (("moss", "F_Matt-71", 0x5f8a68), ("moss2", "F_Matt-72", 0x48705a), ("moss3", "F_Matt-73", 0x8bb27a), ("sun", "F_Metal-74", 0xe0b048), ("sun2", "F_Metal-75", 0xb07c30), ("plum", "F_Shell-76", 0x6a4560), ("plum2", "F_Matt-77", 0x4a3048), ("enamel", "F_Shell-78", 0x3f7a58), ("cream", "F_Matt-79", 0xffe9b8),
+                ("face", "F_Metal-80", 0xf6d268), ("blush", "F_Shell-81", 0xf08a6c), ("iris", "F_Glow-83", 0xffae2e), ("jelly", "F_Glass-84", 0x8b45f0), ("board", "F_Matt-85", 0xe2b777), ("board2", "F_Matt-86", 0xcf9f60), ("board3", "F_Matt-95", 0xdcae6c), ("cloud", "F_Matt-96", 0xfffaf0), ("room", "F_Matt-87", 0xc08a78), ("room2", "F_Matt-88", 0xd8ab8c), ("soot", "F_Matt-89", 0x3a2432), ("mouth", "F_Matt-91", 0x7c3f50), ("tongue", "F_Shell-92", 0xff8a80), ("lit", "F_Glow-93", 0xffe7a3), ("jelly2", "F_Shell-94", 0xb98aff)):
     assert n not in L.MATS, n
     L.MATS.append(n); L.FILE[n] = f; L.LOOK[n] = (lin(h), 0.5, 0.0)
 

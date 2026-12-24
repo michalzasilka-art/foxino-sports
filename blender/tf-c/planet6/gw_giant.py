@@ -136,48 +136,60 @@ def look_side(e):
     return e
 
 # ---------- 3. head: big warm eyes with lids and brows, round cheeks, a small smile that opens, the lamp shade
+EX, EY, EZ, ER = 2.55, 5.1, -5.45, 1.62                                                                             # his eyes: two round glass lamps
+def facing(P, n, m, s=60): return lathe(P, n, m, 1, s).tf(rot("x", -90))                                           # a round thing that looks to -z: (radius, how far it stands out)
 def eye(i, q, g):
-    sg = 1 if i == 1 else -1; r = 1.62; n = Q3(q, 22, 12, 8); f = lambda P, m, s=80: lathe(P, n, m, 1, s).tf(rot("x", -90)); cap = lambda a0, a1, k, rr: [(rr * S(rad(a)), rr * C(rad(a))) for a in np.linspace(a0, a1, k)]      # a cap round the line of sight (-z)
-    ball_ = [f(cap(100, 44, Q3(q, 6, 4, 3), r), "cream"), f(cap(44, 23, Q3(q, 3, 2, 2), r + 0.02) if q else cap(44, 23, 2, r), "iris"), f(cap(23, 0, Q3(q, 4, 3, 2), r + 0.04), "soot")]
-    if q: a = 17; ball_.append(lathe([(0.27, 0), (0, 0.03)], Q3(q, 10, 6, 5), "glow").tf(rot("x", -90)).tf(None, (0, 0, -r - 0.05)).tf(rot("x", 17)).tf(rot("y", 15)))
-    if q == 2: ball_ += [lathe([(0.12, 0), (0, 0.02)], 7, "glow").tf(rot("x", -90)).tf(None, (0, 0, -r - 0.05)).tf(rot("x", -15)).tf(rot("y", -16)), arc_light(r + 0.035)]
+    """a lamp: the glass (two tones of light) with a dark middle, it turns to what he looks at; over it a brass lid, under it a small one. giant.js makes the light brighter and darker. The ring round it belongs to the head"""
+    sg = 1 if i == 1 else -1; r = ER; n = Q3(q, 22, 12, 8); cap = lambda a0, a1, k, rr: [(rr * S(rad(a)), rr * C(rad(a))) for a in np.linspace(a0, a1, k)]
+    ball_ = [facing(cap(88, 52, Q3(q, 5, 3, 3), r), n, "iris", 80), facing(cap(52, 24, Q3(q, 3, 2, 2), r), n, "lit", 80), facing(cap(24, 0, Q3(q, 4, 3, 2), r + 0.03), n, "soot", 80)]
+    if q: ball_.append(facing([(0.24, 0), (0, 0.03)], Q3(q, 9, 6, 5), "glow").tf(None, (0, 0, -r - 0.045)).tf(rot("x", 14)).tf(rot("y", 13)))
     def lid(a0, a1, w):
-        s = Part(80); R = r * Q3(q, 1.10, 1.17, 1.26); k = Q3(q, 5, 3, 2); B = np.linspace(-88, 88, Q3(q, 13, 7, 5)); I = [s.add([(R * S(rad(b)), R * C(rad(b)) * S(rad(a)), -R * C(rad(b)) * C(rad(a))) for b in B]) for a in np.linspace(a0, a1, k + 1)]
-        for a, b in zip(I, I[1:]): s.strip(a, b, "face", False)
+        s = Part(80); R = r * Q3(q, 1.10, 1.14, 1.2); k = Q3(q, 5, 3, 3 if w > 0 else 1); B = np.linspace(-88, 88, Q3(q, 13, 7, 6));      # (fewer pieces and the pupil comes through the closed lid)
+        I = [s.add([(R * S(rad(b)), R * C(rad(b)) * S(rad(a)), -R * C(rad(b)) * C(rad(a))) for b in B]) for a in np.linspace(a0, a1, k + 1)]
+        for a, b in zip(I, I[1:]): s.strip(a, b, "sun", False)
         for j, (J, m, t) in enumerate(s.F):
             P = np.array([s.V[v] for v in J]); s.F[j] = (J, m, t) if np.dot(newell(P), P.mean(0)) > 0 else (J[::-1], m, t)
-        if q:                                                                                                    # its edge is thick and dark: the lashes
-            e = Part(30); F_ = [s.V[v] for v in (I[0] if w > 0 else I[-1])]; p = e.add(F_); c = "soot" if w > 0 else "sun2"; o = e.add([v * 1.05 + np.array([0, -0.17 if w > 0 else 0.05, 0]) for v in F_]); h = e.add([v * 0.94 + np.array([0, -0.10 if w > 0 else 0, 0]) for v in F_], 0.8); e.strip(p, o, c, False); e.strip(o, h, c, False)
+        if q:                                                                                                    # its edge is a thick brass lip
+            e = Part(30); F_ = [s.V[v] for v in (I[0] if w > 0 else I[-1])]; p = e.add(F_); o = e.add([v * 1.055 for v in F_]); h = e.add([v * 0.95 for v in F_], 0.75); u = np.array([0, 0.24 * w, 0]); d = e.add([v * 1.055 + u for v in F_]); e.strip(d, o, "sun2", False); e.strip(o, h, "sun2", False)
             for j, (J, m, t) in enumerate(e.F):
                 P = np.array([e.V[v] for v in J]); N_ = newell(P); want = np.array([0, -w, 0]) if j >= len(B) - 1 else P.mean(0); e.F[j] = (J, m, t) if np.dot(N_, want) > 0 else (J[::-1], m, t)
             return [s, e]
         return [s]
-    return Node(f"{g}-eye-{i}", ball_, (sg * 2.55, 5.05, -4.45), []), Node(f"{g}-lid-{i}", lid(-4, 112, 1), (sg * 2.55, 5.05, -4.45)), Node(f"{g}-under-{i}", lid(-92, -42, -1), (sg * 2.55, 5.05, -4.45))
-def arc_light(r):
-    """a warm half moon low in the iris"""
-    s = Part(60); A = np.linspace(200, 340, 9); P = lambda a, d: np.array([S(rad(d)) * C(rad(a)), S(rad(d)) * S(rad(a)), -C(rad(d))]) * r; a = s.add([P(x, 40 - 3 * abs(x - 270) / 70) for x in A]); b = s.add([P(x, 31 + 6 * abs(x - 270) / 70) for x in A]); s.strip(a, b, "lit", False)
-    for j, (J, m, t) in enumerate(s.F): V_ = np.array([s.V[v] for v in J]); s.F[j] = (J, m, t) if np.dot(newell(V_), V_.mean(0)) > 0 else (J[::-1], m, t)
-    return s
+    return Node(f"{g}-eye-{i}", ball_, (sg * EX, EY, EZ), []), Node(f"{g}-lid-{i}", lid(-4, 112, 1), (sg * EX, EY, EZ)), Node(f"{g}-under-{i}", lid(-92, -42, -1), (sg * EX, EY, EZ))
+def lamp_ring(q, sg): return facing([(2.24, 3.6), (2.24, 6.05), (2.1, 6.32), (1.94, 6.32), (1.84, 5.4)] if q == 2 else [(2.24, 3.8), (2.2, 6.22), (1.92, 6.22), (1.86, 5.4)] if q else [(2.2, 3.8), (2.1, 6.2), (1.7, 6.2)], Q3(q, 24, 12, 8), "sun2", 35).tf(None, (sg * EX, EY, 0))
 def fz(x, y): r = at(HEAD, y); return r[3] - r[2] / 2 * max(0.0, 1 - abs(x / (r[1] / 2)) ** 2.8) ** (1 / 2.8)
+def gap(L, w=0.075, off=0.02):
+    """a gap between two plates of his head: a dark line on the skin. L = [(angle, height), ...]"""
+    s = Part(40); P = np.array([spot(at(HEAD, y), a, 2.8, off) for a, y in L]); T_ = np.gradient(P, axis=0); A = []; B = []; N_ = []
+    for (a, y), p, t in zip(L, P, T_): m = spot(at(HEAD, y), a, 2.8, 0); n = np.cross(spot(at(HEAD, min(y + 0.1, 8.9)), a, 2.8) - m, spot(at(HEAD, y), a - 2, 2.8) - m); n = n / np.linalg.norm(n); n = n if np.dot(n, m - np.array([0, 4.3, -0.4])) > 0 else -n; x = np.cross(t, n); x = x / np.linalg.norm(x) * w; A.append(p - x); B.append(p + x); N_.append(n)
+    a, b = s.add(A), s.add(B); s.strip(a, b, "plum2", False); s.F = [(I, m, t) if np.dot(newell(np.array([s.V[v] for v in I])), N_[min(k, len(N_) - 1)]) > 0 else (I[::-1], m, t) for k, (I, m, t) in enumerate(s.F)]; return s
+def rivet(a, y, r=0.3):
+    m = spot(at(HEAD, y), a, 2.8, -0.02); d = m - np.array([0, 4.3, -0.4]); d[1] *= 0.35; d = d / np.linalg.norm(d); return lathe([(r, 0), (r * 0.8, r * 0.42), (0, r * 0.62)], 7, "sun2", 1, 60).tf(rot("x", math.degrees(math.asin(-d[1])) + 90)).tf(rot("y", math.degrees(math.atan2(d[0], d[2])))).tf(None, m)
 def mouth(q, g):
-    """two nodes: the closed smile, and the open one (it grows from 0.3 to 1 in height). Place: the line between the two corners"""
-    yc, w, d = 2.55, 1.75, 1.5; k = Q3(q, 13, 7, 5); X = np.linspace(-w, w, k); zz = lambda x: min(fz(x, y) for y in (1.2, 1.8, 2.4)) ; Z = [zz(x) - 0.05 for x in X]; low = lambda x, h: -h * (1 - (x / w) ** 2) ** 0.8
-    line = tube([(x * 1.03, low(x, 0.52), z) for x, z in zip(X, Z)], 0.13, Q3(q, 7, 4, 3), "soot", ("soot", "soot")) if q else Part()
-    if not q: a = line.add([(x, low(x, 0.40), z) for x, z in zip(X, Z)]); b = line.add([(x, low(x, 0.64), z) for x, z in zip(X, Z)]); line.strip(a, b, "soot", False); look(line, (0, 0, -1))
-    if q == 2: line = [line] + [ball(0.2, 7, "soot", (1, 1, 1), (sg * w * 1.03, 0, Z[0]), 4) for sg in (1, -1)]
-    s = Part(40); a = s.add([(x, low(x, 0.22), z) for x, z in zip(X, Z)]); m = s.add([(x, low(x, d) * 0.62, z + 0.02) for x, z in zip(X, Z)]); b = s.add([(x, low(x, d), z) for x, z in zip(X, Z)]); s.strip(a, m, "mouth", False); s.strip(m, b, "mouth", False); look(s, (0, 0, -1)); out = [s]
-    if q: t = Part(50); XT = X * 0.62; p = t.add([(x, low(x / 0.62, 0.50) - 0.98 + 0.5 * 0.9, zz(x) - 0.09) for x in XT]); r = t.add([(x, low(x, d) + 0.06, zz(x) - 0.09) for x in XT]); up_ = t.add([(x, -0.98 + 0.34 * (1 - (x / (w * 0.62)) ** 2), zz(x) - 0.09) for x in XT]); t.F = []; t.strip(up_, r, "tongue", False); look(t, (0, 0, -1)); out.append(t)
-    if q == 2: out.append(tube([(x, low(x, d), z) for x, z in zip(X, Z)] + [(x, low(x, 0.22), z) for x, z in list(zip(X, Z))[-2:0:-1]], 0.13, 6, "sun2", closed=True, up=(0, 0, 1)))
-    return Node(f"{g}-smile", line if isinstance(line, list) else [line], (0, yc, 0)), Node(f"{g}-mouth", out, (0, yc, 0))
+    """two nodes. Smile: one curved line of warm light in a dark groove. Mouth: the same smile, open while he snores or laughs (it grows from 0.3 to 1 in height)"""
+    yc, w, d = 2.3, 1.85, 1.25; k = Q3(q, 13, 7, 5); X = np.linspace(-w, w, k); zz = lambda x: min(fz(x, y) for y in (1.3, 1.8, 2.2)); Z = [zz(x) - 0.05 for x in X]; low = lambda x, h: -h * (1 - (x / w) ** 2) ** 0.8
+    def band(a, b, m, dz): s = Part(40); p = s.add([(x, a(x), z - dz) for x, z in zip(X, Z)]); r = s.add([(x, b(x), z - dz) for x, z in zip(X, Z)]); s.strip(p, r, m, False); return look(s, (0, 0, -1))
+    if q: line = [tube([(x, low(x, 0.62), z - 0.03) for x, z in zip(X, Z)], 0.13, Q3(q, 6, 4, 3), "lit", ("lit", "lit")), band(lambda x: low(x, 0.62) + 0.27, lambda x: low(x, 0.62) - 0.27, "soot", 0)]
+    else: line = [band(lambda x: low(x, 0.62) + 0.13, lambda x: low(x, 0.62) - 0.13, "lit", 0.02)]
+    out = [band(lambda x: 0.10, lambda x: low(x, d) - 0.10, "soot", 0)]
+    if q: up_ = [(x, 0.0, z - 0.04) for x, z in zip(X, Z)]; dn = [(x, low(x, d), z - 0.04) for x, z in zip(X, Z)]; out.append(tube(dn + up_[-2:0:-1], 0.12, Q3(q, 6, 4, 3), "lit", closed=True, up=(0, 0, 1)))
+    else: out.append(band(lambda x: low(x, d) + 0.24, lambda x: low(x, d), "lit", 0.03))
+    return Node(f"{g}-smile", line, (0, yc, 0)), Node(f"{g}-mouth", out, (0, yc, 0))
 def head(q, g):
-    n = Q3(q, 30, 16, 10); H1 = HEAD if q == 2 else HEAD[::2] if q else HEAD[[0, 4, 8, 12]]; P = [skin(H1, n, "face", 2.8, None, 0, ("face", "face"))]
+    n = Q3(q, 30, 16, 10); H1 = HEAD if q == 2 else HEAD[::2] if q else HEAD[[0, 4, 8, 12]]; s = skin(H1, n, "sun", 2.8, None, 0, ("sun", "sun")); P = [s]
+    for k, (I, m, t) in enumerate(s.F):                                                                            # the plate of his face is a little lighter than the rest
+        c = np.array([s.V[v] for v in I]).mean(0); s.F[k] = (I, "face" if len(I) <= 4 and c[2] < -0.4 and abs(math.degrees(math.atan2(pw(c[0] / 6.6, 1 / 1.4 * 2), pw(-(c[2] + 0.4) / 5.5, 1 / 1.4 * 2)))) < 60 else m, t)
     P += [knob(1.45, 0.95, Q3(q, 16, 10, 6), ["sun2", "sun2", "sun2", "plum2", "plum2"]).tf(rot("z", -90 * sg)).tf(None, (sg * 6.3, 4.0, 0.2)) for sg in (1, -1)] if q else []
-    for sg in (1, -1):                                                                                             # round cheeks: they stand out of the face and are a little red
-        z = fz(4.3, 3.0); c = lathe([(1.7, -0.5), (1.5, 0.12), (0.95, 0.46), (0, 0.6)] if q == 2 else [(1.7, -0.5), (1.2, 0.35), (0, 0.6)] if q else [(1.6, 0), (0, 0.5)], Q3(q, 18, 10, 6), "blush" if q == 0 else ["face", "blush", "blush"] if q == 2 else ["face", "blush"], 1, 80).tf(rot("x", -90)).tf(rot("y", -sg * 30)).tf(None, (sg * 4.25, 2.95, z + 0.05)); P.append(c)
+    P += [lamp_ring(q, sg) for sg in (1, -1)]
+    if q:                                                                                                          # plates, gaps, rivets
+        Y = np.linspace(1.2, 7.4, Q3(q, 8, 4, 2)); P += [gap([(270 + sg * 60, y) for y in Y]) for sg in (1, -1)] + [gap([(a, 1.2) for a in np.linspace(210, 330, Q3(q, 13, 7, 2))]), gap([(a, 4.0) for a in np.linspace(-30, 210, Q3(q, 21, 11, 2))])]
+        P += [rivet(270 + sg * a, y) for sg in (1, -1) for a, y in (((26, 1.62), (51, 4.35), (51, 5.7), (47, 7.1), (70, 5.4), (70, 2.4)) if q == 2 else ((26, 1.62), (51, 4.35)))]
+    for sg in (1, -1):                                                                                             # cheeks: two round plates of enamel in a thin ring
+        P.append(facing([(1.12, -0.5), (1.12, 0.12), (0.98, 0.2), (0.88, 0.14), (0, 0.24)] if q == 2 else [(1.12, -0.5), (1.05, 0.14), (0, 0.24)] if q else [(1.1, 0.0), (0, 0.2)], Q3(q, 18, 10, 6), ["sun2", "sun2", "sun2", "blush"] if q == 2 else ["sun2", "blush"] if q else "blush", 40).tf(rot("y", -sg * 34)).tf(None, (sg * 4.6, 2.4, fz(4.6, 2.4) - 0.02)))
     P.append(concertina(2.25, 3.6, Q3(q, 3, 2, 1), Q3(q, 16, 10, 6)).tf(None, (0, 0.9, -0.2)))
-    nose = Node(f"{g}-nose", [ball(0.86, Q3(q, 14, 8, 5), "sun", (1.1, 0.95, 1), (0, 0, 0), Q3(q, 7, 4, 3))], (0, 3.65, fz(0, 3.65) - 0.35)); K_ = [nose]
-    for i, sg in ((1, 1), (2, -1)):
-        K_ += list(eye(i, q, g)); z = fz(2.5, 6.9) - 0.1; A = np.linspace(-1, 1, Q3(q, 6, 4, 3)); K_.append(Node(f"{g}-brow-{i}", [tube([(x * 1.35, 0.34 * (1 - x * x), 0.18 * x * sg) for x in A], 0.3, Q3(q, 8, 5, 3), "sun2", ("sun2", "sun2"))], (sg * 2.6, 7.15, z)))
+    bolt = [facing([(0.56, -0.3), (0.56, 0.3), (0.42, 0.46), (0, 0.5)] if q else [(0.56, 0), (0, 0.45)], Q3(q, 12, 8, 5), "sun2", 40)] + ([rbox(0.70, 0.13, 0.06, 0.02, "plum2").tf(None, (0, -0.065, -0.50)).tf(rot("z", 24))] if q == 2 else [])      # a bolt with a slot in the middle of his face
+    K_ = [Node(f"{g}-nose", bolt, (0, 3.3, fz(0, 3.3)))]
+    for i in (1, 2): K_ += list(eye(i, q, g))
     K_ += list(mouth(q, g))
     # the shade: enamel outside, cream inside, a flat brim to walk on
     k = Q3(q, 36, 20, 12); prof = [(9.9, -1.55), (7.85, -1.5), (7.2, -0.7), (6.4, 0.9), (4.9, 2.4), (3.2, 3.5), (2.3, 4.6)] if q == 2 else [(9.9, -1.55), (7.85, -1.5), (6.4, 0.9), (4.6, 2.6), (2.3, 4.6)] if q else [(9.9, -1.55), (7.6, -1.4), (4.6, 2.6), (2.3, 4.6)]
