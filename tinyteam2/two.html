@@ -1,12 +1,12 @@
 <!doctype html>
 <meta charset="utf-8"><title>Tiny Team: two devices in one page (tests)</title>
 <!-- two.html?level=test&w=390&h=700&mplag=60&fast=1 : the host on the left, the guest on the right; they talk inside the browser, nothing goes to the internet. two.html?…&hold=1 : both stand still, move them with
-     TWO.step(seconds) from the console: one picture of each in turn, so tests are the same every time -->
+     TWO.step(seconds) from the console: one picture of each in turn, so tests are the same every time. &speed=4 : four times as fast; the delay of the net is made shorter in the same way, so the game is the same -->
 <style>body { margin: 0; background: #222; display: flex; gap: 8px; justify-content: center; } iframe { border: 0; background: #000; }</style>
 <body><script>
-const q = new URLSearchParams(location.search), w = q.get('w') || Math.floor(innerWidth / 2 - 4), h = q.get('h') || innerHeight, code = String(100000 + Math.floor(Math.random() * 899999)); for (const k of ['w', 'h']) q.delete(k);
+const q = new URLSearchParams(location.search), w = q.get('w') || Math.floor(innerWidth / 2 - 4), h = q.get('h') || innerHeight, code = String(100000 + Math.floor(Math.random() * 899999)); const SPEED = +q.get('speed') || 1; for (const k of ['w', 'h', 'speed']) q.delete(k); if (SPEED > 1 && q.get('mplag')) q.set('mplag', q.get('mplag') / SPEED);
 const F = {}; for (const [k, role, name] of [['a', 'host', 'Ann'], ['b', 'join', 'Ben']]) { const f = document.createElement('iframe'), p = new URLSearchParams(q); p.set('net', 'local'); p.set('role', role); p.set('code', code); p.set('name', name); f.src = `./?${p}`; f.width = w; f.height = h; document.body.appendChild(f); F[k] = f; }
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 window.TWO = { a: () => F.a.contentWindow.TT, b: () => F.b.contentWindow.TT, ready: () => ['a', 'b'].every((k) => { const t = F[k].contentWindow.TT; return t && t.ready && t.S.phase === 'play'; }),
-  async step(s, d = 1 / 60) { for (let t = 0; t < s - 1e-9; t += d) { const t0 = performance.now(); F.a.contentWindow.TT.tick(d); F.b.contentWindow.TT.tick(d); await wait(Math.max(0, d * 1000 - (performance.now() - t0))); } F.a.contentWindow.TT.E.draw(); F.b.contentWindow.TT.E.draw(); } };
+  async step(s, d = 1 / 60) { for (let t = 0; t < s - 1e-9; t += d) { const t0 = performance.now(); F.a.contentWindow.TT.tick(d); F.b.contentWindow.TT.tick(d); await wait(Math.max(0, d * 1000 / SPEED - (performance.now() - t0))); } F.a.contentWindow.TT.E.draw(); F.b.contentWindow.TT.E.draw(); } };
 </script>
