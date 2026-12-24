@@ -22,7 +22,7 @@ import { makeActor, mirror, pose, wrap as turn } from './acting.js?v=1';
 import { makeJets } from './jets.js?v=1';
 import { bothHands } from './touch.js?v=1';
 import { makeBips, loadBips } from './bips.js?v=1';
-import { JOKES, PROPS, FRIEND } from './jokes.js?v=1';
+import { JOKES, PROPS, FRIEND } from './jokes.js?v=2';
 import * as NEW from './future.js?v=1'; import { host } from './host.js?v=1';
 // (gadgets and things wear the light of the place they are in: future.js, or what the game says with look())
 const light = () => { const T = host(); return (T && T.look && T.look()) || NEW; }, day = () => light() === NEW;

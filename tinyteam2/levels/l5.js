@@ -10,8 +10,8 @@ import { floorMaterial, lantern, candle, string, material } from '../look.js?v=5
 import { rng, spell, ready } from '../words.js?v=8';
 import { drops, water } from '../things.js?v=21';
 import { WHO } from '../ui.js?v=18';
-import * as PLAY from '../play.js?v=22';
-import * as ends from '../ends.js?v=13';
+import * as PLAY from '../play.js?v=23';
+import * as ends from '../ends.js?v=14';
 
 const PI = Math.PI, TAU = PI * 2, V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), svg = (d) => `<svg viewBox="0 0 24 24"><path d="${d}" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const WY = -1.3, BIG = 0.82, SEAT = { a: [0.7, 0.5, -0.3], b: [-0.7, 0.5, -0.3] }, FULL = 6.6, SIDE = 19.5, PLUG = 2.3;
