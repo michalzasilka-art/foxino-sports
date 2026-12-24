@@ -31,7 +31,7 @@ import { makeDay, dress as dressDay, LIGHT as LIGHT2 } from '/shared/future/futu
 import { setGame } from '/shared/future/host.js?v=1';
 import './days.js?v=2';
 import { skin } from './skin.js?v=3';
-import { LEVELS, MAPFILE } from './levels.js?v=18';
+import { LEVELS, MAPFILE } from './levels.js?v=19';
 import { makeSound } from './sound.js?v=4';
 
 const $ = (id) => document.getElementById(id), V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a, b) => Math.max(a, Math.min(b, v)), QS = new URLSearchParams(location.search), FAST = QS.get('fast') === '1', HOLD = QS.get('hold') === '1', TAU = Math.PI * 2, PEOPLE = ['a', 'b'];
