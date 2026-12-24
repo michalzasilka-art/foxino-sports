@@ -25,7 +25,7 @@ import { seeThrough } from '/shared/future/seethrough.js?v=2';
 import { makeBips } from '/shared/future/bips.js?v=1';
 import * as FUTURE from '/shared/future/future.js?v=1';
 import { makeLost } from '../lost.js?v=16';
-import { makeMate, makeLazy, tipGate } from '/shared/future/mate.js?v=5';
+import { makeAlive, makeLazy, tipGate } from '/shared/future/mate.js?v=5';
 import { teach5 } from './p5teach.js?v=5';
 const PI = Math.PI, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), sm = (t) => { t = cl(t); return t * t * (3 - 2 * t); }, back = (t) => { t = cl(t); return 1 + 2.2 * (t - 1) ** 3 + 1.2 * (t - 1) ** 2; }, WHO = ['a', 'b'], SIDE = { a: 1, b: -1 }, svg = (d) => `<svg viewBox="0 0 24 24"><path d="${d}" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const NET = svg('M4 6c5-3 11-3 16 0-1 8-4 12-8 14-4-2-7-6-8-14zM8 5l5 14M16 5l-5 14M5 10h14M7 14h10'), BUB = svg('M10 21a6 6 0 1 0 0-12 6 6 0 0 0 0 12zM7.500 14a3 3 0 0 1 2-2M18 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19 15.500a1.500 1.500 0 1 0 0-3 1.500 1.500 0 0 0 0 3z');
@@ -71,7 +71,7 @@ export default {
     P5.gates.forEach((q, i) => { const g = kitGate(G, D.K, { ...q, near: 7.5, points: [100, 40], color: 0xa080f2, wallColor: 0xb9a2e6 }); D['k' + i] = g; g.T.asked = true; D.g.push(g.T); });   // (it asks only when the words of its reef are done)
     const B = D.bips = makeBips({ scene: G.root, W: G.W, low, material: (k) => FUTURE.material(k === 'matt' ? 'soft' : k, { vertexColors: true, own: 1, keep: 1 }) });
     D.lost = makeLost(G, { places: P5.bips, points: [40, 20], secs: 5, van: P5.van, K: D.K, when: () => !D.on && D.step < 8 && !D.g.some((g) => g.state === 'ask') && !D.calm && G.T > D.calmT + 6, bip: (i) => B.figure({ size: 2, color: [0xff8f33, 0x2f9bf0, 0xff78b4, 0x47c46a, 0x8f6bff][i], top: ['phones', 'cap', 'propeller', 'lamp', 'spoon'][i], act: 'wait' }) });
-    if (D.lost.show && D.calm) D.lost.show(false); D.teach = teach5(G, D, spot); D.mate = makeMate(G, { goal: (w) => this.goal(G, w), gates: () => D.g, off: () => D.on || D.duel.on || !!D.q }); D.lazy = lazy(G, D);
+    if (D.lost.show && D.calm) D.lost.show(false); D.teach = teach5(G, D, spot); D.pal = makeAlive(G, { home: (m) => { const v = (D.step === 2 || D.step === 7) && this.goal(G, m), far = (w) => Math.hypot(G.P[w].pos.x - v.x, G.P[w].pos.z - v.z); return v && far(m) < 7 && far(G.active) < 6 ? { x: v.x, z: v.z, r: 1 } : null; }, off: () => D.on || D.step > 7 }); D.lazy = lazy(G, D);
     this.duel(G); D.guide = makeGuide(G, { area: () => 'c', links: {}, goal: (w) => this.goal(G, w) }); D.K.done(); D.line.set(0, null); D.clear = seeThrough(H, /^(coral|kelp|flower|lampweed|terrace)/);
   },
 
@@ -91,7 +91,7 @@ export default {
   fell(G, w) { const p = G.P[w].pos; G.data.B.puff(p.x, p.y + 1, p.z, { n: 14, r: 0.16 }); },
 
   update(G, dt) {
-    const D = G.data, T = G.T, P = G.P, S = D.sent; D.mate();
+    const D = G.data, T = G.T, P = G.P, S = D.sent;
     // the first visit: calm until the first word is sung. Alone the friend always has the word and says it
     if (D.calm) { G.S.left += dt; if (D.words > 0 || T > 240) { D.calm = false; D.calmT = T; if (D.lost.show) D.lost.show(true); } } else if (D.lost.off && D.lost.show) D.lost.show(true);
     if (G.mode === 'solo' && D.q && D.q.r === G.active) { D.q.r = G.other(G.active); for (const s of D.signs) G.only(G.active, s); cards(G, D); } if (D.q && D.q.show === 'fade' && !D.q.faded && T - D.q.t0 > 7) { D.q.faded = true; cards(G, D); }
@@ -102,7 +102,7 @@ export default {
       if (D.step === 1 || D.step === 5) { const g = D.g[D.step >> 2]; if (g.state === 'idle' && !S['g' + g.id]) { S['g' + g.id] = true; g.asked = false; } } }
     if (D.step === 1 && D.g[0].open) D.step = 2; if (D.step === 5 && D.g[1].open) { D.step = 6; D.r = 2; D.count = 0; D.nextAt = T + 1.4; }
     D.lazy();
-    D.lost.tick(dt); this.words(G);
+    D.lost.tick(dt); this.words(G); D.pal();
   },
 
   // one line for each of them: what to do now

@@ -80,6 +80,7 @@ export function makeStops(G, D, cards) {
   // ---------- where she is while nobody flies
   // hug: she stands before a lamp with her arms round it, eyes shut · wait: she stands on her feet, wings laid back, and looks at the two · else she hovers
   let hugs = 0, fan = 1, love = null; const p = M.p, hug = (l) => { to.copy(l.v); to.y += P7.legs; to.z -= 3.2; hugs = 1; fan = 0.3; }, wait = (s, y = 0) => { at(s, 0, y, to); fan = 0.45; const w = WHO.reduce((a, b) => (pos(a).distanceTo(to) < pos(b).distanceTo(to) ? a : b)); if (pos(w).distanceTo(to) > 2.4) love = v0.copy(pos(w)).setY(pos(w).y + 1.2); };
+  const A0 = V(), floor2 = (z) => (z < B.a[1] + 1 ? 0 : z < B.b[0] - 1 ? 1 : z < B.c[0] - 1 ? 2 : 3);   // (the pads of stop 2: 1 = the road)
   const held = (w) => solo() && two.red && stands(G.other(w), two.btn.a.v, 1.15);   // (alone: the friend holds the first button)
   // the friend runs over the roofs by himself, as soon as the light is red (it goes green while he is still on the pad: he waits)
   // the arrow leads from bus to bus and then straight on. (It stood in the middle of the far side: who ran straight to it fell off the side of the last bus)
@@ -120,6 +121,9 @@ export function makeStops(G, D, cards) {
       if (q.z > B.b[0] - 0.5) return over ? { id: 'cushion', after: p.z > B.b[1] + 0.5 ? 0.4 : 2, say: 'I jump on the cushion!', do: [{ to: () => pB(s * 1.4, 0, B.b[1] - 0.7), near: 0.5, max: 4, hover: true }, { to: () => pB(s * 1.4, 0, B.lorry), near: 0.9, max: 3, hover: true }, { near: 0, hover: true, to() { this.t0 = this.t0 ?? G.T; return G.T - this.t0 > 0.9 ? pos(m) : pB(s * 1.4, 0, inB(m).z + 1); } }, ...go(G, m, () => pB(s * 3, B.up, B.c[0] + 2.5), { max: 5 })] } : hold('b', 'red b', 'Now I hold the button!');
       if (over) return two.red ? bus : still > 40 ? { id: 'late', after: 0, say: 'I come!', do: go(G, m, pB(s * 2, 0, B.b[0] + 2), { max: 0.1 }) } : null;
       return two.red && stands(w, two.btn.a.v, 1.15) ? bus : m === 'a' || still > 40 ? hold('a', 'red a', 'I hold the button!') : null; },
+    // ALONE, the friend is alive (makeAlive in mate.js): he walks about on the pad where he is; over her back, the buses and the bridge he comes with his jobs (friend), never with a puff
+    pal: { puff: () => !((D.step === 2 && one.n < 2) || (D.step === 6 && !two.full)), free: (x, z, m) => !(D.step === 2 && one.n < 2 ? inA(m).z < A.lane !== z - A.o.z < A.lane : D.step === 6 && !two.full && floor2(inB(m).z) !== floor2(z - B.o.z)),
+      ask: () => (D.step === 2 && one.n < 2 && seen(one.n) ? pA(0, 0, used(one.n)[0].v.z - A.o.z, A0) : D.step === 6 && two.L && !two.full && inB(G.active).z > B.c[0] ? pB(0, B.up, B.z, A0) : null) },
     // ALONE, nothing new: hint after 20 s, help after 40 s (makeLazy in mate.js; key = null: nothing to wait for)
     key() { return D.F.mode !== 'rest' || D.duel.on || D.step === 0 || D.step > 6 ? null : [D.step, G.S.points, G.S.err, G.active, one.n, !!one.dark, one.lan.a, one.lan.b, one.R.map((r) => r.P.filter((p) => p.shut).length), two.n, two.wrong, two.tip, two.red, !!two.L, !!two.full, Math.floor((two.far1 = Math.max(two.far1 || -1e9, pos(G.active).z)) / 6)].join(); },
     hint() { if (D.step === 2 && seen(one.n)) G.say(G.active, 'Stand on the right one!', 2400); else if (D.step === 6 && two.L && !two.full && inB(G.active).z > B.c[0]) G.say(G.active, 'What comes next?', 2400); else { const t = this.say(G.active); if (t && !t.includes('{')) G.say(G.active, t.replace(/<[^>]+>/g, ''), 2400); } },

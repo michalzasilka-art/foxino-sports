@@ -18,7 +18,7 @@ import { makeLife } from './zipalive.js?v=5';
 import { makeFilms } from './zipfilm.js?v=8';
 import { teach2 } from './p2teach.js?v=4';
 import { makeAlone } from './p2alone.js?v=2';
-import { makeLazy, tipGate } from '/shared/future/mate.js?v=5';
+import { makeAlive, makeLazy, tipGate } from '/shared/future/mate.js?v=5';
 const P2low = (G, w) => G.P[w].pos.y < 4.7 && G.P[w].pos.z < 57.5 && G.P[w].pos.z > 46.5;
 import { loadPlanets } from '../planets.js?v=4';
 let SPACE = null;
@@ -104,6 +104,8 @@ export default {
     const B = D.bips = makeBips({ scene: G.root, W: G.W, low: G.E.low, material: D.kit ? (k) => FUTURE.material(k === 'matt' ? 'soft' : k, { vertexColors: true, own: 1, keep: 1 }) : null });
     D.lost = makeLost(G, { places: P0.bips, points: [40, 20], secs: 5, van: P0.van, K: D.K, when: () => !D.go && ![1, 2].includes(D.race.state === 'off' ? 0 : D.race.state === 'over' ? 0 : 1) && !D.talk.some((k) => k.state === 'ask') && !D.calm && G.T > (D.calmT || 0) + 6, bip: (i) => B.figure({ size: 2, color: [0xff8f33, 0x2f9bf0, 0xff78b4, 0x47c46a, 0x8f6bff][i], top: ['lamp', 'cap', 'propeller', 'phones', 'spoon'][i], act: 'wait' }) });
     if (D.lost.show && D.calm) D.lost.show(false); D.teach = teach2(G, D); D.alone = makeAlone(G, D);
+    { const own = (z) => (D.step === 1 ? z > 12 && z < 30 : D.step === 2 ? !D.raft.done && z > 33 && z < 58 : D.step === 3 && z > 104); D.pal = makeAlive(G, { home: D.alone.home, puff: () => D.step === 0 || (D.step === 2 && !!D.raft.done) || D.step === 4, free: (x, z, m) => !own(z) || x * SIDE[m] > (D.step === 1 && z < 26 ? 7 : 3),   /* (the lava and the ice, the hot and the cold track: each has a side of his own) */
+      ask: (w) => { const k = D.talk.find((q) => q.state === 'ask'); return k ? { x: SIDE[w] * P0.talk[k.i].x, z: P0.talk[k.i].z } : null; }, off: () => !!(D.go || D.over || D.raft.on || D.hold[G.other(G.active)] || ['count', 'run'].includes(D.race.state)) }); }
     // mine = what his ray should do now (the teacher shows it once more after 20 s without anything new). Alone after 40 s the friend helps
     { const mine = D.mine = (w = G.active) => { const o = G.other(w), q = P2low(G, o); return D.step === 0 ? (D.pi === 0 && !D.grip[o] ? D.tg[w === 'a' ? 'gb' : 'ga'] : null) : D.step === 1 && !D.ready ? (w === 'a' ? ['wall0', 'wall1'].map((k) => D.tg[k]).find((t) => t.when()) : G.P.a.pos.z < 25 && D.tg.pool.until < G.T ? D.tg.pool : null) : D.step === 2 && !D.raft.on && !D.raft.done && q ? (D.tg[w === 'a' ? 'jet' : 'stairs'].until < G.T ? D.tg[w === 'a' ? 'jet' : 'stairs'] : null) : null; }, talk = () => D.talk.find((k) => k.state === 'ask');
       D.lazy = makeLazy(G, () => (D.go || D.over || D.raft.on || D.duel.on || ['count', 'run'].includes(D.race.state) ? null : [D.step, D.pi, !!D.ready, D.tg.wall0.when(), D.tg.wall1.when(), D.talk.map((k) => k.state), !!D.g[0].open, !!D.raft.done, !!D.teach.on /* (only what goes on for the child. D.said.step has the friend's rays in it: his heating and cooling set the clock back for ever) */, G.S.points, G.S.err, G.active, D.talk.map((k) => k.tries), D.g.map((g) => g.tries), D.hold.a, D.hold.b, Math.floor((D.most = Math.max(D.most || 0, G.P[G.active].pos.z)) / 6)].join()), [
@@ -135,7 +137,7 @@ export default {
     const D = G.data, T = G.T, P = G.P, zip = D.zip, Q = D.race, R = D.raft; for (const w of WHO) if (D.off[w] && T >= D.shine[w]) { D.off[w] = false; this.power(G, w, false); }
     // the first visit: calm until he has crossed the lava; then the clock goes, the small ones and the Bips come
     if (D.calm) { G.S.left += dt; if (D.step > 1 || (P.a.pos.z > 25 && D.walls[0].gone) || T > 180) { D.calm = false; D.calmT = T; if (D.lost.show) D.lost.show(true); } } else if (D.lost.off && D.lost.show) D.lost.show(true);
-    D.alone(); D.lazy();
+    D.alone(); D.lazy(); D.pal();
     for (const w of WHO) { const p = P[w]; if (!G.mine(w)) continue;
       // hover: JUMP held in the air (a stand-in until the engine does it)
       if (G.MOVE.hover == null) { if (p.ground) D.hov[w] = HOVER; else if (p.press.jump && p.vel.y < 0 && D.hov[w] > 0 && !p.pull) { D.hov[w] -= dt; p.vel.y = Math.max(p.vel.y, -0.25); } }
