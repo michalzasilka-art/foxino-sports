@@ -11,7 +11,7 @@ import { line, beam, points } from '/shared/future/rail.js?v=2';
 import { gecko } from '/shared/future/gecko.js?v=2';
 import { city } from '/shared/future/towers.js?v=2';
 import { makeMany } from '/shared/future/many.js?v=1';
-import { show } from '/shared/future/show.js?v=2';
+import { show } from '/shared/future/show.js?v=3';
 export const PI = Math.PI, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), sm = (t) => { t = cl(t); return t * t * (3 - 2 * t); }, MID = -0.35, USE = 0x19f0dc, WAY = 0xffc21f, CARE = 0xff2f9a;
 // the two flowers at every pair of points have a sign, not a side: what is left for one is right for the other
 export const MARKS = [{ name: 'STAR', color: 0xff8a1f, css: '#ff8a1f' }, { name: 'MOON', color: 0x8b5cf6, css: '#8b5cf6' }];

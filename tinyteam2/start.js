@@ -4,7 +4,7 @@
 //   const ST = startScene(G, { DAY, low });         opens the day by itself, adds everything to G (the next level clears it)
 //   ST.idle(rdt, { P, FIG, BL });                   every picture of the menu: it puts the two and the lens in their places          ST.close();   before the level is cleared
 import * as THREE from '/penalty/lib/three.module.min.js';
-import { loadPlanets } from './planets.js?v=3';
+import { loadPlanets } from './planets.js?v=4';
 import { loadKit } from '/shared/future/kit.js?v=2';
 import { makeDrift } from '/shared/future/drift.js?v=1';
 import { makeJets } from '/shared/future/jets.js?v=1';

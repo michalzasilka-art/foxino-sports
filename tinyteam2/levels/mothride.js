@@ -7,8 +7,8 @@
 // TWO DEVICES: x belongs to the device of the one who steers x, y to the other one's. Each works his own out without waiting, reads the partner's from where he sits (local() in canyonland.js) and looks a tenth of a second ahead. s = metres along the way: both count, the host puts the other one right four times a second, softly. What is hit, the host decides
 //   D.ride = makeRide(G, D, cards)   .board(leg)  .update(dt)  .draw(rdt, t)  .F = the state  .A = the question
 import * as THREE from '/penalty/lib/three.module.min.js';
-import { WHO as NAMES } from '../ui.js?v=15';
-import * as PLAY from '../play.js?v=18';
+import { WHO as NAMES } from '../ui.js?v=16';
+import * as PLAY from '../play.js?v=19';
 import { SCALE } from '/shared/future/song.js?v=1';
 import * as FUTURE from '/shared/future/future.js?v=1';
 import { makeMoth } from '/shared/future/moth.js?v=2';

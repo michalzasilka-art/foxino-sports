@@ -10,15 +10,15 @@ import * as FUTURE from '/shared/future/future.js?v=1';
 import { place, load, COL, PLACES as P0 } from './cargo.js?v=4';
 import { dress } from './cargodress.js?v=4';
 import { makeFilms, loadFilms } from './cargofilm.js?v=5';
-import { makeLost } from '../lost.js?v=11';
-import { kitGate, plainLight } from '/shared/future/gatekit.js?v=2';
+import { makeLost } from '../lost.js?v=12';
+import { kitGate, plainLight } from '/shared/future/gatekit.js?v=3';
 import { makeGuide } from '/shared/future/guide.js?v=2';
 import { makeBips } from '/shared/future/bips.js?v=1';
 import { makeTeacher } from '/shared/future/teach.js?v=2';
 import { SAVE, store } from '../save.js?v=2';
 import { says, faceKey, noNudge } from './calm.js?v=1';
-import { askHtml, askStep, giveOf, sayAsk, showRight, rightIndex, makeTags } from '/shared/future/tasktags.js?v=2';
-import { show } from '/shared/future/show.js?v=2';
+import { askHtml, askStep, giveOf, sayAsk, showRight, rightIndex, makeTags } from '/shared/future/tasktags.js?v=3';
+import { show } from '/shared/future/show.js?v=3';
 const LAMP = '<svg viewBox="0 0 24 24"><path d="M3 9.500l6-3v11l-6-3zM9 7.500h3l2 4.500-2 4.500H9" fill="currentColor"/><path d="M16.500 12h5M16 7.500l4-2.500M16 16.500l4 2.500" stroke="currentColor" stroke-width="2.400" stroke-linecap="round"/></svg>', MAGNET = '<svg viewBox="0 0 24 24"><path d="M5 3v9a7 7 0 0 0 14 0V3h-4.500v9a2.500 2.500 0 0 1-5 0V3z" fill="none" stroke="currentColor" stroke-width="2.300" stroke-linejoin="round"/><path d="M5 7.500h4.500M14.500 7.500H19" stroke="currentColor" stroke-width="2.300"/></svg>';
 const PI = Math.PI, WHO = ['a', 'b'], USE = 0x2fd8d0, WAY = 0xffc24a, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), sm = (t) => { t = cl(t); return t * t * (3 - 2 * t); }, mix = (a, b, k) => a + (b - a) * k, sg = (x) => (x < 0 ? -1 : 1);
 const REACH = 3.4, SECS = 2.6, TOTAL = 7;
@@ -51,7 +51,7 @@ export default {
     // ---------- the gates: they ask only when it is their turn and the sheet is flat
     P0.gates.forEach((z, i) => { const g = kitGate(G, D.K2, { x: 0, y: 0, z, near: 7, wall: 8, points: [100, 40], neutral: true, color: 0x7a86a8, wallColor: 0xd8deea }); g.T.asked = true; D.gk.push(g); D.g.push(g.T); g.T.then(() => { const x = [2.03, 0, -2.03][g.T.q ? g.T.q.correct : 1], L = D.links['r' + i + '>r' + (i + 1)]; L[0][0] = L[1][0] = x; }); });
     // ---------- the big parcel and the puzzle
-    { const m = D.K.thing('parcel-l', { colour: COL.yellow, far: false }), g = new THREE.Group(); m.scale.setScalar(1.45); g.add(m); D.last = G.item({ id: 'big', mesh: g, ...P0.big, weight: 2, r: 1, h: 1.55 }); D.last.lock(); }
+    { const m = D.K.thing('parcel-l', { colour: COL.yellow, far: false }), g = new THREE.Group(); m.scale.setScalar(1.45); g.add(m); D.last = G.item({ id: 'big', mesh: g, ...P0.big, weight: 2, r: 1, h: 1.55 }); D.last.stay = true; D.last.lock(); }
 
     // ---------- what happens, on both devices in the same order
     G.on('step', ({ k }) => this.enter(G, k));
@@ -121,6 +121,9 @@ export default {
   // a question for the ear is spoken: when its card comes and after a wrong answer (at the scanner every line is a question of its own)
   hear(J) { if (J.how !== 'pass') { sayAsk(J.q); return; } const R = J.q.rows[J.row]; if (R && R.sound) show.say(R.sound); },
   // who does what now: d = his job with the tool, r = the job he helps with, out = a piece that waits on the road. ALONE the one who is steered does every job, one after the other, and his partner says the question: nobody has to change only to read
+  along: (G, m) => !G.P[m].carry && !G.items.some((i) => i.fly && i.fly.w === m),   /* (who is about to catch a parcel, or holds one, stays: else it falls where he was) */ comes: 15,   /* (a parcel somebody let go on the way comes back to its place after 15 s) */
+  // ALONE nothing went on for 40 s at the parcels one throws: he brings the right one
+  friend(G, m, still) { const D = G.data, J = D.pass, w = G.other(m), q = J && J.state === 'on' && J.q && this.role(G, w).d === J && J.P[J.right]; if (!q || still < 40 || G.P[w].carry || G.P[w].pull || q.it.held || q.it.fly || q.it.locked || G.T - (D.gave || -99) < 12) return null; D.gave = G.T; G.act(m, 'toss'); G.say(w, `{${m}}: Here you are!`, 1800); q.it.to(w, 0.9, 1.4); return null; },   /* (alone he helps by himself: the other rope, the parcels, the big box; so the core never calls for the other face) */
   role(G, w) { const D = G.data, S = STEPS[D.k], R = D.role[w]; R.d = R.r = R.out = null; if (S && S.jobs) for (const i of S.jobs) { const j = D.J[i]; if (j.state === 'out' && !R.out) R.out = j; if (G.mode === 'solo') { if (j.state === 'got') continue; if (j.state === 'on' && j.q && w === G.active) R.d = j; return R; } if (j.state !== 'on' || !j.q) continue; if (j.doer === w) R.d = j; if (j.reader === w) R.r = j; } return R; },
   // the rings are for the one with the tool, the answers too; in a job of the wall the other one sees the answers
   looks(G) { const D = G.data, solo = G.mode === 'solo', now = solo ? this.role(G, G.active).d : null; for (const j of D.J) { const on = j.state === 'on' && !!j.q && (!solo || j === now), w = solo ? G.active : j.doer, s = solo ? w : j.how === 'see' ? j.reader : w; j.P.forEach((q, p) => { const g = on && !!q.has; if (q.mark) { q.mark.visible = g && !j.tried.has(p); G.only(w, q.mark); } q.tag.look(s); q.tag.show(g); }); } },
@@ -147,7 +150,7 @@ export default {
   // where he should go now
   goal(G, w) {
     const D = G.data, S = STEPS[D.k], p = G.P[w].pos, me = sg(p.x); if (!S || D.over || this.moving(G) || D.duel.on) return null;
-    if (S.jobs) { const { d, r, out } = this.role(G, w); if (out) return { x: out.road.x, z: out.road.z, stop: 0.6 }; if (r && r.how === 'pass') return { x: P0.scan.x + 3, z: P0.scan.z }; if (r && r.how === 'see' && (!d || Math.abs(p.x) < 5)) { if (this.sees(r, p) > 0.5) return { x: -r.side * 3, z: r.mid - 5, stop: 1.4 }; if (!d) return null; } const j = d || r; if (!j) return null; /* nobody found it for 15 s: the arrow goes to the right parcel (as in planet 1) */ { const H = D.helpJ = D.helpJ || {}, h = H[w] = H[w] && H[w].d === d ? H[w] : { d, t: G.T }, q = d && d.how !== 'pass' && G.T - h.t > 15 && d.P[d.right]; if (q) return Math.hypot(q.x - p.x, q.z - p.z) < 2.4 ? null : { x: q.x, z: q.z, stop: 2 }; } const zs = j.P.filter((q) => q.has).map((q) => q.z), z0 = Math.min(...zs), z1 = Math.max(...zs); if (p.z > z0 - 5 && p.z < z1 + 4 && (!d || p.x * j.side > 2)) return null; return { x: d ? j.side * 4.2 : -j.side * 4, z: cl(p.z, z0, z1) }; }
+    if (S.jobs) { const { d, r, out } = this.role(G, w); if (out) return { x: out.road.x, z: out.road.z, stop: 0.6 }; if (r && r.how === 'pass') return { x: P0.scan.x + 3, z: P0.scan.z }; if (r && r.how === 'see' && (!d || Math.abs(p.x) < 5)) { if (this.sees(r, p) > 0.5) return { x: -r.side * 3, z: r.mid - 5, stop: 1.4 }; if (!d) return null; } const j = d || r; if (!j) return null; /* nobody found it for 15 s: the arrow goes to the right parcel (as in planet 1) */ { const H = D.helpJ = D.helpJ || {}, h = H[w] = H[w] && H[w].d === d ? H[w] : { d, t: G.T }, q = d && G.T - h.t > 15 && d.P[d.right], it = q && d.how === 'pass' && q.it; if (it && (it.held || it.fly)) return null; if (it) return Math.hypot(it.pos.x - p.x, it.pos.z - p.z) < 1.4 ? null : { x: it.pos.x, z: it.pos.z, stop: 1 }; if (q) return Math.hypot(q.x - p.x, q.z - p.z) < 2.4 ? null : { x: q.x, z: q.z, stop: 2 }; } const zs = j.P.filter((q) => q.has).map((q) => q.z), z0 = Math.min(...zs), z1 = Math.max(...zs); if (p.z > z0 - 5 && p.z < z1 + 4 && (!d || p.x * j.side > 2)) return null; return { x: d ? j.side * 4.2 : -j.side * 4, z: cl(p.z, z0, z1) }; }
     if (S.rope != null) { const s = this.half(G, w); return D.hold[w] ? null : { x: s * P0.rope, z: P0.ropes[S.rope] }; }
     if (S.gate != null) { const g = D.g[S.gate]; return g.open ? { x: 0, z: P0.gates[S.gate] + 5 } : { x: me * 1.8, z: P0.gates[S.gate] - 3.4 }; }
     if (S.big) return D.last.up ? { x: 0, z: P0.puzzle.z - 1.6 } : D.last.by.includes(w) ? null : { x: me * 1.4, z: P0.big.z, stop: 1.6 }; return null; },
@@ -172,7 +175,7 @@ export default {
   update(G, dt) {
     const D = G.data, T = G.T, P = G.P, S = STEPS[D.k]; if (!S) return; const mov = this.moving(G); if (G.mode === 'solo' && D.act !== G.active) { D.act = G.active; this.cards(G); }   /* (alone: the job goes with the one who is steered) */
     // the tool finds the place by itself: the nearest one that is roughly before him
-    for (const w of WHO) { const p = P[w], fx = Math.sin(p.yaw), fz = Math.cos(p.yaw); let b = null, best = 1e9; const J = S.jobs && !p.out && !D.duel.on ? this.role(G, w).d : null; if (J && J.how !== 'pass') { J.P.forEach((q, n) => { if (!q.has || J.tried.has(n)) return; const dx = q.x - p.pos.x, dz = q.z - p.pos.z, d = Math.hypot(dx, dz) || 1, dot = (dx * fx + dz * fz) / d; if (d > REACH) return; const s = d - dot * 1.5; if (s < best) { best = s; b = { j: J.i, p: n, q }; } }); } const was = D.aim[w]; D.aim[w] = b; if (!!was !== !!b) G.hot(w, 'power', !!b); if (was && was.q.mark) was.q.mark.material = D.mats.use; if (b) b.q.mark.material = D.mats.way; const ear = b && (!was || was.q !== b.q) && b.q.tag.item.sound; if (ear && (G.mode === 'solo' || G.mine(J.how === 'see' ? J.reader : w))) show.say(ear); }   /* (an answer for the ear is heard when one stands before it) */
+    for (const w of WHO) { const p = P[w], fx = Math.sin(p.yaw), fz = Math.cos(p.yaw); let b = null, best = 1e9; const J = S.jobs && !p.out && !D.duel.on ? this.role(G, w).d : null; if (J && J.how !== 'pass') { J.P.forEach((q, n) => { if (!q.has || J.tried.has(n)) return; const dx = q.x - p.pos.x, dz = q.z - p.pos.z, d = Math.hypot(dx, dz) || 1, dot = (dx * fx + dz * fz) / d; if (d > REACH) return; const s = d - dot * 1.5; if (s < best) { best = s; b = { j: J.i, p: n, q }; } }); } const was = D.aim[w]; D.aim[w] = b; G.hot(w, 'power', !!b); /* (said in every picture: the core puts the light out when the button is let go, so after one wrong parcel LAMP stayed dark beside the next) */ if (was && was.q.mark) was.q.mark.material = D.mats.use; if (b) b.q.mark.material = D.mats.way; const ear = b && (!was || was.q !== b.q) && b.q.tag.item.sound; if (ear && (G.mode === 'solo' || G.mine(J.how === 'see' ? J.reader : w))) show.say(ear); }   /* (an answer for the ear is heard when one stands before it) */
     // a parcel he brings to the scanner by hand
     if (S.jobs && S.jobs[0] === 2 && G.host && D.pass.state === 'on' && T - (D.scanS || -9) > 1.2) for (const w of WHO) { const it = P[w].carry; if (it && it.data.i != null && Math.hypot(P[w].pos.x - P0.scan.x, P[w].pos.z - P0.scan.z) < 2.6) { D.scanS = T; G.emit('scan', { id: it.id }); } }
     // near a rope: his hand button shines
