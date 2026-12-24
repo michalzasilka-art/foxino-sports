@@ -64,7 +64,7 @@ export default {
       if (c) { c.q = q; c.right = ok; c.B.forEach((b, i) => { const m = c.mark[i], f = { item: L[i], mark: m, ring: MARKS[m].css }, one = { mark: m, big: true, bg: MARKS[m].css }; b.low.face.show(c.r === 'a' ? f : one); b.top.face.show(c.r === 'a' ? one : f); }); return; }
       if (k === 'arm') { const A = D.arms; A.q = q; A.right = ok; A.B.forEach((b, i) => { if (L[i]) b.low.face.show({ item: L[i], no: i + 1, ring }); else { A.shut[i] = b.none = true; D.stops[i].show(true); } }); D.land.move(A.spot(ok, P3.arm + P3.run + 18).setY(9)); return; }
       // the cubes that still lie on the side of the partner get the answers of this wish
-      const w = k[0], o = G.other(w), f = D.flaps[o]; D.ord[w].q[+k[1]] = q; D.cubes.filter((x) => x.w === o && (x.state === 'home' || (x.state === 'flap' && !f.ok))).forEach((x, i) => { const on = !!L[i]; x.ok = i === ok; x.item = L[i]; x.word = on ? q.give[i].t : ''; x.it.mesh.visible = on; if (x.state === 'home') x.it.lock(!on); if (on) x.it.mesh.show({ item: L[i] }); });
+      const w = k[0], o = G.other(w), f = D.flaps[o]; D.ord[w].q[+k[1]] = q; D.cubes.filter((x) => x.w === o && (x.state === 'home' || (x.state === 'flap' && !f.ok))).forEach((x, i) => { const on = !!L[i]; x.ok = i === ok; x.item = L[i]; x.word = on ? q.give[i].t : ''; if (x.state === 'home') x.it.show(on); else x.it.mesh.visible = on; if (on) x.it.mesh.show({ item: L[i] }); });
     });
   },
   // right: it counts, and the whole word or sentence stays to be read and is spoken
@@ -194,7 +194,7 @@ export default {
       const f = D.flaps[w], it0 = G.P[w].carry, c0 = it0 && D.cubes.find((c) => c.it === it0), p = G.P[w].pos;
       if (c0 && G.moves(w)) { if (c0.state === 'home' && f.t < 0 && Math.hypot(p.x - f.flat.x, p.z - f.flat.z) < 1.7 && G.T - (f.sent || -9) > 0.8) { f.sent = G.T; G.emit('flap', { w, id: it0.id }); } if (c0.state === 'over') { const q = this.gate2(w), g = D.F.flat(SIDE[w], V(q.x, SIDE[w] > 0 ? 0 : -0.7, q.z)); if (Math.hypot(p.x - g.x, p.z - g.z) < 1.5 && G.T - (f.sl || -9) > 0.8) { f.sl = G.T; G.emit('load', { w, id: it0.id }); } } }
       if (f.t < 0) continue; f.t += dt; const c = f.c, it = c.it;
-      if (!f.ok) { f.g.rotation.x = 0.35 * Math.sin(f.t * 22) * Math.exp(-f.t * 4); if (f.t > 0.4 && !f.home) { f.home = true; it.to(it.home, 0.9, 2.6); } if (f.t > 1.5) { f.t = -1; f.home = false; f.g.rotation.x = 0; it.locked = false; c.state = 'home'; } continue; }
+      if (!f.ok) { f.g.rotation.x = 0.35 * Math.sin(f.t * 22) * Math.exp(-f.t * 4); if (f.t > 0.4 && !f.home) { f.home = true; it.to(it.home, 0.9, 2.6); } if (f.t > 1.5) { f.t = -1; f.home = false; f.g.rotation.x = 0; it.locked = !it.mesh.visible; c.state = 'home'; } continue; }
       // the plate turns over once, the cube goes down here and comes up there
       const u = cl((f.t - 0.35) / 1), here = u < 0.5, q = here ? f.flat : f.far, e = here ? 1 - u * 2 : u * 2 - 1; f.g.rotation.x = PI * sm(u); it.fly = null; it.rest = true; it.on = null; it.yaw = PI; if (f.t < 0.35) it.pos.lerp(_d.set(f.flat.x, 0.35, f.flat.z), 1 - Math.exp(-14 * dt)); else it.pos.set(q.x, 0.35 - 0.8 * (1 - e), q.z); c.s = 0.35 + 0.65 * sm(e);
       if (f.t >= 1.35) { f.t = -1; f.g.rotation.x = 0; c.s = 1; it.rest = false; it.vy = 1.5; it.locked = false; c.state = 'over'; c.of = G.other(w); it.home.set(f.far.x, 0, f.far.z); G.snd.play('pop', 4); }
