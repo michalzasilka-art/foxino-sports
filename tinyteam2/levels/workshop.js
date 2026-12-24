@@ -20,6 +20,7 @@ export const ORDERS = [
   { reader: 'a', doer: 'b', at: 'leg-2', list: [['wheel', 'yellow'], ['wheel', 'green'], ['button', 'yellow'], ['button', 'green']] },
   { reader: 'b', doer: 'a', at: 'leg-1', list: [['rope', 'pink'], ['rope', 'yellow'], ['wheel', 'pink'], ['wheel', 'yellow']] },
   { reader: 'a', doer: 'b', at: 'pocket', list: [['button', 'green'], ['button', 'pink'], ['rope', 'green'], ['rope', 'pink']] },
+  { reader: 'b', doer: 'a', at: 'hem', list: [['lamp', 'pink'], ['lamp', 'yellow'], ['button', 'pink'], ['button', 'yellow']] },
   { reader: 'b', doer: 'a', at: 'brim-2', list: [['lamp', 'yellow'], ['lamp', 'green'], ['button', 'yellow'], ['button', 'green']] },
   { reader: 'a', doer: 'b', at: 'brim-8', list: [['lamp', 'pink'], ['lamp', 'yellow'], ['wheel', 'pink'], ['wheel', 'yellow']] },
 ];
@@ -50,7 +51,7 @@ export function place(G, D) {
     G.ramp({ x: t.x - s * 0.5, y: 15.8, z: -29.5, w: 5.4, h: 4.2, d: 3.5, yaw: PI, slide: true, ...no }); const a = still('shin-' + n), b = still('thigh-' + n); field(a.x + s * 0.35, a.y, -23.6, 5.4, 2.6); a.s.yaw = b.s.yaw = 0; D['leg' + n] = { x: 8.1 * s, y: a.y }; }
   for (const s of G.W.S) if (s.kind === 'field' && !s.path) G.W.place(s, s.x, s.y, s.z, s.yaw + 1e-9);
   // ---------- pocket, hem, shoulders; what moves with him
-  D.pocket = still('pocket'); D.hem = still('hem'); G.box({ x: 0, y: 13, z: -9.35, w: 11.2, h: D.pocket.y - 13.12, d: 2.1, ...no }); G.box({ x: 0, y: D.pocket.y, z: -7.9, w: 13, h: 4.6, d: 0.8, ...no }); D.sh = { 1: still('shoulder-1'), '-1': still('shoulder-2') }; D.R = { belly: ride('belly'), palm: ride('palm-1', { oval: true, w: 4.3, d: 4.3 }), hat: G.ride(GI.node('hat'), { x: 0, y: -2.554, z: 0, w: 31.8, d: 31.8, oval: true }) }; D.R.hat.cyl({ x: 0, y: -4, z: 0, r: 13.2, h: 12, cam: false });   /* (his brim is one ring, the crown stands in the middle) */
+  D.pocket = still('pocket'); D.hem = still('hem'); G.box({ x: 0, y: 13, z: -9.35, w: 11.2, h: D.pocket.y - 13.12, d: 2.1, ...no }); G.box({ x: 0, y: D.pocket.y, z: -7.9, w: 13, h: 4.6, d: 0.8, ...no }); G.box({ x: 0, y: D.hem.y, z: -7.35, w: 9, h: 3, d: 0.8, ...no }); D.sh = { 1: still('shoulder-1'), '-1': still('shoulder-2') }; D.R = { belly: ride('belly'), palm: ride('palm-1', { oval: true, w: 4.3, d: 4.3 }), hat: G.ride(GI.node('hat'), { x: 0, y: -2.554, z: 0, w: 31.8, d: 31.8, oval: true }) }; D.R.hat.cyl({ x: 0, y: -4, z: 0, r: 13.2, h: 12, cam: false });   /* (his brim is one ring, the crown stands in the middle) */
   for (const id of ['brim-1', 'brim-2', 'brim-8']) { const n = node(id); D.R[id] = { ...n, at: (x, z, y = 0, v = V()) => n.src.localToWorld(v.set(x, y, z)) }; }
   // ---------- the cord: the goal, from the first second
   const top = JS.spots.find((q) => q.id === 'cord'); D.cord = makeCord({ THREE, K, J: JS, length: 21 }); G.add(D.cord.root); D.cordTop = () => GI.at(top.node, top.at); D.cord.update(0, D.cordTop()); D.R.ball = G.ride(D.cord.ball, { w: 3.9, d: 3.9, oval: true, move: (t, dt) => D.cord.update(dt, D.cordTop()) }); G.veil(D.cord.ball); G.veil(D.cord.cord);
@@ -72,10 +73,10 @@ export function place(G, D) {
   // ---------- the things of the orders
   const post = (g, h) => { const m = new THREE.Mesh(G.paint(G.roundBox(0.5, h, 0.42, 0.1).translate(0, h / 2, 0), 0x6a4560), G.mat('matt', { vertexColors: true })); m.castShadow = m.receiveShadow = true; g.add(m); }, find = (g, n) => { const r = []; g.traverse((q) => { if (q.name === n || q.name === n.replace(/^([a-z]+-[a-z]+)/, '$1-far')) r.push(q); }); return r; };
   const things = (o, i) => { const L = G.shuffle(o.list), leg = /^leg-(\d)$/.exec(o.at), brim = D.R[o.at], S = [];
-    L.forEach(([kind, color], n) => { const g = new THREE.Group(), c = COL[color], wall = o.at === 'pocket', sc = brim ? 0.72 : wall ? 0.86 : 1; let m, base = 0, solid = 0.5; if (kind === 'wheel') { m = K.thing('cog-1', { colour: c }); base = 1.45; if (!wall) post(g, 1.5); m.position.set(0, base, wall ? 0 : -0.25); solid = 0.8; } else if (kind === 'button') { m = K.thing('coat-button-1', { colour: c }); if (wall) { m.rotation.x = -PI / 2; m.position.y = 1.45; } solid = 0; } else if (kind === 'rope') { m = dye(K.thing('lace-pull', {}), ['lace-pull-rope', 'lace-pull-bar'], c); if (!wall) post(g, 1.9); m.position.set(0, 1.45, wall ? 0 : -0.25); solid = 0.4; } else { m = dye(K.thing('bulb-lamp', {}), null, c); m.scale.setScalar(0.72); solid = 0.45; for (const q of find(m, 'bulb-lamp-on')) q.scale.setScalar(0.001); }
+    L.forEach(([kind, color], n) => { const g = new THREE.Group(), c = COL[color], wall = o.at === 'pocket' || o.at === 'hem' ? D[o.at] : null, sc = brim ? 0.72 : wall ? (o.at === 'hem' ? 0.78 : 0.86) : 1; let m, base = 0, solid = 0.5; if (kind === 'wheel') { m = K.thing('cog-1', { colour: c }); base = 1.45; if (!wall) post(g, 1.5); m.position.set(0, base, wall ? 0 : -0.25); solid = 0.8; } else if (kind === 'button') { m = K.thing('coat-button-1', { colour: c }); if (wall) { m.rotation.x = -PI / 2; m.position.y = 1.45; } solid = 0; } else if (kind === 'rope') { m = dye(K.thing('lace-pull', {}), ['lace-pull-rope', 'lace-pull-bar'], c); if (!wall) post(g, 1.9); m.position.set(0, 1.45, wall ? 0 : -0.25); solid = 0.4; } else { m = dye(K.thing('bulb-lamp', {}), null, c); m.scale.setScalar(0.72); solid = 0.45; for (const q of find(m, 'bulb-lamp-on')) q.scale.setScalar(0.001); }
       const h = new THREE.Group(); h.add(m); if (kind === 'button' && !wall) m.position.y = 0; g.add(h); g.scale.setScalar(sc); const t = { n, kind, color, g, m, at: -9, no: 0, tried: false, big: 0, parts: kind === 'rope' ? [find(m, 'lace-pull-rope'), find(m, 'lace-pull-bar')] : kind === 'lamp' ? [find(m, 'bulb-lamp-on'), find(m, 'bulb-lamp-off')] : null, p: V() };
       if (leg) { const s = leg[1] === '1' ? 1 : -1, x = s * (n % 2 ? 7.1 : 10.6) + s * 0.1, z = n < 2 ? -21.4 : -17.7; g.position.set(x, 10.08, z); G.root.add(g); if (solid) G.cyl({ x, y: 10.08, z, r: solid, h: 2, ...no }); t.at3 = () => t.p.set(x, 10.08, z); }
-      else if (wall) { const x = (n - 1.5) * -2.7; g.position.set(x, D.pocket.y, D.pocket.z + D.pocket.d / 2 + 0.05); G.root.add(g); t.at3 = () => t.p.set(x, D.pocket.y, D.pocket.z + 0.3); }
+      else if (wall) { const x = (n - 1.5) * (o.at === 'hem' ? -1.95 : -2.7); g.position.set(x, wall.y, wall.z + wall.d / 2 + (kind === 'lamp' ? -0.25 : 0.05)); G.root.add(g); t.at3 = () => t.p.set(x, wall.y, wall.z + 0.3); }
       else { const x = (n - 1.5) * 2.6 * (o.at === 'brim-2' ? 1 : 1), z = 0.86; g.position.set(x, 0, z); brim.H.add(g); t.at3 = () => brim.at(x, z, 0, t.p); }
       S.push(t); });
     return { ...o, i, S, state: 'idle', right: G.pick([0, 1, 2, 3]), tries: 0, t0: 0, end: 0 }; };
@@ -83,7 +84,7 @@ export function place(G, D) {
   // the two cogs that close the legs
   D.cog = [1, -1].map((s) => { const g = K.thing('cog-3', { colour: 0xb9793f }); g.position.set(s * 8.2, 13.5, PLACES.cog); G.add(g); const b = G.box({ x: s * 8.2, y: 10, z: PLACES.cog + 0.3, w: 7, h: 6.4, d: 1, ...no }); return { s, g, b, open: null }; });
   // the feather
-  { const g = D.feather = new THREE.Group(), m = K.thing('feather', { colour: 0xff8a3a }); g.add(m); g.visible = false; G.add(g); D.feX = (t) => (D.sub < 2 ? -3.3 + 1.9 * Math.sin(t * 0.75) : -2.5 + 1.3 * Math.sin(t * 0.75)); }
+  { const g = D.feather = new THREE.Group(), m = K.thing('feather', { colour: 0xff8a3a }); g.add(m); g.visible = false; G.add(g); D.feX = (t) => (D.hs < 1 ? -3.3 + 1.9 * Math.sin(t * 0.75) : -2.5 + 1.3 * Math.sin(t * 0.75)); }
   G.add(K.root); return D;
 }
 export { jellyBeat };

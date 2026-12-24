@@ -14,10 +14,10 @@ import { makeFilms, loadFilms } from './workshopfilm.js?v=1';
 const GOO = '<svg viewBox="0 0 24 24"><path d="M12 2.500c3.200 4.600 5.500 7.700 5.500 11a5.500 5.500 0 0 1-11 0c0-3.300 2.300-6.400 5.500-11z" fill="currentColor"/><path d="M3 21.500c2-2 4 0 6-1s3 1 5 .5 4.500-1 7 .5" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"/></svg>', FAN = '<svg viewBox="0 0 24 24"><path d="M2 9h12a3 3 0 1 0-3-3M2 13h17a3 3 0 1 1-3 3M2 17h8a2.500 2.500 0 1 1-2.500 2.500" fill="none" stroke="currentColor" stroke-width="2.300" stroke-linecap="round"/></svg>';
 const PI = Math.PI, WHO = ['a', 'b'], SIDE = { a: 1, b: -1 }, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), sm = (t) => { t = cl(t); return t * t * (3 - 2 * t); }, mix = (a, b, k) => a + (b - a) * k, NAME = { a: '{A}', b: '{B}' };
 export const LUNGS = true;                       // false = without the lungs: he sneezes them straight up to his hat
-const PUMPS = 6, SPEED = 24, HAND = [[2.6, 19.5, -13], [3.1, 25.35, -12.8], [8.3, 32.25, -5]];
+const PUMPS = 6, SPEED = 24, HAND = [[2.6, 19.5, -13], [3.1, 25.35, -11.7], [8.3, 32.25, -5]];
 // what happens one after the other. on = which rings can be hit
-export const STEPS = [{ sole: 1, on: ['sole-1', 'sole-2'] }, { climb: 1 }, { orders: [0] }, { orders: [1] }, { leg: 1, on: ['leg-1', 'leg-2'] }, { lift: 1, on: ['feet'] }, { orders: [2] }, { hand: 1 }, LUNGS ? { lung: 1 } : { up: 1 }, { orders: [3, 4] }, { cord: 1 }];
-const K0 = { climb: 1, leg: 4, lift: 5, pocket: 6, hand: 7, hat: 9, cord: 10 };
+export const STEPS = [{ sole: 1, on: ['sole-1', 'sole-2'] }, { climb: 1 }, { orders: [0] }, { orders: [1] }, { leg: 1, on: ['leg-1', 'leg-2'] }, { lift: 1, on: ['feet'] }, { orders: [2] }, { hand: 1 }, { orders: [3] }, { hand: 2 }, LUNGS ? { lung: 1 } : { up: 1 }, { orders: [4, 5] }, { cord: 1 }];
+const K0 = { climb: 1, leg: 4, lift: 5, pocket: 6, hand: 7, hem: 8, hand2: 9, lung: 10, hat: 11, cord: 12 }, hs = (D) => D.sub + (D.k === K0.hand2 ? 2 : 0);      // hs = how far the hand is: 0 to the hem, 1 {b} comes after, 2 to the shoulder, 3 {b} comes after, 4 both on his shoulders
 
 export default {
   id: 'l6', name: "GIANT'S WORKSHOP", room: 'space', sky: ['giant', { turn: 180 }], area: { x: -24, z: -92, w: 48, d: 200 }, time: 330, stars: [450, 750, 1000], how: 'A giant sleeps here. Climb up to the cord of his lamp and wake him up. He talks in his sleep: do what he says!',
@@ -38,7 +38,7 @@ export default {
       if (n === O.right) { O.state = 'done'; O.end = G.T; G.points(O.tries ? 40 : 100, t.at3()); G.snd.play('found', 1); G.sfx.cheer && G.sfx.cheer(); G.say('ab', 'Yes! ' + t.act.text.slice(0, -1) + '!', 1500); G.fx.confetti(t.at3().clone().add(V(0, 1.6, 0)), 0.6, 14); if (o < 2) this.cog(G, o); }
       else { t.tried = true; O.tries++; t.no = G.T; if (O.tries % 2) D.GI.scratch(o % 2 ? 1 : 2); else D.GI.sneeze(); G.E.shakeA = Math.max(G.E.shakeA || 0, 0.55); G.sfx.aww && G.sfx.aww(); G.snd.play('no'); G.say(w, `No, that is the ${t.color} ${t.kind}.`, 1700); G.say(u, `Ha, that tickles him! Tell {${w}} again.`, 1700); }
       this.cards(G); });
-    G.on('sub', ({ k }) => { D.sub = k; const S = STEPS[D.k]; if (S.hand) this.ring(G, k === 1 ? 'pocket' : k === 3 ? 'hem' : null); if (S.lift) this.ring(G, 'belly'); G.snd.play('found', 1); this.cards(G); });
+    G.on('sub', ({ k }) => { D.sub = k; const S = STEPS[D.k]; if (S.hand) this.ring(G, hs(D) === 1 ? 'pocket' : hs(D) === 3 ? 'hem' : null); if (S.lift) this.ring(G, 'belly'); G.snd.play('found', 1); this.cards(G); });
     G.on('pump', ({ i }) => { if (D.up !== i || D.outT) return; const n = D.pump += G.mode === 'solo' ? 2 : 1; D.up = 1 - i; G.snd.play('boing'); G.points(5, { x: D.bel[i].R.solid.x, y: 2, z: P0.lung.z }); G.big(`${Math.min(n, PUMPS)} / ${PUMPS}`, '', 600); if (n >= PUMPS) this.out(G); });
     G.on('slide', ({ w }) => { if (D.slide[w]) return; D.slide[w] = G.T; G.pose(w, 'hang'); G.snd.play('whistle', 3); D.low[w] = -9; D.fl[w] = null; const c = D.cord.along(0.4); G.pull(w, { x: c.x + SIDE[w] * 0.3, y: c.y + 0.4, z: c.z }, { speed: 6 }); });
     G.on('ball', ({ w }) => { D.ball[w] = true; G.pose(w, ''); G.snd.play('click'); if (!D.ball[G.other(w)]) { G.say(w, 'I am too light!', 1800); G.say(G.other(w), `${G.WHO[w]} is on the ball. Come too!`, 2200); } this.cards(G); });
@@ -48,6 +48,7 @@ export default {
     // ---------- the lost Bips, the side contest, the arrows
     const B = D.bips = makeBips({ scene: G.root, W: G.W, low: G.E.low });
     D.lost = makeLost(G, { places: P0.bips, words: ['shoe', 'key', 'book', 'cup', 'lamp', 'ball', 'umbrella'], points: [40, 20], secs: 5, van: P0.van, K: D.K2, when: () => G.T > 6 && !D.over && D.k < K0.lift, bip: (i) => B.figure({ size: 2, color: [0xff8f33, 0x2f9bf0, 0xff78b4, 0x47c46a, 0x8f6bff][i], top: ['lamp', 'cap', 'propeller', 'phones', 'spoon'][i], act: 'wait' }) });
+    D.GI.on.snore = () => { if (!D.over && D.k < K0.cord) G.snd.play('roll', 0, { rate: 0.42, vol: D.inside ? 0.3 : 0.16 }); };
     this.duel(G); D.guide = makeGuide(G, { area: () => 'r', links: {}, goal: (w) => { const g = this.goal(G, w); return g && { stop: 1.4, ...g, in: 'r' }; } });
     D.film = makeFilms(G, D); G.film(D.film.end); D.K.done(); D.K2.done(); G.add(D.K2.root);
   },
@@ -67,16 +68,16 @@ export default {
   enter(G, k) {
     const D = G.data, S = STEPS[k]; if (!S || D.k >= k) return; D.k = k; D.t0 = G.T; D.sub = 0; this.ring(G, ...(S.on || []));
     if (S.orders) for (const i of S.orders) { D.O[i].state = 'on'; D.O[i].t0 = G.T; }
-    if (S.hand) { D.GI.dream(1); D.feather.visible = true; D.hs = 0; } else { D.GI.dream(0); D.feather.visible = false; }
+    if (S.hand) { D.GI.dream(1); D.feather.visible = true; if (S.hand === 1) D.hs = 0; } else { D.GI.dream(0); D.feather.visible = false; }
     if (S.lung) { D.up = 0; G.big('AAAAH!', 'He yawns!', 1500); G.snd.play('roll'); for (const w of WHO) { G.freeze(w, true); G.after(0.7, () => { if (!G.P[w].far) G.pull(w, D.GI.at('mouth', [0, 0, -1]), { speed: 13 }); }); }
-      G.after(2.1, () => { D.inside = true; D.lung.visible = true; for (const b of D.bel) b.g.visible = true; for (const w of WHO) { G.freeze(w, false); G.put(w, { x: SIDE[w] * 2.7, y: 0.2, z: P0.lung.z - 3.6 }, 0); } this.cards(G); G.big('WHOA!', 'We are in his lungs!', 1500); }); }
+      G.after(2.1, () => { D.inside = true; G.DAY.open('within', { turn: 180 }); D.lung.visible = true; for (const b of D.bel) b.g.visible = true; for (const w of WHO) { G.freeze(w, false); G.put(w, { x: SIDE[w] * 2.7, y: 0.2, z: P0.lung.z - 2.6 }, 0); } this.cards(G); G.big('WHOA!', 'We are in his lungs!', 1500); }); }
     if (k === K0.leg - 2) D.film.look('leg'); else if (k === K0.lift) D.film.look('belly'); else if (k === K0.hat) D.film.look('hat');   /* (one short look down: how high they are, the tiny van) */
     if (S.up) { D.GI.sneeze(); G.after(1, () => this.hat(G)); }
     this.cards(G);
   },
   // out of the lungs: he sneezes, both fly out of his mouth on to his hat
   out(G) { const D = G.data; if (D.outT) return; D.outT = G.T; for (const w of WHO) { G.tell(w, null); G.freeze(w, true); } D.GI.sneeze(); G.big('ATCHOO!', '', 1300); G.snd.play('splash');
-    G.after(0.9, () => { D.inside = false; D.lung.visible = false; for (const b of D.bel) b.g.visible = false; for (const w of WHO) { const m = D.GI.at('mouth', [SIDE[w] * 0.8, 0, -4]); G.freeze(w, false); if (!G.P[w].far) G.put(w, { x: m.x, y: m.y, z: m.z - 2 }, 0); } this.hat(G); D.film.look('sneeze'); }); },
+    G.after(0.9, () => { D.inside = false; G.DAY.open('giant', { turn: 180 }); D.lung.visible = false; for (const b of D.bel) b.g.visible = false; for (const w of WHO) { const m = D.GI.at('mouth', [SIDE[w] * 0.8, 0, -4]); G.freeze(w, false); if (!G.P[w].far) G.put(w, { x: m.x, y: m.y, z: m.z - 2 }, 0); } this.hat(G); D.film.look('sneeze'); }); },
   hat(G) { const D = G.data; D.hatT = G.T; for (const w of WHO) { const R = D.R[w === 'a' ? 'brim-2' : 'brim-8']; if (!G.P[w].far) this.fly(G, w, Math.max(3, R.at(0, 0).y - G.P[w].pos.y + 2.4), () => R.at(0, -0.35), 5); } },
 
   // ---------- a jelly (or a sneeze) throws him: he flies to the place by himself, the stick only helps a little
@@ -94,14 +95,14 @@ export default {
       else if (d) G.tell(w, 'Go to the right one and press <b>GRAB</b>', { tag: `ASK ${NAME[o]}: WHAT DOES HE WANT?` }); else G.tell(w, null); } return; }
     if (S.sole || S.leg) two(['Shoot at the rings: <b>GOO</b>', { tag: 'GOO + AIR = JELLY' }], ['Blow air into the goo: <b>FAN</b>', { tag: 'GOO + AIR = JELLY' }]);
     else if (S.climb) both('Jump up on the jelly! Hold <b>JUMP</b> for a super jump.', 'CLIMB UP HIS BOOT');
-    else if (S.lift && D.sub || S.hand && D.sub % 2) two(['Now {b} needs a jelly: <b>GOO</b>', { tag: 'HELP {B} UP' }], ['Blow air into the goo: <b>FAN</b>', { tag: 'THEN JUMP ON IT' }]);
+    else if (S.lift && D.sub || S.hand && hs(D) % 2) two(['Now {b} needs a jelly: <b>GOO</b>', { tag: 'HELP {B} UP' }], ['Blow air into the goo: <b>FAN</b>', { tag: 'THEN JUMP ON IT' }]);
     else if (S.lift) D.feet.state ? two(['His belly goes up when {b} blows. <b>Go to the pocket!</b>', { tag: 'UP TO THE POCKET' }], ['Stand in the goo and hold <b>FAN</b>', { tag: 'BLOW INTO HIS MOUTH' }]) : two(['Shoot goo at the ring by {b}: <b>GOO</b>', { tag: 'GLUE THE FEET OF {B}' }], ['Stand in the ring. {a} glues your feet.', { tag: 'BLOW INTO HIS MOUTH' }]);
-    else if (S.hand) D.sub < 4 ? two([D.sub ? 'Stay on his hand!' : 'Go on his hand!', { tag: 'HE DREAMS OF A FEATHER' }], ['Stand under the feather and hold <b>FAN</b>', { tag: 'HIS HAND FOLLOWS IT' }]) : both('Go on his shoulders!');
+    else if (S.hand) hs(D) < 4 ? two(['Go on his hand and stay there!', { tag: 'HE DREAMS OF A FEATHER' }], ['Stand under the feather and hold <b>FAN</b>', { tag: 'HIS HAND FOLLOWS IT' }]) : both('Go on his shoulders!');
     else if (S.lung && D.inside) both('Stand on the bellows. It goes up? <b>JUMP!</b>', 'TICKLE HIS LUNGS');
     else if (S.cord) for (const w of WHO) G.tell(w, D.ball[w] ? 'Too light! Wait for {' + G.other(w) + '}.' : 'Go to the cord: <b>GRAB</b>', { tag: 'BOTH TOGETHER' }); else two(); },
 
   // where they are: on his leg, his belly, at his pocket …
-  is(G, w, id) { const D = G.data, p = G.P[w], { x, y, z } = p.pos, on = (h, e = 0.4) => p.ground && Math.abs(y - h) < e; switch (id) { case 'leg': return p.ground && y > 9.5 && y < 11 && z > -24; case 'belly': return p.ground && y > 14.4 && z > -13.4 && z < -8.2 && y - D.R.belly.solid.y < 0.9; case 'pocket': return on(D.pocket.y) && z > -10.8 && (y - D.R.belly.solid.y > 0.4 || y > D.pocket.y - 0.03); case 'palm': { const s = D.R.palm.solid; return p.on === s || on(s.y, 0.7) && Math.hypot(x - s.x, z - s.z) < 2.4; } case 'hem': return on(D.hem.y); case 'shoulder': return p.ground && y > 31.5 && z > -5; case 'hat': return p.ground && y > 40 && y < 45; } return false; },
+  is(G, w, id) { const D = G.data, p = G.P[w], { x, y, z } = p.pos, on = (h, e = 0.4) => p.ground && Math.abs(y - h) < e; switch (id) { case 'leg': return p.ground && y > 9.5 && y < 11 && z > -24; case 'belly': return p.ground && y > 14.4 && z > -13.4 && z < -8.2 && y - D.R.belly.solid.y < 0.9; case 'pocket': return on(D.pocket.y) && z > -10.8 && (y - D.R.belly.solid.y > 0.4 || y > D.pocket.y - 0.03); case 'palm': { const s = D.R.palm.solid; return p.on === s || on(s.y, 0.7) && Math.hypot(x - s.x, z - s.z) < 2.4; } case 'hem': return on(D.hem.y) && z > -9.7; case 'shoulder': return p.ground && y > 31.5 && z > -5; case 'hat': return p.ground && y > 40 && y < 45; } return false; },
   // where he should go now
   goal(G, w) {
     const D = G.data, S = STEPS[D.k], p = G.P[w].pos, s = SIDE[w]; if (!S || D.over || D.duel.on) return null; const need = D.T.filter((t) => t.on && t.state === (w === 'a' ? 0 : 1)).sort((a, b) => a.at().distanceTo(p) - b.at().distanceTo(p))[0], to = (q, stop) => ({ x: q.x, z: q.z, stop });
@@ -109,17 +110,20 @@ export default {
     if (S.orders) { const o = S.orders.map((i) => D.O[i]).find((q) => q.state === 'on' && q.doer === w); if (!o) return null; const q = o.S[1].at3().clone().add(o.S[2].at3()).multiplyScalar(0.5); return Math.hypot(p.x - q.x, p.z - q.z) < 4 ? null : { x: q.x, z: q.z - 1.5 }; }
     if (S.leg) { if (this.is(G, w, 'belly')) return null; const j = D['thigh' + s]; return j.state === 2 ? to(j, 0.8) : need && !this.reach(G, w, need) ? { x: s * 8, z: -15 } : null; }
     if (S.lift) { if (this.is(G, w, 'pocket')) return null; if (w === 'a') return D.feet.state && !D.sub ? { x: 2, z: -9.4 } : null; return !D.sub ? to(D.feet.at(), 1) : D.jb.state === 2 ? to(D.jb.at(), 0.6) : null; }
-    if (S.hand) { if (w === 'a') return D.sub === 0 && !this.is(G, w, 'palm') ? to(D.R.palm.solid, 1) : D.sub === 4 && !this.is(G, w, 'shoulder') ? { x: 6.86, z: -1 } : null; if (D.sub % 2 === 0) return D.sub < 4 && Math.abs(p.x - D.feather.position.x) > 2 ? { x: D.feather.position.x, z: p.z, stop: 1 } : null; const j = D.sub === 1 ? D.jp : D.jh; return j.state === 2 ? to(j, 0.6) : null; }
+    if (S.hand) { const h = hs(D); if (w === 'a') return h % 2 === 0 && h < 4 && !this.is(G, w, 'palm') ? to(D.R.palm.solid, 1) : h === 4 && !this.is(G, w, 'shoulder') ? { x: 6.86, z: -1 } : null; if (h % 2 === 0) return h < 4 && Math.abs(p.x - D.feather.position.x) > 2 ? { x: D.feather.position.x, z: p.z, stop: 1 } : null; const j = h === 1 ? D.jp : D.jh; return j.state === 2 ? to(j, 0.6) : null; }
     if (S.lung) { const b = D.bel[w === 'a' ? 0 : 1]; return D.inside && !D.outT ? to(b.R.solid, 1.4) : null; }
     return S.cord && !D.ball[w] && !D.slide[w] ? { x: D.cord.along(0).x, z: -18 } : null; },
   reach(G, w, t) { const p = G.P[w].pos, q = t.at(); return Math.hypot(q.x - p.x, q.y - p.y, q.z - p.z) < t.far; },
 
   // how deep he may fall: below this nothing helps him up again
-  low(G, w) { const D = G.data, k = D.k; return k < K0.climb ? -9 : k === K0.climb ? 1 : k <= K0.leg ? 9 : k === K0.lift ? 13 : k === K0.pocket ? 18 : k === K0.hand ? (w === 'a' ? D.hs >= 1 : D.sub >= 2) ? 23.5 : 18 : D.inside ? -9 : k === K0.hat || k === K0.cord && !D.slide[w] ? 39 : -9; },
+  low(G, w) { const D = G.data, k = D.k; return k < K0.climb ? -9 : k === K0.climb ? 1 : k <= K0.leg ? 9 : k === K0.lift ? 13 : k === K0.pocket ? 18 : k === K0.hand ? w === 'a' && D.hs >= 1 ? 23.5 : 18 : k === K0.hem || k === K0.hand2 ? 23.5 : D.inside ? -9 : k === K0.hat || k === K0.cord && !D.slide[w] ? 39 : -9; },
+
+  // where he comes back when his last safe place is too deep by now
+  home(G, w) { const D = G.data, k = D.k, s = SIDE[w], b = D.R.belly.solid, R = D.R[w === 'a' ? 'brim-2' : 'brim-8']; return k <= K0.climb ? null : k <= K0.leg ? { x: s * 8.6, y: 10.15, z: -18 } : k === K0.lift ? { x: s * 2, y: b.y + 0.2, z: b.z } : k <= K0.hand ? { x: s * 1.6, y: D.pocket.y + 0.05, z: D.pocket.z } : k <= K0.hand2 ? { x: s * 1.6, y: D.hem.y + 0.05, z: D.hem.z } : k >= K0.hat ? R.at(0, 0, 0.2) : null; },
 
   // ---------- his hands and his tool
   // {b} holds his FAN here (alone: one press is enough, so he can change over)
-  blows: (G) => { const S = STEPS[G.data.k] || {}; return !!(S.lift && !G.data.sub || S.hand && G.data.sub % 2 === 0 && G.data.sub < 4); },
+  blows: (G) => { const S = STEPS[G.data.k] || {}; return !!(S.lift && !G.data.sub || S.hand && hs(G.data) % 2 === 0 && hs(G.data) < 4); },
   power(G, w, on) { const D = G.data, blow = w === 'b' && this.blows(G); if (G.mode === 'solo' && blow) { if (on) D.on.b = !D.on.b; } else D.on[w] = on; G.pose(w, D.on[w] ? 'hold' : ''); if (!on || !G.mine(w)) return; const a = D.aim[w]; if (a && G.T > D.next[w]) { D.next[w] = G.T + 0.35; G.emit('shot', { w, i: a.i }); } else if (!blow) { G.sfx.click && G.sfx.click(); if (w === 'b' && D.T.some((t) => t.on && t.state === 0)) G.say('b', 'First the goo!', 900); } },
   // the thing he stands at
   thing(G, w) { const D = G.data, S = STEPS[D.k]; if (!S || !S.orders) return null; const p = G.P[w].pos; let b = null, best = 2.1; for (const i of S.orders) { const o = D.O[i]; if (o.state === 'on' && o.doer === w) for (const t of o.S) { if (t.tried) continue; const q = t.at3(), d = Math.hypot(q.x - p.x, q.z - p.z); if (Math.abs(q.y - p.y) < 1.6 && d < best) { best = d; b = { o: i, n: t.n, t }; } } } return b; },
@@ -136,17 +140,21 @@ export default {
       const g = D.near[w] = this.thing(G, w), h = (b || w === 'b' && this.blows(G) ? 'p' : '') + (g || this.cordNear(G, w) ? 'g' : ''); if (h !== D.hot[w]) { D.hot[w] = h; G.hot(w, 'power', h.includes('p')); G.hot(w, 'grab', h.includes('g')); }
       if (!G.mine(w) || p.far) continue; this.glide(G, w); if (D.slide[w] && !D.ball[w]) this.down(G, w); if (p.out || p.held) continue;
       // his last safe place on the narrow ledges, and how deep he may fall
-      if (p.ground && p.on && p.on.kind === 'field' && !p.on.frame) { const s = p.on, c = Math.cos(s.yaw), n = Math.sin(s.yaw), dx = p.pos.x - s.x, dz = p.pos.z - s.z, u = dx * c - dz * n, v = dx * n + dz * c, at = (u, v, o) => o.set(s.x + u * c + v * n, p.pos.y, s.z - u * n + v * c), a = Math.max(0, s.w / 2 - 0.6), b = Math.max(0, s.d / 2 - 0.7); at(cl(u, -a, a), cl(v, -b, b), p.safe); p.safe.y = s.y; p.so = null; if (s.rim) { const e = s.w / 2 - 0.1, f = s.d / 2 - 0.1; if (Math.abs(u) > e || v < -f) at(cl(u, -e, e), Math.max(v, -f), p.pos); } }   /* (a rim: nobody walks off a narrow ledge, he has to jump) */ if (p.ground) { const y = this.low(G, w); if (p.pos.y > y || y > 38) D.low[w] = Math.max(y, p.pos.y - 3.2); else D.low[w] = -9; } if (!p.ground && !p.pull && !D.fl[w] && D.low[w] > 0 && p.pos.y < D.low[w]) { const f = G.W.floor(p.pos.x, p.pos.y, p.pos.z); if (!f || f.y < this.low(G, w)) G.back(w); }
+      if (p.ground && p.on && p.on.kind === 'field' && !p.on.frame) { const s = p.on, c = Math.cos(s.yaw), n = Math.sin(s.yaw), dx = p.pos.x - s.x, dz = p.pos.z - s.z, u = dx * c - dz * n, v = dx * n + dz * c, at = (u, v, o) => o.set(s.x + u * c + v * n, p.pos.y, s.z - u * n + v * c), a = Math.max(0, s.w / 2 - 0.6), b = Math.max(0, s.d / 2 - 0.7); at(cl(u, -a, a), cl(v, -b, b), p.safe); p.safe.y = s.y; p.so = null; if (s.rim) { const e = s.w / 2 - 0.1, f = s.d / 2 - 0.1; if (Math.abs(u) > e || v < -f) at(cl(u, -e, e), Math.max(v, -f), p.pos); } }   /* (a rim: nobody walks off a narrow ledge, he has to jump) */ if (p.ground) { const y = this.low(G, w); if (p.pos.y > y || y > 38) D.low[w] = Math.max(y, p.pos.y - 3.2); else D.low[w] = -9; } if (!p.ground && !p.pull && !D.fl[w] && D.low[w] > 0 && p.pos.y < D.low[w]) { const f = G.W.floor(p.pos.x, p.pos.y, p.pos.z); if (!f || f.y < this.low(G, w)) { if (p.safe.y < this.low(G, w)) { const h = this.home(G, w); if (h) { p.so = null; p.safe.set(h.x, h.y, h.z); } } G.back(w); } }
       // a jelly under him
       if (T - D.jt[w] > 0.45 && p.vel.y <= 0.6) for (const j of D.jelly) { if (j.state !== 2 || !j.high || T < (j.born || 0) + 0.3) continue; const q = j.at(), dy = p.pos.y - q.y; if (dy < -0.3 || dy > 1 || Math.hypot(q.x - p.pos.x, q.z - p.pos.z) > j.r) continue; const u = j.up && p.hold ? j.up : j; D.jt[w] = T; this.fly(G, w, u.high, u.to, j.bow); G.emit('boing', { w, j: j.i, up: u !== j ? 1 : 0 }); break; }
     }
     // the belly: his feet are glued, he blows, it goes up
     if (S.lift) { const q = D.feet.at(), me = P.b, in_ = Math.hypot(me.pos.x - q.x, me.pos.z - q.z) < 1.6 && me.pos.y > 14, own = G.mine('b') && !me.far; D.blow = !D.sub && D.on.b && in_ && D.feet.state === 1; if (own && D.blow) me.vel.x = me.vel.z = 0; if (own && D.on.b && !D.sub && !D.feet.state && me.ground) { me.vel.z -= 14 * dt; if (T > (D.slip || 0)) { D.slip = T + 2.5; G.say('b', 'Whoa! I slide away. Glue my feet!', 1600); } } D.deep = cl(D.deep + dt * (D.blow ? 0.5 : -0.22)); } else { D.blow = false; D.deep = cl(D.deep - dt * 0.4); } GI.deep = D.deep;
     // the hand: it follows the feather
-    D.fan = false; if (S.hand) { const s = D.sub, near = Math.abs(P.b.pos.x - D.feather.position.x) < 2.7 && P.b.pos.y > 18, up = this.is(G, 'a', 'palm'); D.fy = (s < 2 ? D.pocket.y : D.hem.y) + 3.4; D.fan = D.on.b && near && (s === 0 && up || s === 2); if (D.fan) D.hs = Math.min(s === 0 ? 1 : 2, D.hs + dt * 0.42); if (D.on.b && near && s === 0 && !up && T > (D.slip || 0)) { D.slip = T + 2.5; G.say('b', 'Wait for {a}!', 1300); } }
-    if (D.k >= K0.pocket && D.k <= K0.hand) { const u = D.hs < 1 ? sm(D.hs) : 1 + sm(D.hs - 1), i = Math.min(1, Math.floor(u)), f = u - i, a = HAND[i], b = HAND[i + 1], o = 1.4 * Math.sin(PI * f); GI.hand(1, [mix(a[0], b[0], f) + o * 0.6, mix(a[1], b[1], f), mix(a[2], b[2], f) - o], { palm: 'up', open: 1, secs: D.hs > 0 ? 0.35 : 1.4 }); D.handOn = true; } else if (D.handOn && T - D.t0 > 2.5) { GI.hand(1, null); D.handOn = false; }
+    D.fan = false; if (S.hand) { const s = hs(D), near = Math.abs(P.b.pos.x - D.feather.position.x) < 2.7 && P.b.pos.y > 18, up = this.is(G, 'a', 'palm'); D.fy = (s < 2 ? D.pocket.y : D.hem.y) + 3.4; D.fan = D.on.b && near && up && (s === 0 || s === 2); if (D.fan) D.hs = Math.min(s === 0 ? 1 : 2, D.hs + dt * 0.42); if (D.on.b && near && s % 2 === 0 && s < 4 && !up && T > (D.slip || 0)) { D.slip = T + 2.5; G.say('b', 'Wait for {a}!', 1300); } }
+    if (D.k >= K0.pocket && D.k <= K0.hand2) { const u = D.hs < 1 ? sm(D.hs) : 1 + sm(D.hs - 1), i = Math.min(1, Math.floor(u)), f = u - i, a = HAND[i], b = HAND[i + 1], o = 1.4 * Math.sin(PI * f); GI.hand(1, [mix(a[0], b[0], f) + o * 0.6, mix(a[1], b[1], f), mix(a[2], b[2], f) - o], { palm: 'up', open: 1, secs: D.hs > 0 ? 0.35 : 1.4 }); D.handOn = true; } else if (D.handOn && T - D.t0 > 2.5) { GI.hand(1, null); D.handOn = false; }
     // the lungs: one of the two bellows rises under whoever stands on it. He jumps: it goes down, the other one rises
     if (S.lung && D.inside) { D.bel.forEach((b, i) => { const s = b.R.solid, on = (w) => Math.abs(P[w].pos.x - s.x) < 1.9 && Math.abs(P[w].pos.z - s.z) < 1.6 && P[w].pos.y > P0.lung.y + 0.7; b.to = D.up === i && !D.outT && (on('a') || on('b')) ? 2.2 : 0.5; for (const w of WHO) { if (!G.mine(w) || P[w].far) continue; const p = P[w], q = D.fall[w]; if (!p.ground) { if (on(w)) q.t += dt; } else { if (on(w) && q.t > 0.25 && b.h > 1.7 && D.up === i && !D.outT && T > (q.n || 0)) { q.n = T + 0.5; G.emit('pump', { i }); } } } }); for (const w of WHO) if (P[w].ground) D.fall[w].t = 0; }
+    // he sleeps: every nine seconds a finger, a lid or a foot (not while they climb the foot) twitches
+    { const n = Math.floor(T / 9.1); if (n !== D.tw) { if (D.tw != null && D.k > K0.climb && !D.over) GI.twitch(); D.tw = n; } }
+    // he mumbles the order, deep and slow: now, and again every six seconds
+    if (S.orders) for (const i of S.orders) { const o = D.O[i], u = (T - o.t0 - 0.5) % 6, n = Math.floor(u / 0.17); if (o.state === 'on' && u >= 0 && n < 7 && n !== o.mu) { o.mu = n; G.snd.play('letter', [2, 4, 1, 3, 0, 2, 0][n], { rate: 0.36, vol: 0.6 }); } }
     // the cord
     D.cord.pull += ((D.over || D.ball.a && D.ball.b ? 1 : D.ball.a || D.ball.b ? 0.3 + 0.08 * Math.sin(T * 6) : 0) - D.cord.pull) * (1 - Math.exp(-6 * dt));
     D.lost.tick(dt); if (!G.host) return;
@@ -155,7 +163,8 @@ export default {
     if ((S.lift || S.hand) && T > (D.sy || 0)) { D.sy = T + 1; G.emit('sync', { d: +D.deep.toFixed(3), h: +D.hs.toFixed(3) }); }
     if (S.sole) go(D.T[0].state === 2 && D.T[1].state === 2); else if (S.climb) go(all('leg')); else if (S.orders) go(S.orders.every((i) => D.O[i].state === 'done' && T - D.O[i].end > 1.1)); else if (S.leg) go(all('belly'));
     else if (S.lift) { sub(this.is(G, 'a', 'pocket') && P.a.pos.z > -10.2 && Math.abs(P.a.pos.x) < 5.2, 1); go(D.sub && all('pocket')); }
-    else if (S.hand) { sub(D.hs >= 1 && D.sub === 0, 1); sub(this.is(G, 'b', 'hem'), 2); sub(D.hs >= 2, 3); sub(this.is(G, 'b', 'shoulder'), 4); go(D.sub === 4 && all('shoulder')); }
+    else if (S.hand === 1) { sub(D.hs >= 1, 1); go(D.sub === 1 && this.is(G, 'b', 'hem')); }
+    else if (S.hand) { sub(D.hs >= 2, 1); sub(this.is(G, 'b', 'shoulder'), 2); go(D.sub === 2 && all('shoulder')); }
     else if (S.lung || S.up) go(D.hatT && all('hat'));
     else if (S.cord) { for (const w of WHO) if (D.slide[w] && !D.ball[w] && P[w].ground && Math.abs(P[w].pos.y - D.R.ball.solid.y) < 0.8 && T - (D.bt || -9) > 0.4) { D.bt = T; D.two = T; G.emit('ball', { w }); } if (D.ball.a && D.ball.b && !D.over && T - D.two > 0.7) { D.two = T + 1; G.emit('done', {}); } }
   },
@@ -176,10 +185,12 @@ export default {
     for (const c of D.cog) if (c.open != null) { const u = sm((T - c.open) / 1.4); c.g.rotation.z = u * 5 * c.s; c.g.position.x = c.s * (8.2 + 9 * u); c.g.position.y = 13.5 - 6 * u * u; c.g.visible = u < 1; }
     if (D.feather.visible) { const f = D.feather, y = (D.fy || D.pocket.y + 3.4) + (D.fan ? 0.9 : 0); f.position.x += (D.feX(T) - f.position.x) * (1 - Math.exp(-6 * rdt)); f.position.y += (y + 0.25 * Math.sin(T * 1.9) - f.position.y) * (1 - Math.exp(-3 * rdt)); f.position.z = D.pocket.z - 1.5; f.rotation.set(0.3 * Math.sin(T * 1.3), 0.4 * Math.sin(T * 0.7), 0.5 + 0.35 * Math.sin(T * 1.5)); }
     for (const c of D.catch) { c.g.visible = c.on && T > c.from; if (c.g.visible) { c.g.rotation.y += rdt * 2; c.g.position.y = 0.4 + 0.25 * Math.abs(Math.sin(T * 4)); } }
-    this.far(G); D.film.tick(rdt); D.guide.draw(rdt); D.lost.draw(rdt); const at = [G.P.a.pos, G.P.b.pos]; D.K.update(rdt, at, cams); D.K2.update(rdt, at, cams); D.bips.update(rdt, { t: T, people: [G.P.a, G.P.b], cams }); },
+    this.far(G); this.line(G); D.film.tick(rdt); D.guide.draw(rdt); D.lost.draw(rdt); const at = [G.P.a.pos, G.P.b.pos]; D.K.update(rdt, at, cams); D.K2.update(rdt, at, cams); D.bips.update(rdt, { t: T, people: [G.P.a, G.P.b], cams }); },
   // the lens on him: always a little over what stands behind (toe, belly, fingers), and it looks along the way
-  eye(G, w) { const D = G.data, p = G.P[w].pos, y = p.y, z = p.z, to = (pitch, x = 0, d = 10) => ({ x: p.x + x, z: z + d, pitch }); if (D.inside) return to(0.32); if (D.slide[w]) return to(0.06); if (y < 1.8 && z < -30) return null; if (y > 39) return to(0.4); if (z < -31.4) return to(mix(0.04, 0.5, sm((y - 15) / 4))); if (y > 31) return D.k <= K0.hand + 1 && !D.outT ? to(0.1, -SIDE[w] * 12, 8) : to(0.4); if (y > 14.2 && z > -21) return to(0.86); if (z < -22) return to(1.04); return to(mix(1.02, 0.66, sm((z + 22) / 7))); },
+  eye(G, w) { const D = G.data, p = G.P[w].pos, y = p.y, z = p.z, to = (pitch, x = 0, d = 10) => ({ x: p.x + x, z: z + d, pitch }); if (D.inside) return to(0.32); if (D.slide[w]) return to(0.06); if (y < 1.8 && z < -30) return null; if (y > 39) return to(0.4); if (z < -31.4) return to(mix(0.04, 0.5, sm((y - 15) / 4))); if (y > 31) return D.k <= K0.lung && !D.outT ? to(0.1, -SIDE[w] * 12, 8) : to(0.4); if (y > 14.2 && z > -21) return to(0.86); if (z < -22) return to(1.04); return to(mix(1.02, 0.66, sm((z + 22) / 7))); },
+  // the line between the two pictures is the cord of his lamp: it swings slowly, a little more than 1 % to each side. In the lungs it is his skin
+  line(G) { const D = G.data, c = D.cut = D.cut || document.getElementById('ttCut'); if (G.mode !== 'split' || !c || G.S.film) return; const k = D.inside ? 'skin' : 'cord', s = c.style; if (s.getPropertyValue('--w') !== k) { s.setProperty('--w', k); s.background = k === 'skin' ? 'linear-gradient(90deg, #a8475c, #ff9aa6 45%, #ffb9b4 55%, #a8475c)' : 'repeating-linear-gradient(160deg, #2f7a66 0 15px, #f7e6c2 15px 30px)'; s.boxShadow = k === 'skin' ? '0 0 16px rgba(150,50,70,.75)' : '0 0 10px rgba(40,30,20,.45)'; s.borderRadius = '3px'; } G.split({ k: 0.5 + 0.0115 * Math.sin(G.T * 2 * PI / 4.2), secs: 0.4 }); },
   // what belongs to another part of the way is not drawn
-  far(G) { const D = G.data, k = D.k, lo = Math.min(G.P.a.pos.y, G.P.b.pos.y); D.O.forEach((o, i) => { const on = i < 2 ? k >= K0.climb && k <= K0.lift : i === 2 ? k >= K0.leg && k <= K0.hand : k >= K0.hat - 1; for (const t of o.S) if (!t.tried) t.g.visible = on; }); for (const q of D.lost.list) if (q.state !== 'free') q.root.visible = q.p.y > 5 ? k >= K0.climb && k <= K0.lift : lo < 9 && k < K0.lift; },
-  end(G) { if (G.data.film) G.data.film.stop(); },
+  far(G) { const D = G.data, k = D.k, lo = Math.min(G.P.a.pos.y, G.P.b.pos.y); D.O.forEach((o, i) => { const on = i < 2 ? k >= K0.climb && k <= K0.lift : i === 2 ? k >= K0.leg && k <= K0.hand : i === 3 ? k >= K0.pocket && k <= K0.hem : k >= K0.lung; for (const t of o.S) if (!t.tried) t.g.visible = on; }); for (const q of D.lost.list) if (q.state !== 'free') q.root.visible = q.p.y > 5 ? k >= K0.climb && k <= K0.lift : lo < 9 && k < K0.lift; },
+  end(G) { const D = G.data; if (D.film) D.film.stop(); if (D.cut) for (const n of ['--w', 'background', 'box-shadow', 'border-radius']) D.cut.style.removeProperty(n); },
 };
