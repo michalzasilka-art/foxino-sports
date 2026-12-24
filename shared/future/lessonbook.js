@@ -19,7 +19,9 @@ const b64 = (u) => { let s = ''; for (const x of u) s += String.fromCharCode(x);
 export async function pack(text) { const u = new TextEncoder().encode(text); if (self.CompressionStream) { try { const z = new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer()); if (z.length < u.length) return 'z' + b64(z); } catch (e) { /* as it is */ } } return 'p' + b64(u); }
 export async function unpack(s) { try { const u = unb(s.slice(1)); if (s[0] === 'p') return new TextDecoder().decode(u.slice(0, 20000)); if (s[0] !== 'z') return ''; const r = new Blob([u]).stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader(), out = []; let n = 0; for (;;) { const { done, value } = await r.read(); if (done) break; out.push(value); n += value.length; if (n > 20000) { r.cancel(); break; } } return new TextDecoder().decode(await new Blob(out).arrayBuffer()); } catch (e) { return ''; } }
 // ?words=cat|I am happy.   (a new line, | or ; between them; commas only where every piece is short, so that a sentence stays in one piece)
-const split = (t) => { if (/[\n|;]/.test(t)) return t.replace(/ *[|;] */g, '\n'); const c = t.split(','); return c.length > 1 && !/[.!?]/.test(t) && c.every((x) => x.trim().split(/\s+/).length < 4) ? c.join('\n') : t; };
+const MARK = '|;,', aside = (t) => t.replace(/\[[^\]]*\]|\{[^}]*\}/g, (m) => m.replace(/[|;,]/g, (c) => String.fromCharCode(0xe000 + MARK.indexOf(c)))), back = (t) => [...t].map((c) => MARK[c.charCodeAt(0) - 0xe000] || c).join('');   // (what stands in [am|is|are] belongs together)
+export const split = (t) => back(split1(aside(t)));
+const split1 = (t) => { if (/[\n|;]/.test(t)) return t.replace(/ *[|;] */g, '\n'); const c = t.split(','); return c.length > 1 && !/[.!?]/.test(t) && c.every((x) => x.trim().split(/\s+/).length < 4) ? c.join('\n') : t; };
 
 const safe = (x) => (typeof x === 'string' ? x.replace(/"/g, '”') : Array.isArray(x) ? x.map(safe) : x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).map(([k, v]) => [k, safe(v)])) : x);   // (the engine makes straight " again: none of them comes into a level)
 
