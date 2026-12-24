@@ -4,6 +4,14 @@ Michal: "make sure that everything stays universal for future". So everything a 
 
 **See every piece: `shared/future/show.html`** (arrow keys, `1 2 3` = the light, `?q=low`, `?heroes=foxino`, `?s=kit`). It loads nothing from any game: if a piece works there, it works everywhere.
 
+## The words come from the lesson
+Michal: "whatever words or sentences I put in, it will still be okay". A learning game has no words of its own. The teacher types any words and sentences, `lesson.js` makes tasks of four shapes from them (pick one, build, match, share), `show.js` shows them.
+```js
+const C = makeCourse(parseLesson(text), { seed, can: show.can }), t = C.next('pick', { n: 3 });
+show.sign(t.ask); t.give.map((g, i) => show.box(show.answer(t, i))); C.done(t, ok); show.full(t);
+```
+The test question for every new place: does it still work with `ice cream`, `I'm not tired.`, `Haltestelle`, with 3 words only, with 40 sentences and no single word? Typed lessons for it: `tests/lessons/`. To see it: `show.html?s=words&words=ice cream|under|I'm not tired.`
+
 ## The three rules
 1. **A game chooses by numbers and names, never by copies.** Planet colour, light 1/2/3, ground tone, heroes, names, words: the game says them. No level name, no hero name, no colour of a planet and no address of a game stands in a file of this folder. The one exception is `heroes.js`: it is the table of the heroes.
 2. **A shared file asks the game only through `host.js`.** The game says once `setGame(game)`; the kit reads it with `host()`. Light, kit, heroes and Bips also work with no game at all; what needs a solid world or events (`alive.js`, `gatekit.js`, `guide.js`, `scatter.js`, `wide.js`) works with `stand.js`.
@@ -70,6 +78,14 @@ Nothing else glows in these three. On the page: white glass = read this, dark gl
 |---|---|
 | `future.js` | light, sky, five materials, glowing tiles, `fit`, `dress` |
 | `forms.js` | shapes made in code, a whole room = one drawing |
+| `lesson.js` | any words and sentences become tasks; what was wrong comes back; no page, no pictures, runs in node |
+| `show.js` | how a word or a sentence looks, everywhere the same: card, sign, box, ball, door, 1 to 90 letters, any language; its picture; its voice (a device without a working voice shows the word) |
+| `pics.js` | 1,660 everyday words with a picture (emoji, small drawings for colours, shapes, places, furniture); `picOf`, `hasPic`, a game adds its own with `usePics` |
+| `lessonbook.js` | which words are played: the ready lessons and MY WORDS, a big field; kept in the browser, sent as a link |
+| `tasktags.js` | a task as a card with its question, answers and pieces hung at the things of a place |
+| `firstpage.js` | the first visit to a level: who you are and what you do, three small pictures, one GO |
+| `mate.js` | whoever plays alone: the friend walks along by himself |
+| `tests/words.html`, `tests/*.test.mjs` | all of it with nasty texts; thousands of tasks; devices whose voice is broken, silent or late |
 | `glass.js` | panels and buttons of the page |
 | `icons.js` | small pictures drawn in code |
 | `kit.js` + `models/kit.glb` | platforms of any size, ramps, slides, rails, pipes, things (sizes: `models/kit.json`, `blender/tf-c/KIT.md`) |
