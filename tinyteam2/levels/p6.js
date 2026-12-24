@@ -11,6 +11,9 @@ import { makeLost } from '../lost.js?v=10';
 import { plainLight } from '/shared/future/gatekit.js?v=2';
 import { makeGuide } from '/shared/future/guide.js?v=1';
 import { makeBips } from '/shared/future/bips.js?v=1';
+import { makeTeacher } from '/shared/future/teach.js?v=1';
+import { SAVE, store } from '../save.js?v=2';
+import { says, small, faceKey } from './calm.js?v=1';
 import { makeFilms, loadFilms } from './workshopfilm.js?v=4';
 import { makeWords, LACE, BUTTON, LAMP } from './workshopwords.js?v=5';
 const GOO = '<svg viewBox="0 0 24 24"><path d="M12 2.500c3.200 4.600 5.500 7.700 5.500 11a5.500 5.500 0 0 1-11 0c0-3.300 2.300-6.400 5.500-11z" fill="currentColor"/><path d="M3 21.500c2-2 4 0 6-1s3 1 5 .5 4.500-1 7 .5" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"/></svg>', FAN = '<svg viewBox="0 0 24 24"><path d="M2 9h12a3 3 0 1 0-3-3M2 13h17a3 3 0 1 1-3 3M2 17h8a2.500 2.500 0 1 1-2.500 2.500" fill="none" stroke="currentColor" stroke-width="2.300" stroke-linecap="round"/></svg>';
@@ -24,6 +27,7 @@ const nth = (f) => STEPS.findIndex(f), K0 = { climb: nth((s) => s.climb), lace: 
 
 export default {
   id: 'l6', name: "GIANT'S WORKSHOP", room: 'space', sky: ['giant', { turn: 180 }], area: { x: -24, z: -92, w: 48, d: 200 }, time: 390, stars: [600, 1000, 1300], how: 'A giant sleeps here. Climb up to the cord of his lamp and wake him up. He talks in his sleep: do what he says!',
+  pics: [{ face: 'me' }, { img: '/tinyteam2/pics/l6-1.webp', say: 'Wake the giant up!' }, { img: '/tinyteam2/pics/l6-2.webp', say: 'Goo + air = jump!' }],   // (the page before the first visit: shared/future/firstpage.js)
   joke: { a: 'yawn', b: 'psst' },   // (what he does while he waits: shared/future/jokes.js)
   powers: { a: { id: 'glue', name: 'GOO', icon: GOO }, b: { id: 'wind', name: 'FAN', icon: FAN } }, at: P0.start, steps: STEPS,
   load: (G) => Promise.all([ready(), load(G), loadFilms(G)]),
@@ -49,6 +53,7 @@ export default {
     G.on('sync', ({ d, h }) => { if (!G.host) { if (Math.abs(D.deep - d) > 0.12) D.deep = d; if (Math.abs(D.hs - h) > 0.08) D.hs = h; } });
     G.on('done', () => { if (D.over) return; D.over = true; for (const w of WHO) G.tell(w, null); G.points(300, { x: 0, y: 22, z: -19 }); G.snd.play('click'); G.after(0.5, () => { D.film.stand(); G.win(); }); });
 
+    D.teach = makeTeacher(G, { id: 'l6', key: SAVE.taught, store, begin: (on) => this.first(G, on) });
     // ---------- the lost Bips, the side contest, the arrows
     D.fly = { ...P0.van };       // where a free Bip flies to: the van, out of his lungs: up his throat
     const B = D.bips = makeBips({ scene: G.root, W: G.W, low: G.E.low });
@@ -61,10 +66,30 @@ export default {
   duel(G) {
     const D = G.data, L = Array.from({ length: 80 }, () => ({ x: G.rnd(-9, 9), z: G.rnd(-54, -43) })).filter((p) => Math.hypot(p.x - P0.bell.x, p.z - P0.bell.z) > 1.5), M = [0, 1, 2].map((k) => { const g = new THREE.Group(), m = D.K.thing('coat-button-2', { colour: [COL.yellow, COL.orange, COL.green][k], far: false }); m.scale.setScalar(0.8); m.rotation.x = 0.7; g.add(m); g.visible = false; G.add(g); return { g, on: false, i: -1, x: 0, z: 0, from: 0 }; });
     const seat = (c, k, n, at = G.T) => { const p = L[(n * 3 + k) % L.length]; Object.assign(c, { i: n, x: p.x, z: p.z, on: true, from: at }); c.g.position.set(p.x, 0, p.z); };
-    D.duel = plainLight(G, () => G.duel({ ...P0.bell, name: 'CATCH THE BUTTONS', how: 'Run and touch them. Who is faster?', look: [0, -48], secs: 20, start: () => M.forEach((c, k) => seat(c, k, 0)), end: () => { for (const c of M) { c.on = false; c.g.visible = false; } }, update: (d) => M.forEach((c, k) => { if (c.on && G.T > c.from + 0.15) for (const w of d.near(c.x, c.z)) if (Math.hypot(G.P[w].pos.x - c.x, G.P[w].pos.z - c.z) < 1.1) d.touch(`${k}:${c.i}`, w, 'box', { k, i: c.i }); }) }));
+    D.duel = plainLight(G, () => G.duel({ ...P0.bell, when: () => !D.first, name: 'CATCH THE BUTTONS', how: 'Run and touch them. Who is faster?', look: [0, -48], secs: 20, start: () => M.forEach((c, k) => seat(c, k, 0)), end: () => { for (const c of M) { c.on = false; c.g.visible = false; } }, update: (d) => M.forEach((c, k) => { if (c.on && G.T > c.from + 0.15) for (const w of d.near(c.x, c.z)) if (Math.hypot(G.P[w].pos.x - c.x, G.P[w].pos.z - c.z) < 1.1) d.touch(`${k}:${c.i}`, w, 'box', { k, i: c.i }); }) }));
     D.duel.got.box = ({ w, k, i, at }) => { const c = M[k]; if (c.i !== i || !D.duel.on) return; G.fx.confetti(V(c.x, 0.8, c.z), 0.4, 8); G.snd.play('star', 1); D.duel.add(w, 1); seat(c, k, i + 1, at); }; D.catch = M; },
 
-  start(G) { for (const s of BONES) s.dispose(); BONES.clear(); G.root.traverse((o) => { if (o.skeleton) BONES.add(o.skeleton); });   /* (the bones of the giant of the last game leave the graphics chip: 8 small pictures) */ const film = G.data.film.first(); if (G.FIG.a.gadget) { G.FIG.a.gadget('goo'); G.FIG.b.gadget('fan'); } G.speed('a', 1.3); G.speed('b', 1.3); this.enter(G, 0); if (!film) G.big("GIANT'S WORKSHOP", 'Climb up and wake him up', 1900); },
+  start(G) { for (const s of BONES) s.dispose(); BONES.clear(); G.root.traverse((o) => { if (o.skeleton) BONES.add(o.skeleton); });   /* (the bones of the giant of the last game leave the graphics chip: 8 small pictures) */ G.data.shown = !!G.data.film.first(); if (G.FIG.a.gadget) { G.FIG.a.gadget('goo'); G.FIG.b.gadget('fan'); } G.speed('a', 1.3); G.speed('b', 1.3); G.data.teach.start(); },
+  // THE FIRST VISIT (24 Dec 2026): right before the first ring, one button, the clock stands, no Bips, no bell. The teacher shows: goo, air, up
+  first(G, on) {
+    const D = G.data, solo = G.mode === 'solo', T = D.teach; D.calm = D.first = !!on;
+    if (on) { const [r1, r2] = D.T, x1 = r1.at().x, x2 = r2.at().x, up = (w) => D.jt[w] > 0 || D.k > 1, air = (r) => r.state === 2, goo = (r) => r.state > 0 || r.busy > G.T, end = { say: 'Climb up! Wake him!', secs: 2, after: 0.6 }, over = () => T.learned(); G._pause(true); D.lost.show(false);
+      G.put('a', { x: x1, y: 0, z: -48 }, 0); G.put('b', solo ? { x: x1 - 2.7, y: 0, z: -45.6 } : { x: x2, y: 0, z: -48 }, solo ? 0.5 : 0); for (const w of WHO) { const c = window.TT.CAMS[w]; c.yaw = 0; c.y = 0; c.spin = 0; }
+      const shoot = { say: 'Go to the ring', at: () => r1.at(), ready: () => D.aim.a === r1, then: 'Press GOO', show: 'power', done: () => goo(r1), skip: () => air(r1) }, on1 = (r) => ({ say: 'Go on the jelly!', at: () => r.L[0].at(), near: 0.1, after: 0.4 });
+      if (solo) T.teach('solo', [shoot, { from: 'b', say: 'Now my air!', done: () => air(r1), skip: () => air(r1) }, { ...on1(r1), done: () => up('a'), skip: () => up('a') }, end], over);
+      else { T.teach('a', [shoot, { ...shoot, at: () => r2.at(), ready: () => D.aim.a === r2, done: () => goo(r2), skip: () => air(r2) }, { ...on1(r1), done: () => up('a'), skip: () => up('a') }, end], over);
+        const blow = (r) => ({ say: 'Wait for the goo', at: () => r.at(), ready: () => D.aim.b === r, then: 'Press FAN', show: 'power', late: 1e9, done: () => air(r), skip: () => air(r) }); T.teach('b', [blow(r1), blow(r2), { ...on1(r2), done: () => up('b'), skip: () => up('b') }, end], over); } }
+    this.enter(G, 0); if (!on && !D.shown) G.big("GIANT'S WORKSHOP", 'Climb up and wake him up', 1900); },
+  // ALONE the partner does his half by himself as soon as it is his turn (goo and air belong together: nobody has to change only to press the other button) and comes along. Only for the orders one has to be the one who stands at the things
+  alone(G, S) {
+    const D = G.data, T = G.T, w = G.active, o = G.other(w), p = G.P[w], q = G.P[o], al = D.al || (D.al = {}); if (D.over || q.far || q.out || S.orders || S.words != null) { D.al = {}; return; }
+    const after = (id, ok, secs, f) => { if (!ok) { al[id] = 0; return; } if (!al[id]) al[id] = T; if (T - al[id] > secs) { al[id] = 0; f(); } }, is = (x, id) => this.is(G, x, id), come = (id, ok, secs, to) => after(id, ok && !q.pull && !q.held, secs, () => { const t = to(); D.fl[o] = null; G.pull(o, { x: t.x, y: t.y + 0.15, z: t.z }, { speed: 16 }); }), fan = (ok) => after('fan', ok && !D.on.b, 0.3, () => { D.on.b = true; G.pose('b', 'hold'); }), ledge = (r) => ({ x: SIDE[o] * 1.6, y: r.y, z: r.z });
+    for (const t of D.T) if (t.on && !(t.busy > T)) after('r' + t.i, t.state === (o === 'a' ? 0 : 1) && t.at().distanceTo(p.pos) < t.far, o === 'a' ? 1.1 : 0.7, () => G.emit('shot', { w: o, i: t.i }));
+    if (S.sole || S.leg) { const k = S.sole ? 0 : 2, mine = D.T[k + (w === 'a' ? 0 : 1)], his = D.T[k + (w === 'a' ? 1 : 0)]; after('his', mine.state === 2 && his.state !== 2, 1.2, () => { his.L.forEach((j, n) => { j.state = 2; j.t = 9; j.born = T + n * 0.09; }); G.snd.play('boing'); this.cards(G); }); }
+    if (S.climb) come('c', is(w, 'leg') && !is(o, 'leg'), 0.7, () => ({ x: SIDE[o] * 8.9, y: 10.15, z: -23.7 })); if (S.leg) come('l', is(w, 'belly') && !is(o, 'belly'), 0.7, () => { const b = D.R.belly.solid; return { x: SIDE[o] * 2, y: b.y, z: b.z }; });
+    if (S.lift) { const f = D.feet.at(), far = Math.hypot(q.pos.x - f.x, q.pos.z - f.z) > 0.9; if (w === 'a') { come('f', !D.sub && D.feet.state === 1 && far, 0.4, () => f); fan(!D.sub && D.feet.state === 1 && !far && !q.pull); come('j', D.sub && D.jb.state === 2 && !is('b', 'pocket'), 0.8, () => ledge(D.pocket)); } else come('p', D.blow && D.deep > 0.85 && !is('a', 'pocket'), 0.3, () => ledge(D.pocket)); }
+    if (S.hand) { const s = hs(D), even = s % 2 === 0 && s < 4, r = s < 2 ? D.pocket : D.hem, x = D.feather.position.x, near = Math.abs(q.pos.x - x) < 2; if (w === 'a') { come('h', even && is('a', 'palm') && !near, 0.3, () => ({ x, y: r.y, z: r.z })); fan(even && is('a', 'palm') && near && !q.pull); const j = s === 1 ? D.jp : D.jh; come('u', (s === 1 || s === 3) && j.state === 2 && !is('b', s === 1 ? 'hem' : 'shoulder'), 0.8, () => j.to()); } else { come('k', even && D.on.b && !is('a', 'palm'), 0.5, () => D.R.palm.solid); come('s', s === 4 && is('b', 'shoulder') && !is('a', 'shoulder'), 0.8, () => ({ x: 6.86, y: D.sh[1].y, z: -1.6 })); } }
+    if (S.cord) after('d', D.slide[w] && !D.slide[o], 1.2, () => G.emit('slide', { w: o })); },
   // (alone the FAN blows on by itself after one press: a new part of the way switches it off)
   still(G) { if (G.mode === 'solo' && G.data.on.b) { G.data.on.b = false; G.pose('b', ''); } },
   ring(G, ...ids) { for (const t of G.data.T) t.on = ids.includes(t.id); },
@@ -73,7 +98,7 @@ export default {
 
   // a new step: on both devices
   enter(G, k) {
-    const D = G.data, S = STEPS[k]; if (!S || D.k >= k) return; D.k = k; D.t0 = G.T; D.sub = 0; this.still(G); this.ring(G, ...(S.on || []));
+    const D = G.data, S = STEPS[k]; if (!S || D.k >= k) return; D.k = k; D.t0 = G.T; D.sub = 0; if (k && D.calm) { D.calm = false; G._pause(false); } if (D.first && k === K0.lung) D.lost.show(true); this.still(G); this.ring(G, ...(S.on || []));
     if (S.orders) for (const i of S.orders) { D.O[i].state = 'on'; D.O[i].t0 = G.T; }
     if (S.hand) { D.GI.dream(1); D.feather.visible = true; if (S.hand === 1) D.hs = 0; } else { D.GI.dream(0); D.feather.visible = false; }
     G.view.dist = S.words === 0 ? 8.6 : S.words === 1 ? 11.2 : S.words === 2 ? 10.6 : 9.8; if (S.words === 2) D.GI.dream(1);   /* (all three words in the picture) */
@@ -98,8 +123,10 @@ export default {
 
   // who has what to read
   cards(G) {
-    const D = G.data, S = STEPS[D.k] || {}, two = (a, b) => { G.tell('a', ...(a || [null])); G.tell('b', ...(b || [null])); }, both = (h, tag = '') => two([h, { tag }], [h, { tag }]); for (const w of WHO) G.card(w, 'more', null); if (D.over) { two(); return; }
+    const D = G.data, S = STEPS[D.k] || {}, two = (a, b) => { G.tell('a', ...(a || [null])); G.tell('b', ...(b || [null])); }, both = (h, tag = '') => two([h, { tag }], [h, { tag }]); for (const w of WHO) G.card(w, 'more', null); if (D.over || D.calm) { two(); return; }
     if (S.orders) { const L = S.orders.map((i) => D.O[i]).filter((o) => o.state === 'on'); for (const w of WHO) { const r = L.find((o) => o.reader === w), d = L.find((o) => o.doer === w), o = G.other(w);
+      // alone: the partner hears him and SAYS it. When the things stand at the partner's place the face shines
+      if (G.mode === 'solo') { const q = d || r, t = q && q.S[q.right]; if (!q) { G.tell(w, null); continue; } G.tell(w, `${q.tries ? `<span style="font-size:2.1em;vertical-align:middle">${t.act.html}</span> ` : ''}<b>“${t.act.text}”</b>${small(d ? 'Go to it: <b>GRAB</b>' : `{${o}} stands there: be {${o}}!`)}`, { tag: d ? says(o, `${NAME[o]} SAYS`) : 'HE TALKS IN HIS SLEEP' }); if (!d && G.active === w) { D.needed = true; G.HUD.nudge(w, true); D.teach.need(o); } continue; }
       if (r) { const t = r.S[r.right]; G.tell(w, `${r.tries ? `<span style="font-size:2.1em;vertical-align:middle">${t.act.html}</span> ` : ''}<b>“${t.act.text}”</b>`, { tag: `HE TALKS IN HIS SLEEP. TELL ${NAME[o]}` }); if (d) G.card(w, 'more', `Your four things: ask {${o}}, then <b>GRAB</b>`); }
       else if (d) G.tell(w, 'Go to the right one and press <b>GRAB</b>', { tag: `ASK ${NAME[o]}: WHAT DOES HE WANT?` }); else G.tell(w, null); } return; }
     if (S.sole || S.leg) two(['Shoot at the rings: <b>GOO</b>', { tag: 'GOO + AIR = JELLY' }], ['Blow air into the goo: <b>FAN</b>', { tag: 'GOO + AIR = JELLY' }]);
@@ -170,7 +197,7 @@ export default {
     D.cord.pull += ((D.over || D.ball.a && D.ball.b ? 1 : D.ball.a || D.ball.b ? 0.3 + 0.08 * Math.sin(T * 6) : 0) - D.cord.pull) * (1 - Math.exp(-6 * dt));
     // the sneeze threw him past the hat: nobody stays behind on the legs
     if (D.k === K0.lung && D.hatT && T - D.hatT > 3) for (const w of WHO) if (G.mine(w) && !P[w].far && !P[w].held && P[w].ground && !this.is(G, w, 'hat')) { D.missed = (D.missed || 0) + 1; G.put(w, this.home(G, w), 0); }
-    D.lost.tick(dt); if (!G.host) return;
+    D.lost.tick(dt); if (!G.host) return; if (G.mode === 'solo') this.alone(G, S);
     // ---------- only the host: is the step done?
     const go = (ok) => { if (ok && T - D.sent > 0.8 && T - D.t0 > 0.3) { D.sent = T; G.emit('step', { k: D.k + 1 }); } }, sub = (ok, k) => { if (ok && D.sub === k - 1 && T - (D.ss || -9) > 0.6) { D.ss = T; G.emit('sub', { k }); } }, all = (id) => WHO.every((w) => this.is(G, w, id));
     if ((S.lift || S.hand) && T > (D.sy || 0)) { D.sy = T + 1; G.emit('sync', { d: +D.deep.toFixed(3), h: +D.hs.toFixed(3) }); }
@@ -184,7 +211,7 @@ export default {
 
   draw(G, rdt) {
     G.data.film.tick(rdt);   /* (first of all: when the first film ends in this picture, everything below already chooses its near and far forms for the two lenses) */
-    const D = G.data, T = G.T, cams = D.cams = window.TT.view().map((v) => v.cam); D.GI.sort(cams);
+    const D = G.data, T = G.T, cams = D.cams = window.TT.view().map((v) => v.cam); D.GI.sort(cams); D.teach.draw(rdt); faceKey(G, !D.first || !!D.needed || D.k > K0.leg);
     // the lens: on the bench as always, on him it looks straight at him
     for (const w of WHO) { const to = this.eye(G, w); if (to || D.eye[w]) G.look(w, to); D.eye[w] = !!to; }
     // jellies and rings
@@ -207,6 +234,6 @@ export default {
   // the line between the two pictures is the cord of his lamp: it swings slowly, a little more than 1 % to each side. In the lungs it is his skin
   line(G) { const D = G.data, c = D.cut = D.cut || document.getElementById('ttCut'); if (G.mode !== 'split' || !c || G.S.film) return; const k = D.inside ? 'skin' : 'cord', s = c.style; if (s.getPropertyValue('--w') !== k) { s.setProperty('--w', k); s.background = k === 'skin' ? 'linear-gradient(90deg, #a8475c, #ff9aa6 45%, #ffb9b4 55%, #a8475c)' : 'repeating-linear-gradient(160deg, #2f7a66 0 15px, #f7e6c2 15px 30px)'; s.boxShadow = k === 'skin' ? '0 0 16px rgba(150,50,70,.75)' : '0 0 10px rgba(40,30,20,.45)'; s.borderRadius = '3px'; } G.split({ k: 0.5 + 0.0115 * Math.sin(G.T * 2 * PI / 4.2), secs: 0.4 }); },
   // what belongs to another part of the way is not drawn
-  far(G) { const D = G.data, k = D.k, lo = Math.min(G.P.a.pos.y, G.P.b.pos.y); D.O.forEach((o, i) => { const on = i < 2 ? k > K0.lace && k <= K0.lift : i === 2 ? k >= K0.lift && k <= K0.hand : i === 3 ? k >= K0.pocket && k <= K0.hem : k >= K0.lung; for (const t of o.S) if (!t.tried) t.g.visible = on; }); for (const q of D.lost.list) { const on = q.p.z > 50 ? !!D.inside : lo < 9 && k < K0.lift; if (q.state !== 'free') { q.root.visible = on; for (const m of q.plates) m.m.visible = on; } else if (!on) q.root.visible = false; } },
-  end(G) { const D = G.data; if (D.film) D.film.stop(); if (D.cut) for (const n of ['--w', 'background', 'box-shadow', 'border-radius']) D.cut.style.removeProperty(n); },
+  far(G) { const D = G.data, k = D.k, lo = Math.min(G.P.a.pos.y, G.P.b.pos.y); D.O.forEach((o, i) => { const on = i < 2 ? k > K0.lace && k <= K0.lift : i === 2 ? k >= K0.lift && k <= K0.hand : i === 3 ? k >= K0.pocket && k <= K0.hem : k >= K0.lung; for (const t of o.S) if (!t.tried) t.g.visible = on; }); for (const q of D.lost.list) { const on = !D.lost.off && (q.p.z > 50 ? !!D.inside : lo < 9 && k < K0.lift); if (q.state !== 'free') { q.root.visible = on; for (const m of q.plates) m.m.visible = on; } else if (!on) q.root.visible = false; } },
+  end(G) { const D = G.data; D.teach.stop(); if (D.film) D.film.stop(); if (D.cut) for (const n of ['--w', 'background', 'box-shadow', 'border-radius']) D.cut.style.removeProperty(n); },
 };
