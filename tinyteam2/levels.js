@@ -3,7 +3,7 @@
 // name, powers (what the map and the first card say) stand here too, so nobody waits for the code of all planets before he sees the map: tests/ahead.cjs compares them with the level files. sky: true = it stands on the map as a planet, does = the one short line under its name: what one does there
 const P = (a, b) => ({ a: { name: a }, b: { name: b } });
 const ALL = [
-  { id: 'l1', file: './levels/p1.js?v=74', name: 'SPACE DINER', first: true, need: 0, live: true, sky: true, does: 'Cook for hungry guests', powers: P('GLOVE', 'PAD') },
+  { id: 'l1', file: './levels/p1.js?v=75', name: 'SPACE DINER', first: true, need: 0, live: true, sky: true, does: 'Cook for hungry guests', powers: P('GLOVE', 'PAD') },
   { id: 'l2', file: './levels/p2.js?v=9', name: 'HOT & COLD', need: 0, live: true, first: true, sky: true, does: 'Mend the broken planet', powers: P('SUN RAY', 'FROST RAY') },   // (23 Dec 2026, Michal: "publish first 2 levels": both are open from the start; the stars count from level 3 on)
   { id: 'l3', file: './levels/p3.js?v=5', name: 'CARGO MOON', first: true, need: 0, live: true, sky: true, does: 'Find the lost puzzle', powers: P('LAMP', 'MAGNET') },
   { id: 'l4', file: './levels/p4.js?v=5', name: 'SKY RAIL CITY', need: 0, live: true, sky: true, does: 'Ride the gecko train', powers: P('LAMP', 'TURBO') },
