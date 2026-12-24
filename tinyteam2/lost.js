@@ -7,19 +7,20 @@
 //   K = the kit (kit.js): then the Bip sits in Blender C's bubble, which pops, and the plates are real buttons
 //   bip(i) = the figure: act('wait' | 'show' | 'no' | 'free' | 'home') is called at the right moments (Coder 5's bips.js; without it a grey bean stands there)
 //   D.lost.free = [false, …] who is free; D.lost.count = how many
-//   Who is free stays free: every device remembers it planet by planet ('tt2-bips'), freed() = how many on all planets together (planet 8 counts them at the end)
+//   Who is free stays free: every device remembers it planet by planet (SAVE.bips in save.js), freed() = how many on all planets together (planet 8 counts them at the end)
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { part, sizeOf } from './parts.js?v=8';
 import { word, pic } from './words.js?v=8';
-import { makeSign } from './play.js?v=14';
-import { esc } from './ui.js?v=11';
+import { makeSign } from './play.js?v=15';
+import { esc } from './ui.js?v=12';
+import { SAVE, store } from './save.js?v=1';
 import { thingLife } from '/shared/future/gatelife.js?v=1';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), sm = (t) => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); }, HUE = [0xe0503e, 0xf0a020, 0x3a78d8], CSS = ['#a8322a', '#a8650c', '#235f9e'], NEAR = 3.4, AWAY = 6;
 
 const bean = (G, i) => { const g = new THREE.Group(), c = [0xf07a5a, 0x9a7ae8, 0x7ac86a, 0xe87ab4, 0x5aa0e8][i % 5], b = new THREE.Mesh(G.paint(new THREE.CapsuleGeometry(0.24, 0.26, 6, 14).translate(0, 0.5, 0), c), G.mat('matt', { vertexColors: true })), e = new THREE.Mesh(G.paint(new THREE.SphereGeometry(0.13, 12, 10).translate(0, 0.62, 0.17), 0x2a2438), G.mat('matt', { vertexColors: true })); g.add(b, e); let t = 9, n = ''; return { root: g, act(a) { n = a; t = 0; }, tick(dt) { t += dt; const up = n === 'free' ? Math.abs(Math.sin(t * 9)) * 0.5 * Math.max(0, 1 - t) : 0; b.position.y = e.position.y = up; g.rotation.z = n === 'no' ? 0.3 * Math.sin(t * 22) * Math.max(0, 1 - t * 1.4) : 0.05 * Math.sin(t * 3 + i); } }; };
 
-const FREED = () => { try { return JSON.parse(localStorage.getItem('tt2-bips')) || {}; } catch (e) { return {}; } };
-const keep = (id, i) => { if (!/^l\d$/.test(id)) return; const f = FREED(), L = f[id] || []; if (L.includes(i)) return; f[id] = [...L, i]; try { localStorage.setItem('tt2-bips', JSON.stringify(f)); } catch (e) { /* private window */ } };
+const FREED = () => store.get(SAVE.bips, {}) || {};
+const keep = (id, i) => { if (!/^l\d$/.test(id)) return; const f = FREED(), L = f[id] || []; if (L.includes(i)) return; f[id] = [...L, i]; store.set(SAVE.bips, f); };
 export const freed = (id) => { const f = FREED(); return (id ? [f[id] || []] : Object.values(f)).reduce((n, L) => n + L.length, 0); };
 
 export function makeLost(G, o) {

@@ -10,7 +10,7 @@ import * as THREE from '/penalty/lib/three.module.min.js';
 import { mergeGeometries } from '/penalty/lib/BufferGeometryUtils.js?v=2';
 import { part, geoOf, matOf, hexOf } from './parts.js?v=8';
 import { pic, rng, opposites, action } from './words.js?v=8';
-import { WHO } from './ui.js?v=11';
+import { WHO } from './ui.js?v=12';
 import { LOOK, KIND } from './tones.js?v=4';
 import { kindOf, LIGHT } from './look.js?v=5';
 import { makeClay } from './clay.js?v=5';
@@ -131,7 +131,7 @@ export function station(G, o) {
   G.on(id, (d) => {
     if (d.k === 'ask' && (T.state === 'idle' || T.state === 'no')) { if (T.state === 'no') T.reader = G.other(T.reader); T.q = opposites(rng(d.seed), used); T.state = 'ask'; K.forEach((k, i) => { k.p.show(T.q.pics[i].word); k.was.a = k.was.b = true; }); see(); cards(); G.sfx.pop(); return; }
     if (d.k === 'go' && T.state === 'ask') { const ok = T.q.pics[d.i].ok, k = K[d.i]; k.hit = 1; if (ok) { T.state = 'done'; T.first = T.tries === 0; T.at = G.T; G.points(T.first ? 100 : 40, { x: k.x, y: y + 1, z: k.z }); G.sfx.star(1); for (const w of ['a', 'b']) G.say(w, `${T.q.word} and ${T.q.other}!`, 1500); see(); cards(); if (o.done) o.done(T.first); }
-      else { T.state = 'no'; T.tries++; k.no = 1; G.lose(5, { x: k.x, y: y + 1, z: k.z }); G.sfx.aww(); for (const w of ['a', 'b']) G.say(w, `No, that is ${T.q.word}, too.`, 1600); see(); cards(); if (G.host) G.after(1.6, () => G.emit(id, { k: 'ask', seed: Math.floor(Math.random() * 1e9) })); } } });
+      else { T.state = 'no'; T.tries++; k.no = 1; G.lose(5, { x: k.x, y: y + 1, z: k.z }); G.sfx.aww(); for (const w of ['a', 'b']) G.say(w, `No, that is ${T.q.word}, too.`, 1600); see(); cards(); G.hostAfter(1.6, () => G.emit(id, { k: 'ask', seed: Math.floor(Math.random() * 1e9) })); } } });
   T.update = (dt) => {
     quiet -= dt; if (asleep(G)) quiet = 0.3; else if (T.state === 'idle') { const n = ['a', 'b'].filter((w) => Math.hypot(G.P[w].pos.x - o.x, G.P[w].pos.z - o.z) < (o.near ?? 6) && Math.abs(G.P[w].pos.y - y) < 2); if (n.length === 2) { if (G.host && !T.sent) { T.sent = true; G.emit(id, { k: 'ask', seed: Math.floor(Math.random() * 1e9) }); } } else if (n.length === 1 && G.T - told > 6 && Math.hypot(G.P[n[0]].pos.x - o.x, G.P[n[0]].pos.z - o.z) < 3) { told = G.T; G.say(n[0], `Wait for ${WHO[G.other(n[0])]}!`, 1600); } }
     K.forEach((k, i) => { let on = false; for (const w of ['a', 'b']) { const p = G.P[w], is = !p.out && Math.hypot(p.pos.x - k.x, p.pos.z - k.z) < 0.95 && Math.abs(p.pos.y - y) < 0.5; on = on || is; const came = is && !k.was[w]; k.was[w] = is; if (!came || T.state !== 'ask' || !G.moves(w) || quiet > 0) continue; quiet = 0.8; if (w === T.reader) G.say(w, `You have the word. Say it to ${WHO[G.other(w)]}!`, 1800); else G.emit(id, { k: 'go', i }); }
@@ -155,7 +155,7 @@ export function machines(G, o) {
   G.on(id, (d) => {
     if (d.k === 'ask' && (T.state === 'idle' || T.state === 'no')) { if (T.state === 'no') T.reader = G.other(T.reader); let l = K.filter((k) => !used.includes(k.i)); if (!l.length) { used.length = 0; l = K; } T.right = rng(d.seed).pick(l).i; used.push(T.right); T.state = 'ask'; cards(); G.sfx.pop(); return; }
     if (d.k === 'go' && T.state === 'ask') { const k = K[d.i]; G.act(d.w, k.kind === 'button' ? 'press' : 'use'); k.at = G.T; if (d.i === T.right) { T.state = 'done'; T.end = G.T; T.first = T.tries === 0; G.points(T.first ? 100 : 40, at(k)); G.sfx.star(1); for (const w of ['a', 'b']) G.say(w, `Yes! ${k.say.text}`, 1500); cards(); if (o.done) o.done(T.first, k); }
-      else { T.state = 'no'; T.tries++; k.no = 1; G.lose(5, at(k)); G.sfx.aww(); for (const w of ['a', 'b']) G.say(w, `No, that is ${k.it}.`, 1600); cards(); if (G.host) G.after(1.7, ask); } } });
+      else { T.state = 'no'; T.tries++; k.no = 1; G.lose(5, at(k)); G.sfx.aww(); for (const w of ['a', 'b']) G.say(w, `No, that is ${k.it}.`, 1600); cards(); G.hostAfter(1.7, ask); } } });
   const closest = (w) => { const p = G.P[w].pos; let b = -1, bd = 1.65; if (Math.abs(p.y - y) < 1.2) for (const k of K) { const d = Math.hypot(p.x - k.x, p.z - k.z); if (d < bd) { bd = d; b = k.i; } } return b; };
   T.K = K; T.away = () => { T.gone = true; for (const k of K) k.g.visible = k.st[0].visible = false; }; let nap = 0; T.grab = (w) => { const i = closest(w); if (i < 0 || T.nap) return false; if (T.state !== 'ask') { G.act(w, 'use'); return true; } if (w === T.reader) G.say(w, `You have the sentence. Say it to ${WHO[G.other(w)]}!`, 1800); else G.emit(id, { k: 'go', i, w }); return true; };
   T.update = (dt) => {

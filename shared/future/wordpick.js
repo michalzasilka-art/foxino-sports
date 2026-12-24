@@ -27,7 +27,7 @@ export function wordPick(G, o) {
     if (d.k !== 'go' || T.state !== 'ask') return;
     const ok = d.d === T.q.correct, w = G.other(T.reader), set = o.sets.find((s) => !s.who || s.who === w), at = set.spots[d.d].top(v).clone(); G._answer(T.q, ok, T.reader); T.hit = d.d; T.hitAt = G.T; G.act(w, o.act || 'push');
     if (ok) { T.state = 'open'; T.open = true; T.end = G.T; G.points(T.tries ? 40 : 100, at); G.fx.confetti(at.clone().add(e.set(0, 0.5, 0)), 0.8, 20); if (G.sfx.star) G.sfx.star(1); G.snd.play('found', 1); for (const x of WHO) G.say(x, `${T.q.right || T.q.words[T.q.correct].text}!`, 1200); if (o.yes) o.yes(d.d, T.tries === 0); }
-    else { T.tries++; T.last = d.d; T.state = 'no'; G.lose(5, at); if (G.sfx.aww) G.sfx.aww(); G.snd.play('no'); if (o.no) o.no(d.d, T.tries); if (G.host) G.after(o.again || 1.3, () => T.ask()); }
+    else { T.tries++; T.last = d.d; T.state = 'no'; G.lose(5, at); if (G.sfx.aww) G.sfx.aww(); G.snd.play('no'); if (o.no) o.no(d.d, T.tries); G.hostAfter(o.again || 1.3, () => T.ask()); }
     see(); cards(); };
   T._tick = () => { if (!T.open && !T.asked && G.host && o.on() && !G._duels.some((d) => d.on) && !G._gates.some((g) => g !== T && g.state === 'ask' && (!g.away || g.own))) T.ask(); };
   T._again = () => { see(); cards(); };   // (the picture came back, or the players swapped)

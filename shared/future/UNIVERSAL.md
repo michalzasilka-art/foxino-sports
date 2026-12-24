@@ -165,7 +165,7 @@ VOLT and PIX: two white robots, one with a red line, one with a blue one. Red an
 - `show.html`: every station, High and Low, `SHOW.err` is empty, no address of a game in the network list.
 - Numbers and lists (from the folder of your worktree):
   - `node "<night>/tools/ttbump.cjs" <tag> tinyteam2` raises `?v=` over `tinyteam2/` **and** `shared/future/` together, one number for each file, and also in other games that use the kit
-  - `node tinyteam2/tests/ahead.cjs` writes the list of files the start page fetches ahead
+  - `node tinyteam2/tests/ahead.cjs` writes the list of files the start page fetches ahead, and packs the models (`node shared/future/pack.cjs`: every `X.glb` gets a twin `X.glb.bin`, the same bytes with gzip). A page that has `import '/shared/future/packed.js?v=1'` gets the small ones, all others the plain GLB
   - `node "<night>/tools/relcheck.cjs" <list of files>` stops when a file has two numbers, is missing, has no `?v=`, or when a shared file asks for something of a game
 - A change in here changes **every** game that uses the kit. Look at the others too.
 - `show.html`, `tests/` and all `.md` files stay out of the release (`release.sh` does it).
