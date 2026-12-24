@@ -36,7 +36,7 @@ export function makeNet() {
   // the one who waits does not want to wait any longer
   N.alone = () => { if (N.live) gone('alone'); };
   // the clock: call it every picture
-  N.tick = () => { const now = performance.now(); if (state === 'on' && now - last > (W && !W.direct ? 4 : QUIET) * 1000) { state = 'quiet'; since = now; N.on.quiet(); } if (state !== 'quiet') return; if (now - since > WAIT * 1000) { gone('quiet'); return; } if (N.host) return; if (N.kind === 'local' && now - dial > 2000) { dial = now; hello(); } };
+  let tk = 0; N.tick = () => { const now = performance.now(); if (now - tk > 600) last = Math.max(last, now - 1200); tk = now;   /* (my own page stood still: what he sent meanwhile is only read now, so that was not his silence) */ if (state === 'on' && now - last > (W && !W.direct ? 4 : QUIET) * 1000) { state = 'quiet'; since = now; N.on.quiet(); } if (state !== 'quiet') return; if (now - since > WAIT * 1000) { gone('quiet'); return; } if (N.host) return; if (N.kind === 'local' && now - dial > 2000) { dial = now; hello(); } };
 
   // every way at once (ways.js). Positions and what the hands do: only the newest counts. Typed names stay out of the public servers
   const mask = (m) => { if (!m.names) return m; const { names, ...rest } = m; return rest; };
