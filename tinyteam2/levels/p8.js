@@ -5,6 +5,7 @@
 //   the bells         twelve strikes, a jump on a strike sends up a firework, he dances with everybody
 // Nothing hurts here: a cushion, a wheel, a stamp = dizzy for a moment. The place and he: clockwork.js · the questions: clockwords.js · the test player: tests/bot-p8.js
 import * as THREE from '/penalty/lib/three.module.min.js';
+import * as FUTURE from '/shared/future/future.js?v=1';
 import { timeText, clockPic, ready } from '../words.js?v=8';
 import { place, load, COL, PLACES as P0 } from './clockwork.js?v=1';
 import { makeLost } from '../lost.js?v=6';
@@ -27,13 +28,13 @@ const STEPS = [{ way: 1 }, { words: 0 }, { wake: 1 }, { pillow: 1 }, { float: 1 
 const K0 = { gate: nth((s) => s.words === 0), wake: nth((s) => s.wake), pillow: nth((s) => s.pillow), float: nth((s) => s.float), t0: nth((s) => s.time === 0), shake: nth((s) => s.shake), roll: nth((s) => s.roll), box: nth((s) => s.words === 1), t2: nth((s) => s.time === 2), flat: nth((s) => s.flat), hop: nth((s) => s.hop), bird: nth((s) => s.words === 2), tickle: nth((s) => s.tickle), jelly: nth((s) => s.jelly), t4: nth((s) => s.time === 4), t5: nth((s) => s.time === 5), bells: nth((s) => s.bells) };
 
 export default {
-  id: 'l8', name: 'THE GRUMPY CLOCKWORK', room: 'space', sky: ['clock', { turn: 180 }], area: { x: -30, z: -92, w: 60, d: 170 }, time: 420, stars: [600, 1000, 1350], how: 'The big clock is grumpy: time runs the wrong way round! One of you knows the time, the other one turns the hands.',
+  id: 'l8', name: 'THE GRUMPY CLOCKWORK', room: 'space', sky: ['clock', { turn: 180 }], area: { x: -30, z: -92, w: 60, d: 170 }, time: 480, stars: [700, 1200, 1700], how: 'The big clock is grumpy: time runs the wrong way round! One of you knows the time, the other one turns the hands.',
   powers: POW, at: P0.start, steps: STEPS, times: TIMES, K0,
   load: (G) => Promise.all([ready(), load(G), loadFilms(G)]),
   build(G) {
     const D = G.data; Object.assign(D, { k: -1, t0: 0, sent: -9, on: { a: false, b: false }, next: { a: 0, b: 0 }, hot: { a: '', b: '' }, bumped: { a: -9, b: -9 }, fl: { a: null, b: null }, jt: { a: -9, b: -9 }, eye: { a: false, b: false }, rings: [], C: [], want: {}, hits: { a: 0, b: 0 }, got: { a: 0, b: 0 }, spot: {}, t: null, ph: '', h: 8, m: 30, tries: 0, up: 0, upT: -99, foot: [false, false], tick: 0, shots: [], fires: {} });
     for (const w of WHO) { G.P[w].held = false; G.P[w].lift = 0; } G.deep = -5; G.view = { ...G.view, dist: 9.2, high: 2.2, pitch: 0.16, turn: 0.6, reach: 1.3 }; D.view = { ...G.view };
-    const F = place(G, D), half = (o, s) => { F.group(s).add(o); return o; }, him = D.him; him.mood = 'sleepy'; D.half = half; const m3 = (c, k = 'gloss') => G.mat(k, { color: c });
+    const F = place(G, D), half = (o, s) => { F.group(s).add(o); return o; }, him = D.him; him.mood = 'sleepy'; D.half = half; const m3 = (c, k = 'colour') => FUTURE.material(k, { color: c });
     // the word gate
     { const g = D.gate = kitGate(G, D.K2, { x: 0, y: 0, z: P0.gate, near: 7, wall: 8, points: [100, 40], neutral: true, color: 0x6a76c8, wallColor: 0xdcd6ee }); g.T.asked = true; for (const s of [1, -1]) G.box({ x: s * 5.6, y: 0, z: P0.gate, w: 3.4, h: 6, d: 1.2, mesh: false, cam: false }); }
     makeWords(G, D, (n) => D.k === [K0.gate, K0.box, K0.bird][n]);
@@ -45,7 +46,7 @@ export default {
     // the two lost wheels of his hands: only the PARTNER sees where one floats
     D.lw = {}; for (const w of WHO) { const g = new THREE.Group(), q = D.deck[w === 'a' ? 'h' : 'm'].w.clone(); q.position.set(0, 0, 0); q.scale.setScalar(1.7); g.add(q); g.visible = false; G.add(g); D.lw[w] = g; }
     // his two hands on the wheel he turns: the hands of touch.js round our wheel (its own picture stays away)
-    D.touch = {}; D.hold = { a: null, b: null }; for (const w of WHO) { const t = G.FIG.thing('wheel', w); t.mesh.traverse((m) => { if (m.isMesh) m.visible = false; }); G.add(t.mesh); D.touch[w] = t; }
+    D.touch = {}; D.hold = { a: null, b: null }; for (const w of WHO) { const t = G.FIG.thing('wheel', w); t.mesh.visible = false; G.add(t.mesh); D.touch[w] = t; }
     // goo and air: his feet, the two jellies
     { const goo = 0x8b45f0, pud = new THREE.SphereGeometry(1, 20, 10).scale(1, 0.16, 1), jel = new THREE.SphereGeometry(1, 22, 14).translate(0, 0.9, 0).scale(1.25, 0.6, 1.25), ring = new THREE.TorusGeometry(1.15, 0.08, 6, 30).rotateX(PI / 2); D.gooF = [0, 1].map((i) => { const m = new THREE.Mesh(pud, m3(goo)); m.scale.set(1.5, 1, 1.9); m.position.set(i ? 1.72 : -1.72, 0, 5.5); m.visible = false; m.userData.noCast = true; return G.add(m); });
       D.J = WHO.map((w) => { const x = SIDE[w] * P0.jelly.x, z = P0.jelly.z, a = new THREE.Mesh(pud, m3(goo)), b = new THREE.Mesh(jel, m3(goo)), r = new THREE.Mesh(ring, m3(0x2fd8d0, 'glow')); for (const o of [a, b, r]) { o.position.set(x, 0.02, z); o.visible = false; o.userData.noCast = true; G.add(o); } r.position.y = 0.3; return { x, z, a, b, r, state: 0, t: 9, busy: 0 }; }); D.aimR = new THREE.Mesh(ring, m3(0xffc24a, 'glow')); D.aimR.visible = false; D.aimR.userData.noCast = true; G.add(D.aimR);
@@ -72,14 +73,14 @@ export default {
 
     // ---------- the lost Bips, the side contest, the arrows
     const B = D.bips = makeBips({ scene: G.root, W: G.W, low: G.E.low });
-    D.lost = makeLost(G, { places: P0.bips, words: ['key', 'cup', 'book', 'shoe', 'ball', 'lamp', 'umbrella'], points: [40, 20], secs: 5, van: P0.van, K: D.K2, when: () => G.T > 4 && !this.moving(G) && !D.over && (D.k <= K0.gate || D.k === K0.box || D.k === K0.pillow), bip: (i) => B.figure({ size: 2, color: [0xff8f33, 0x2f9bf0, 0xff78b4, 0x47c46a, 0x8f6bff][i], top: ['lamp', 'cap', 'propeller', 'phones', 'spoon'][i], act: 'wait' }) });
+    D.lost = makeLost(G, { places: P0.bips, words: ['key', 'cup', 'book', 'shoe', 'ball', 'lamp', 'umbrella'], points: [40, 20], secs: 5, van: P0.van, K: D.K2, when: () => G.T > 4 && !this.moving(G) && !D.over && !D.up && (D.k <= K0.gate || D.k === K0.pillow || D.k === K0.hop || D.k === K0.tickle || D.k === K0.jelly), /* (never while the book is folded: the friend could not come) */ bip: (i) => B.figure({ size: 2, color: [0xff8f33, 0x2f9bf0, 0xff78b4, 0x47c46a, 0x8f6bff][i], top: ['lamp', 'cap', 'propeller', 'phones', 'spoon'][i], act: 'wait' }) });
     for (const q of D.lost.list) if (q.p.z > P0.z0) { const s = q.p.x < 0 ? -1 : 1; for (const o of [q.root, ...q.plates.flatMap((p) => [p.m, p.S])]) half(o, s); if (q.ask.parent === G.root) half(q.ask, s); }
     this.duel(G); D.guide = makeGuide(G, { area: () => 'r', links: {}, goal: (w) => { const g = this.goal(G, w); return g && { stop: 1.4, ...g, in: 'r' }; } });
     D.film = makeFilms(G, D); G.film(D.film.end); D.K.done(); D.K2.done(); G.add(D.K.root); G.add(D.K2.root); G.fold(F); F.calm(D.sky);
   },
   // the side contest on the platform: golden nuts pop up everywhere
   duel(G) {
-    const D = G.data, L = Array.from({ length: 80 }, () => ({ x: G.rnd(-5.6, 5.6), z: G.rnd(-47.6, -41.2) })).filter((p) => Math.hypot(p.x - P0.bell.x, p.z - P0.bell.z) > 1.4), M = [0, 1, 2].map((k) => { const g = new THREE.Group(), m = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.17, 8, 6), G.mat('gloss', { color: [0xffd21c, 0xff8a1e, 0x47c46a][k] })); m.position.y = 0.5; g.add(m); g.visible = false; G.add(g); return { g, on: false, i: -1, x: 0, z: 0, from: 0 }; });
+    const D = G.data, L = Array.from({ length: 80 }, () => ({ x: G.rnd(-5.6, 5.6), z: G.rnd(-47.6, -41.2) })).filter((p) => Math.hypot(p.x - P0.bell.x, p.z - P0.bell.z) > 1.4), M = [0, 1, 2].map((k) => { const g = new THREE.Group(), m = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.17, 8, 6), FUTURE.material('colour', { color: [0xffd21c, 0xff8a1e, 0x47c46a][k] })); m.position.y = 0.5; g.add(m); g.visible = false; G.add(g); return { g, on: false, i: -1, x: 0, z: 0, from: 0 }; });
     const seat = (c, k, n, at = G.T) => { const p = L[(n * 3 + k) % L.length]; Object.assign(c, { i: n, x: p.x, z: p.z, on: true, from: at }); c.g.position.set(p.x, 0, p.z); };
     D.duel = plainLight(G, () => G.duel({ ...P0.bell, name: 'CATCH THE NUTS', how: 'Run and touch them. Who is faster?', look: [0, -44], secs: 20, start: () => M.forEach((c, k) => seat(c, k, 0)), end: () => { for (const c of M) { c.on = false; c.g.visible = false; } }, update: (d) => M.forEach((c, k) => { if (c.on && G.T > c.from + 0.15) for (const w of d.near(c.x, c.z)) if (Math.hypot(G.P[w].pos.x - c.x, G.P[w].pos.z - c.z) < 1.1) d.touch(`${k}:${c.i}`, w, 'box', { k, i: c.i }); }) }));
     D.duel.got.box = ({ w, k, i, at }) => { const c = M[k]; if (c.i !== i || !D.duel.on) return; G.fx.confetti(V(c.x, 0.8, c.z), 0.4, 8); G.snd.play('star', 1); D.duel.add(w, 1); seat(c, k, i + 1, at); }; D.catch = M; },
@@ -165,9 +166,9 @@ export default {
   glide(G, w) { const D = G.data, p = G.P[w], f = D.fl[w]; if (!f) return; const t = G.T - f.t, r = Math.max(0.12, f.secs - t); if (p.out || p.pull || t > 0.25 && p.ground || t > f.secs + 0.8) { D.fl[w] = null; return; } const q = f.to(), vx = (q.x - p.pos.x) / r, vz = (q.z - p.pos.z) / r, v = Math.hypot(vx, vz), m = v > 11 ? 11 / v : 1; p.vel.x = vx * m; p.vel.z = vz * m; },
 
   // ---------- his hands and his tool
-  target(G) { const D = G.data, S = STEPS[D.k] || {}, p = G.P.a.pos; if (!S.hop) return null; const u = D.him.feet(G.T); let b = null; for (const i of [0, 1]) if (!D.foot[i]) { const q = D.gooF[i].position; if (!b || u[i] < u[b.i]) b = { i, x: q.x, z: q.z, up: u[i] > 0.12 }; } return b && Math.hypot(b.x - p.x, b.z - p.z) < 13 ? b : null; },
-  pool(G, w) { const D = G.data, p = G.P[w].pos; if (!(STEPS[D.k] || {}).jelly) return -1; let b = -1, best = 13; D.J.forEach((j, i) => { if (j.state !== (w === 'a' ? 0 : 1) || j.busy > G.T) return; const d = Math.hypot(j.x - p.x, j.z - p.z); if (d < best) { best = d; b = i; } }); return b; },
-  tickles(G) { const p = G.P.b.pos; return !!(STEPS[G.data.k] || {}).tickle && Math.hypot(p.x, p.z - 6) < 11; },
+  target(G) { const D = G.data, S = STEPS[D.k] || {}, p = G.P.a.pos; if (!S.hop) return null; const u = D.him.feet(G.T); let b = null; for (const i of [0, 1]) if (!D.foot[i]) { const q = D.gooF[i].position; if (!b || u[i] < u[b.i]) b = { i, x: q.x, z: q.z, up: u[i] > 0.12 }; } return b && Math.hypot(b.x - p.x, b.z - p.z) < 19 ? b : null; },
+  pool(G, w) { const D = G.data, p = G.P[w].pos; if (!(STEPS[D.k] || {}).jelly) return -1; let b = -1, best = 17; D.J.forEach((j, i) => { if (j.state !== (w === 'a' ? 0 : 1) || j.busy > G.T) return; const d = Math.hypot(j.x - p.x, j.z - p.z); if (d < best) { best = d; b = i; } }); return b; },
+  tickles(G) { const p = G.P.b.pos; return !!(STEPS[G.data.k] || {}).tickle && Math.hypot(p.x, p.z - 6) < 14; },
   power(G, w, on) {
     const D = G.data, S = STEPS[D.k] || {}; if (D.k < K0.hop || D.k > K0.jelly) return; const blow = w === 'b' && S.tickle; if (G.mode === 'solo' && blow) { if (on) D.on.b = !D.on.b; } else D.on[w] = on; G.pose(w, D.on[w] ? 'hold' : ''); if (!on || !G.mine(w) || G.T < D.next[w]) return;
     if (w === 'a' && S.hop) { const t = this.target(G); if (t) { D.next.a = G.T + 0.8; G.emit('foot', { i: t.up ? -1 : t.i, x: t.x, z: t.z }); return; } } const i = this.pool(G, w); if (i >= 0) { D.next[w] = G.T + 0.4; G.emit('puff', { j: i, s: w === 'a' ? 0 : 1 }); return; } if (!blow && G.sfx.click) G.sfx.click(); },

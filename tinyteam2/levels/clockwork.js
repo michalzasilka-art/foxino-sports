@@ -16,7 +16,7 @@ export const COL = { green: 0x2fae62, orange: 0xff8a1e, purple: 0x7d55e0, pink: 
 export const PLACES = {
   start: { a: { x: 1.8, y: 0, z: -80 }, b: { x: -1.8, y: 0, z: -80 }, yaw: 0 }, van: { x: 8.6, y: 1.2, z: -76, yaw: -2.2 }, z0: -34, z1: -2, gate: -39, bell: { x: 4.6, y: 0, z: -46.4 },
   him: { x: 0, y: 0, z: 6 }, deck: { y: 4.55, r: 3.75, wheel: 2.2, z: 3.95, stand: 3.05 }, page: { x: 5, z: -5.2, gong: 2 }, side: 4.5, fence: -8.6, box: -12.6, jelly: { x: 3.2, z: -0.4 },
-  bips: [{ x: -5, y: 0, z: -75, yaw: 0.6 }, { x: -5.4, y: 0, z: -46, yaw: PI / 2 }, { x: 5.6, y: 0, z: -42.4, yaw: -PI / 2 }, { x: 12.2, y: 0, z: -27, yaw: -PI / 2 }, { x: -12.2, y: 0, z: -9, yaw: PI / 2 }],
+  bips: [{ x: -5, y: 0, z: -75, yaw: 0.6 }, { x: -5.4, y: 0, z: -46, yaw: PI / 2 }, { x: 5.6, y: 0, z: -36.4, yaw: -PI / 2 }, { x: 12.2, y: 0, z: -27, yaw: -PI / 2 }, { x: -12.2, y: 0, z: -9, yaw: PI / 2 }],
 };
 const P0 = PLACES; let RAW = null, KITS = null, SET = null;
 export async function load(G) { const low = G.E.low, gl = (f) => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(here(f)), [g, s, k] = await Promise.all([RAW || gl('../models/clock.glb?v=1'), SET || gl('../models/clockset.glb?v=1'), loadKit({ low, accent: GOLD, ground: 0xe6def2 })]); RAW = g; SET = s; KITS = [makeKit(s.scene, { low, accent: GOLD, ground: 0xf6e4c1 }), k]; }
@@ -85,7 +85,7 @@ export function place(G, D) {
     const add = (c, p) => { const s = Math.sign(p[0][0]); if (p.every((q) => inside(q[0], q[1]) && Math.sign(q[0]) === s)) quad(H[s][c], p); };
     for (const [r0, r1, c] of R) for (let i = -48; i < 48; i++) { const a = i * PI / 96, b = (i + 1) * PI / 96; add(c, [at(r0, a), at(r0, b), at(r1, b), at(r1, a)]); }
     for (const r of [13.5, 22.7, 31.9]) for (let i = -14; i <= 14; i++) { const a = i * PI / 30, big = i % 5 === 0, w = (big ? 0.17 : 0.07) / r, l = big ? 1.5 : 0.9; add(big ? 'blue' : 'gold', [at(r + 0.2, a - w), at(r + 0.2, a + w), at(r + 0.2 + l, a + w), at(r + 0.2 + l, a - w)]); }
-    for (const s of [1, -1]) for (const c of ['gold', 'blue']) { const L = H[s][c]; if (!L.length) continue; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(L, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(L.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3)); const m = new THREE.Mesh(g, G.mat('gloss', { color: c === 'gold' ? 0xe9bd62 : 0x7f8ad8 })); m.userData.noCast = true; m.receiveShadow = true; half(m, s); } }
+    for (const s of [1, -1]) for (const c of ['gold', 'blue']) { const L = H[s][c]; if (!L.length) continue; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(L, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(L.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3)); const m = new THREE.Mesh(g, FUTURE.material('matt', { color: c === 'gold' ? 0xf0b840 : 0x6f7fe0 })); m.userData.noCast = true; m.receiveShadow = true; half(m, s); } }
   // the fireworks: one drawing for all of them
   D.fw = makeFireworks({ low }); G.add(D.fw.mesh);
   return F;
