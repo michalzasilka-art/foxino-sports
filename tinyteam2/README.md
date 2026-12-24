@@ -13,6 +13,8 @@ In `tinyteam2/` stays what belongs to THIS game: the page, the map, the core rul
 Any server that shows this folder's worktree over the site, then
 - `/tinyteam2/?split=1&level=l3` one computer, two halves. `/tinyteam2/?solo=1&level=l3` alone (Tab or a tap on the face swaps)
 - `/tinyteam2/two.html?level=l3` two devices in one page, they talk inside the browser (`&mplag=80` = a slow line in ms, `&w=390&h=700` = size of each)
+- `/tinyteam2/two.html?level=l3&net=far` the same over the internet with a real room and code
+- **Two phones by the code:** `net.js` stands on `/shared/future/ways.js` (direct line, two public message servers, port 443, all at once; the quickest one carries the game). Another game takes `ways.js` or `waypeer.js` (the words of PeerJS), never `new Peer` alone: that finds nobody in another network. No typed name goes over a public server. Tests and facts: notes `tinyteam/c2/way-in/README.md`
 - `&fast=1` no cards and no warm-up · `&hold=1` the hand clock: nothing moves until `TT.step(seconds)` (in two.html: `await TWO.step(seconds)`), so tests are the same every time
 - Console: `TT.G` is the G of the running level, `TT.P.a.pos`, `TT.open('l3')`, `TT.S`. In two.html: `TWO.a()`, `TWO.b()`
 - `/tinyteam2/?test` shows the test room in the list

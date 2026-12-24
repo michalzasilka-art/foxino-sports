@@ -1,0 +1,9 @@
+<!doctype html><meta charset="utf-8"><title>Does the friend live? All planets, one after the other</title><style>body{margin:0;font:13px monospace}iframe{border:0;display:block}pre{white-space:pre-wrap}</style><pre id="o"></pre><script type="module">
+// alive-all.html?jobs=2ba,5ab,7dA&w=390&h=700      a job = planet, lesson, who is played (A or B = the first visit with the teacher: without fast=1). window.ALL = the results, window.DONE = true
+const Q = new URLSearchParams(location.search), out = (window.ALL = []), wait = (ms) => new Promise((q) => setTimeout(q, ms)), o = document.getElementById('o');
+for (const j of (Q.get('jobs') || '1ba').split(',')) { const n = j[0], l = j[1], who = j[2], first = who < 'a', f = document.createElement('iframe'); f.width = Q.get('w') || 390; f.height = Q.get('h') || 700; f.src = `/tinyteam2/index.html?solo=1&level=l${n}&lesson=${l}&hold=1&live=1&q=low${first ? '' : '&fast=1'}&t=${Date.now()}`; document.body.append(f); window.F = f; let r;
+  try { const t0 = performance.now(); while (!(f.contentWindow.TT && f.contentWindow.TT.ready) && performance.now() - t0 < 60000) await wait(200); const W = f.contentWindow, T = W.TT; await wait(500); for (let i = 0; i < 80 && T.S.phase !== 'play'; i++) { T.step(0.3); const v = [...W.document.querySelectorAll('button')].find((e) => e.offsetParent && /^(GO!?|PLAY)$/i.test(e.textContent.trim())); if (v) v.click(); await wait(120); }
+    const m = await W.eval("import('/tinyteam2/tests/alive.js?t=" + Date.now() + "')"); r = await m.run(T, +n, { who: who.toLowerCase(), wrong: +(Q.get('wrong') || 0.1), max: +(Q.get('max') || 420) }); r.miss = T.S.err; } catch (e) { r = { e: String(e.stack || e).slice(0, 400) }; }
+  out.push({ job: j, ...r }); const p = document.createElement('div'); p.textContent = JSON.stringify(out[out.length - 1]); o.append(p); f.src = 'about:blank'; await wait(300); f.remove(); await wait(500); }
+window.DONE = true;
+</script>

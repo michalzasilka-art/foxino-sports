@@ -18,7 +18,7 @@ import { makeGuide } from '/shared/future/guide.js?v=3';
 import { makeBips } from '/shared/future/bips.js?v=1';
 import * as FUTURE from '/shared/future/future.js?v=1';
 import { makeLost } from '../lost.js?v=17';
-import { makeMate, makeLazy } from '/shared/future/mate.js?v=5';
+import { makeAlive, makeLazy } from '/shared/future/mate.js?v=6';
 import { teach7 } from './p7teach.js?v=6';
 const PI = Math.PI, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), sm = (t) => { t = cl(t); return t * t * (3 - 2 * t); }, WHO = ['a', 'b'], SIDE = { a: 1, b: -1 }, svg = (d) => `<svg viewBox="0 0 24 24"><path d="${d}" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const SING = svg('M12 7v11M12 9c-2-5-8-5-8-1 0 4 5 5 8 4M12 9c2-5 8-5 8-1 0 4-5 5-8 4M12 12c-4 0-6 3-5 6 2 1 4-1 5-4M12 12c4 0 6 3 5 6-2 1-4-1-5-4M10 4l2 3 2-3');
@@ -45,7 +45,7 @@ export default {
     const onBridge = () => !!(D.two && D.two.L && !D.two.full);   // (while they build the bridge there is only the sentence)
     D.lost = makeLost(G, { places: [{ x: -7.2, y: 0, z: 0.5, yaw: 1.5 }   /* (not beside the start: "Go to the moth!" comes first) */, { x: 7.4, y: o1.y, z: o1.z + 2.6, yaw: -1.7 }, { x: o1.x - 7.4, y: o1.y, z: o1.z + 34, yaw: 1.5 }, { x: o2.x - 7.4, y: o2.y, z: o2.z - 4, yaw: 1.5 }, { x: o2.x + 7.4, y: o2.y + P7.two.up, z: o2.z + 39, yaw: -1.5 }].map((p, i) => (i === 1 ? { ...p, x: o1.x + 7.4 } : p)), points: [40, 20], secs: 5, van: P7.van, K: D.K, when: () => D.F.mode === 'rest' && !D.busy() && D.step < 7 && !D.calm && G.T > D.calmT + 2 && !onBridge(), off: () => onBridge(), bip: (i) => B.figure({ size: 2, color: [0xff8f33, 0x2f9bf0, 0xff78b4, 0x47c46a, 0x8f6bff][i], top: ['phones', 'cap', 'propeller', 'lamp', 'spoon'][i], act: 'wait' }) });
     D.busy = () => { const s = D.one, r = s.R[Math.min(1, s.n)]; return D.duel.on || (D.step === 2 && s.n < 2 && !r.done && (s.n ? s.lan.b : s.dark && s.lan.a)); };
-    if (D.lost.show && D.calm) D.lost.show(false); D.teach = teach7(G, D); D.mate = makeMate(G, { goal: (w) => (D.step === 0 || (D.ready && !D.stops.friend(w)) ? this.goal(G, w) : null), off: () => D.F.mode !== 'rest' || D.duel.on }); D.lazy = makeLazy(G, D.stops.key, [[20, () => D.stops.hint()], [40, () => D.stops.help()]]);
+    if (D.lost.show && D.calm) D.lost.show(false); D.teach = teach7(G, D); D.pal = makeAlive(G, { ...D.stops.pal, off: () => D.F.mode !== 'rest' || D.step > 6, home: (m) => { const v = (D.step === 0 || (D.ready && !D.stops.friend(m))) && this.goal(G, m), far = (w) => Math.hypot(G.P[w].pos.x - v.x, G.P[w].pos.z - v.z); return v && far(m) < 8 && far(G.active) < 7 ? { x: v.x, z: v.z, r: 0.9 } : null; } }); D.lazy = makeLazy(G, D.stops.key, [[20, () => D.stops.hint()], [40, () => D.stops.help()]]);
     makeFilm(G, D); this.duel(G); D.guide = makeGuide(G, { area: () => 'c', links: {}, goal: (w) => this.goal(G, w) }); D.K.done(); D.H.done(); G.wide(null); G.split({ tilt: 3, now: true });   /* (the leaning line is drawn once behind the card, so its first bend does not make the picture wait) */
   },
 
@@ -64,12 +64,12 @@ export default {
   fell(G, w) { const p = G.P[w].pos; G.data.puff(V(p.x, p.y + 1, p.z), { n: 12, color: 0xffb3cf }); },
 
   update(G, dt) {
-    const D = G.data, T = G.T, P = G.P, F = D.F; D.mate(); D.lazy(); if (D.calm) { G.S.left += dt; if (D.step > 1 || (F.leg === 0 && D.eaten() >= 6) || T > 200) { D.calm = false; D.calmT = T; if (D.lost.show) D.lost.show(true); } } else if (D.lost.off && D.lost.show) D.lost.show(true);   /* (the first visit: calm until she has eaten six rings) */
+    const D = G.data, T = G.T, P = G.P, F = D.F; D.lazy(); if (D.calm) { G.S.left += dt; if (D.step > 1 || (F.leg === 0 && D.eaten() >= 6) || T > 200) { D.calm = false; D.calmT = T; if (D.lost.show) D.lost.show(true); } } else if (D.lost.off && D.lost.show) D.lost.show(true);   /* (the first visit: calm until she has eaten six rings) */
     D.back.solid.solid = F.mode === 'rest'; D.ride.update(dt); D.stops.update(dt);
     if (F.mode !== 'rest' && D.step !== 7) D.step = [1, 5, 7][F.leg]; if (D.over) D.step = 8;
     // both beside her: all aboard
     if (G.host && F.mode === 'rest' && D.ready && !D.duel.on && D.step < 7) { const l = P7.legs3[F.leg], v = at(l.from, 0, -P7.legs, V()), m = D.moth.root.position, far = (p) => Math.min(Math.hypot(p.x - v.x, p.z - v.z), Math.hypot(p.x - m.x, p.z - m.z)), near = WHO.every((w) => !P[w].out && !P[w].pull && far(P[w].pos) < 3.9 && Math.abs(P[w].pos.y - v.y) < 2.6); D.stand = near ? (D.stand || 0) + dt : 0; if (D.stand > 0.35 && D.sent['b' + F.leg] == null) { D.sent['b' + F.leg] = T; G.emit('board', { leg: F.leg }); } }
-    D.lost.tick(dt); this.words(G);
+    D.lost.tick(dt); this.words(G); D.pal();
   },
   words(G) {
     const D = G.data, F = D.F, key0 = [D.step, F.mode, D.duel.on ? 1 : 0, D.ready ? 1 : 0].join('|'), L = {}, steer = F.mode === 'fly' && F.leg < 2 && G.T - F.t > 1.8 && G.T - F.t < 8.5; for (const w of WHO) L[w] = steer ? (G.mode === 'solo' ? 'Steer the <b>moth</b>!' : w === F.xw ? 'You steer: ◀ ▶' : 'You steer: ▲ ▼') : D.duel.on || F.mode !== 'rest' || D.step > 6 ? null : D.step === 0 ? (G.T > 0.5 ? 'Go to the <b>moth</b>!' : null) : D.stops.say(w); const key = key0 + L.a + '|' + L.b; if (key === D.said.key) return; D.said.key = key; for (const w of WHO) G.tell(w, L[w], { tag: L[w] && L.a === L.b ? 'BOTH TOGETHER' : '' }); },
