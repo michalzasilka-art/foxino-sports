@@ -10,7 +10,7 @@ addDays({ giant: { ...sky, sky: [0x2c49b8, 0x5f95ec, 0xffdf9a, 0xfff0c8], sun: [
 const DAY = makeDay(E, { low }), L = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), load = async (u) => { const g = (await L.loadAsync(u + '?' + performance.now())).scene; g.updateMatrixWorld(true); return g; };
 const FIG = Qy.has('shut') ? null : await makeFigures({ E, low }); if (FIG) for (const w of ['a', 'b']) { dress(FIG[w].root, { keep: 1 }); S.add(FIG[w].root); }
 { const one = () => ({ pos: V3(), vel: V3(), carry: null, out: 0, pull: null, hover: 0, twirl: 0, slide: null, yaw: 0, on: null }); setGame({ S: { phase: 'play', n: 1, level: { sky: 'giant' } }, P: { a: one(), b: one() }, FIG, G: { data: {}, _gates: [], on() {} }, W: { floor: () => null }, view: () => [1, 1] }); }
-const J = await (await fetch((Qy.has('raw') ? '/giant.json?' : '/tinyteam2/models/giant.json?') + performance.now())).json(), SCN = await load(Qy.has('raw') ? '/giant.glb' : '/tinyteam2/models/giant.glb'), KS = await load('/shared/future/models/kit.glb'); if (low) { lowForms(SCN); lowForms(KS); }
+const J = await (await fetch((Qy.has('raw') ? '/giant.json?' : '/shared/future/models/giant.json?') + performance.now())).json(), SCN = await load(Qy.has('raw') ? '/giant.glb' : '/shared/future/models/giant.glb'), KS = await load('/shared/future/models/kit.glb'); if (low) { lowForms(SCN); lowForms(KS); }
 DAY.open('giant'); const K = makeKit(SCN, { low, accent: 0x5fb884, ground: 0xe2b777 }), K0 = makeKit(KS, { low, accent: 0x5fb884, ground: 0xe2b777 }); S.add(K.root, K0.root);
 const G = makeGiant({ THREE, K, J, low }); S.add(G.root);
 const P = { a: { x: 2.6, y: 0, z: -60, yaw: 0, v: 0, c: 0 }, b: { x: -2.6, y: 0, z: -60, yaw: 0, v: 0, c: 0 } }, each = [];
