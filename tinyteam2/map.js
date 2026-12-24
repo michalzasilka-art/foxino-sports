@@ -29,12 +29,12 @@ const P2 = (a, an, b, bn) => ({ a: { id: a, name: an, icon: a }, b: { id: b, nam
 export const LEVELS = [
   { id: 'l1', name: 'SPACE DINER', need: 0, open: true, c: [10, -8], r: 46, p: [-15, 0, -25], color: 0xf0503c, powers: P2('glove', 'GLOVE', 'pad', 'PAD') },
   { id: 'l2', name: 'HOT & COLD', need: 1, c: [0, -84], r: 20, p: [-3, 6, -95], color: [0xff7426, 0x3aa4f4], powers: P2('hot', 'SUN RAY', 'cold', 'FROST RAY') },
-  { id: 'l3', name: 'CARGO MOON', need: 3, c: [-44, -102], r: 20, p: [-46, 3, -112], color: 0xf2a81c, powers: P2('lantern', 'SCANNER', 'magnet', 'MAGNET') },
-  { id: 'l4', name: 'SKY RAIL CITY', need: 5, c: [-30, -150], r: 20, p: [-32, 12, -160], color: 0x27ae5a, powers: P2('switch', 'SWITCHES', 'speed', 'SPEED') },
-  { id: 'l5', name: 'BUBBLE OCEAN', need: 7, c: [23, -140], r: 20, p: [24, 8, -150], color: 0x2a8df0, powers: P2('net', 'NET BEAM', 'bubble', 'BUBBLES') },
+  { id: 'l3', name: 'CARGO MOON', need: 3, c: [-44, -102], r: 20, p: [-46, 3, -112], color: 0xf2a81c, powers: P2('lantern', 'LAMP', 'magnet', 'MAGNET') },
+  { id: 'l4', name: 'SKY RAIL CITY', need: 5, c: [-30, -150], r: 20, p: [-32, 12, -160], color: 0x27ae5a, powers: P2('lantern', 'LAMP', 'speed', 'TURBO') },
+  { id: 'l5', name: 'BUBBLE OCEAN', need: 7, c: [23, -140], r: 20, p: [24, 8, -150], color: 0x2a8df0, powers: P2('net', 'NET OF LIGHT', 'bubble', 'BUBBLES') },
   { id: 'l6', name: "GIANT'S WORKSHOP", need: 9, c: [64, -122], r: 20, p: [66, 3, -132], color: 0xb4743a, powers: P2('glue', 'GOO', 'wind', 'FAN') },
-  { id: 'l7', name: 'NEON CANYON', need: 12, c: [56, -168], r: 20, p: [58, 12, -178], color: 0xc04a86, powers: P2('steer', 'LEFT, RIGHT', 'updown', 'UP, DOWN') },
-  { id: 'l8', name: 'GRUMPY CLOCKWORK', need: 14, c: [-24, -202], r: 20, p: [-24, 20, -212], color: 0x5560d8, powers: P2('all', 'ALL', 'all', 'ALL') },
+  { id: 'l7', name: 'NEON CANYON', need: 12, c: [56, -168], r: 20, p: [58, 12, -178], color: 0xc04a86, powers: P2('steer', 'SING', 'updown', 'SING') },
+  { id: 'l8', name: 'GRUMPY CLOCKWORK', need: 14, c: [-24, -202], r: 20, p: [-24, 20, -212], color: 0x5560d8, powers: P2('glue', 'GOO', 'wind', 'FAN') },
 ];
 export const LINKS = LEVELS.slice(1).map((B, i) => { const A = LEVELS[i], dx = B.c[0] - A.c[0], dz = B.c[1] - A.c[1], l = Math.hypot(dx, dz), ux = dx / l, uz = dz / l, a = V(A.c[0] + ux * (A.r - 4), 0, A.c[1] + uz * (A.r - 4)), b = V(B.c[0] - ux * (B.r - 4), 0, B.c[1] - uz * (B.r - 4)); return { i: i + 1, a, b, dx: ux, dz: uz, L: a.distanceTo(b), yaw: Math.atan2(ux, uz), secs: 2.2 }; });
 const NEST = { x: 33, y: -7, z: -15, yaw: -0.62 }, HIGH = 2.4, TUBE = 3.6, START = [3, 12], R = 2.1, WHITE = new THREE.Color(0xffffff);
