@@ -1,7 +1,7 @@
 <!doctype html><meta charset=utf8><title>giant sheet</title><style>body{margin:0;background:#223;color:#fff;font:14px sans-serif}canvas{display:block}</style><script type=module>
 // Planet 6, GIANT'S WORKSHOP: the picture sheet of two ideas (Blender C). Served by planet3/server.cjs. When window.READY: sheets() makes the pictures. Rough pieces: rough6.glb of rough.py
 import * as THREE from '/penalty/lib/three.module.min.js'; import { GLTFLoader } from '/penalty/lib/GLTFLoader.js'; import { MeshoptDecoder } from '/adventures/lib/meshopt_decoder.module.js';
-import { makeDay, fit, dress, LIGHT, PLANETS } from '/shared/future/future.js?v=1'; import { makeKit } from '/shared/future/kit.js?v=1'; import { makeFigures } from '/shared/future/figs.js?v=4'; import { makeScenes } from './scenes.js';
+import { makeDay, fit, dress, LIGHT, PLANETS } from '/shared/future/future.js?v=1'; import { makeKit } from '/shared/future/kit.js?v=1'; import { makeFigures } from '/shared/future/figs.js?v=5'; import { makeScenes } from './scenes.js';
 const PI = Math.PI, V3 = (...a) => new THREE.Vector3(...a);
 const R = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.toneMapping = THREE.NoToneMapping; R.info.autoReset = false; R.autoClear = false; document.body.append(R.domElement);
 const S = new THREE.Scene(), sun = new THREE.DirectionalLight(0xfff2dc, 1.55); sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); S.add(sun, sun.target); S.fog = new THREE.Fog(0xffffff, 60, 400);

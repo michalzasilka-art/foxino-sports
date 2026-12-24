@@ -6,18 +6,18 @@
 // The place: canyonland.js. The flight: mothride.js. The stops: canyonstops.js. Light in the air: canyonlight.js. Sentences in pieces: skywords.js. The test player: tests/bot-p7.js.
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { rng, ready } from '../words.js?v=8';
-import { load, place, P7, TINT, at, frame } from './canyonland.js?v=1';
-import { fleet } from './canyoncars.js?v=1';
-import { makeRide } from './mothride.js?v=1';
-import { makeStops } from './canyonstops.js?v=1';
-import { makeFilm } from './canyonfilm.js?v=1';
-import { northern, makeLine, sparks, wind, moon, air } from './canyonlight.js?v=1';
+import { load, place, P7, TINT, at, frame } from './canyonland.js?v=2';
+import { fleet } from './canyoncars.js?v=2';
+import { makeRide } from './mothride.js?v=2';
+import { makeStops } from './canyonstops.js?v=2';
+import { makeFilm } from './canyonfilm.js?v=2';
+import { northern, makeLine, sparks, wind, moon, air } from './canyonlight.js?v=2';
 import { makeSong } from '/shared/future/song.js?v=1';
 import { plainLight } from '/shared/future/gatekit.js?v=2';
 import { makeGuide } from '/shared/future/guide.js?v=1';
 import { makeBips } from '/shared/future/bips.js?v=1';
 import * as FUTURE from '/shared/future/future.js?v=1';
-import { makeLost } from '../lost.js?v=8';
+import { makeLost } from '../lost.js?v=9';
 const PI = Math.PI, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), sm = (t) => { t = cl(t); return t * t * (3 - 2 * t); }, WHO = ['a', 'b'], SIDE = { a: 1, b: -1 }, svg = (d) => `<svg viewBox="0 0 24 24"><path d="${d}" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const SING = svg('M12 7v11M12 9c-2-5-8-5-8-1 0 4 5 5 8 4M12 9c2-5 8-5 8-1 0 4-5 5-8 4M12 12c-4 0-6 3-5 6 2 1 4-1 5-4M12 12c4 0 6 3 5 6-2 1-4-1-5-4M10 4l2 3 2-3');
 // D.step: 0 to the moth · 1 flight 1 · 2 stop 1 · 5 flight 2 · 6 stop 2 · 7 the last flight · 8 over

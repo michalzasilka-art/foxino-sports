@@ -2,8 +2,8 @@
 // back: the whole moon smiles, and everybody who was in the way today flies round it like a ring. ONE picture for both, also behind the result card (ends.js). Made only from what is in the level, so nothing loads.
 //   makeFilm(G, D)   in build, after moon and ride        D.show = null | { place, yaw }   while it runs: mothride.js puts the moth there, p7.js leaves the traffic alone
 import * as THREE from '/penalty/lib/three.module.min.js';
-import { makeEnd, friends } from '../ends.js?v=12';
-import { P7, frame } from './canyonland.js?v=1';
+import { makeEnd, friends } from '../ends.js?v=13';
+import { P7, frame } from './canyonland.js?v=2';
 const PI = Math.PI, sm = (k) => { k = Math.max(0, Math.min(1, k)); return k * k * (3 - 2 * k); }, V = (x, y, z) => new THREE.Vector3(x, y, z);
 export function makeFilm(G, D) {
   const m = D.moon, h = frame(P7.legs3[2].to + 165).h, R = m.r, yaw = h + PI, c = Math.cos(yaw), s = Math.sin(yaw), o = m.g.position;

@@ -3,14 +3,14 @@
 // name, powers (what the map and the first card say) stand here too, so nobody waits for the code of all planets before he sees the map: tests/ahead.cjs compares them with the level files. sky: true = it stands on the map as a planet
 const P = (a, b) => ({ a: { name: a }, b: { name: b } });
 const ALL = [
-  { id: 'l1', file: './levels/p1.js?v=72', name: 'SPACE DINER', need: 0, live: true, sky: true, powers: P('GLOVE', 'PAD') },
-  { id: 'l2', file: './levels/p2.js?v=7', name: 'HOT & COLD', need: 0, live: true, sky: true, powers: P('SUN RAY', 'FROST RAY') },   // (23 Dec 2026, Michal: "publish first 2 levels": both are open from the start; the stars count from level 3 on)
-  { id: 'l3', file: './levels/p3.js?v=3', name: 'CARGO MOON', need: 0, live: true, sky: true, powers: P('LAMP', 'MAGNET') },
-  { id: 'l4', file: './levels/p4.js?v=3', name: 'SKY RAIL CITY', need: 0, live: true, sky: true, powers: P('LAMP', 'TURBO') },
-  { id: 'l5', file: './levels/p5.js?v=3', name: 'BUBBLE OCEAN', need: 0, live: true, sky: true, powers: P('NET OF LIGHT', 'BUBBLES') },
-  { id: 'l6', file: './levels/p6.js?v=3', name: "GIANT'S WORKSHOP", need: 0, live: true, sky: true, powers: P('GOO', 'FAN') },
-  { id: 'l7', file: './levels/p7.js?v=1', name: 'NEON CANYON', need: 0, live: true, sky: true, powers: P('SING', 'SING') },
-  { id: 'l8', file: './levels/p8.js?v=2', name: 'THE GRUMPY CLOCKWORK', need: 0, live: true, sky: true, powers: P('GOO', 'FAN') },
+  { id: 'l1', file: './levels/p1.js?v=73', name: 'SPACE DINER', need: 0, live: true, sky: true, powers: P('GLOVE', 'PAD') },
+  { id: 'l2', file: './levels/p2.js?v=8', name: 'HOT & COLD', need: 0, live: true, sky: true, powers: P('SUN RAY', 'FROST RAY') },   // (23 Dec 2026, Michal: "publish first 2 levels": both are open from the start; the stars count from level 3 on)
+  { id: 'l3', file: './levels/p3.js?v=4', name: 'CARGO MOON', need: 0, live: true, sky: true, powers: P('LAMP', 'MAGNET') },
+  { id: 'l4', file: './levels/p4.js?v=4', name: 'SKY RAIL CITY', need: 0, live: true, sky: true, powers: P('LAMP', 'TURBO') },
+  { id: 'l5', file: './levels/p5.js?v=4', name: 'BUBBLE OCEAN', need: 0, live: true, sky: true, powers: P('NET OF LIGHT', 'BUBBLES') },
+  { id: 'l6', file: './levels/p6.js?v=4', name: "GIANT'S WORKSHOP", need: 0, live: true, sky: true, powers: P('GOO', 'FAN') },
+  { id: 'l7', file: './levels/p7.js?v=2', name: 'NEON CANYON', need: 0, live: true, sky: true, powers: P('SING', 'SING') },
+  { id: 'l8', file: './levels/p8.js?v=3', name: 'THE GRUMPY CLOCKWORK', need: 0, live: true, sky: true, powers: P('GOO', 'FAN') },
   { id: 'test', file: './levels/test.js?v=2', name: 'TEST ROOM', need: 0, test: true },
   { id: 'grey', file: './levels/grey.js?v=2', name: 'GREY ROOM', need: 0, test: true },   // (the engine, Coder 2)
   { id: 'alive', file: './levels/alive.js?v=27', name: 'ALIVE', need: 0, test: true },   // (the grey room of alive.js, Coder 4)
