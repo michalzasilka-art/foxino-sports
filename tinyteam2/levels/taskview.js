@@ -4,8 +4,9 @@
 //   pieces(task, most) -> { need: the pieces in the right order, seps: what stands before each (a space or nothing), full, show: 'none' | 'ghost' | 'fade', upto(n) = the first n of them as one text }
 //   hear(G, task, w) = the voice says what {w} is asked (only on the device of {w})      told(task | text) = the whole right sentence, green, for a moment, and spoken      mix(list) = mixed, only for the host
 import { show } from '/shared/future/show.js?v=1';
+import { isAddress as address } from '/shared/future/pics.js?v=1';   // (a picture may be a sign, a file or a drawing in a data: address)
 export const esc = (t) => String(t == null ? '' : t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-const GAP = /_{2,}/, address = (p) => /[/.]\w{3,4}(\?.*)?$/.test(p);
+const GAP = /_{2,}/;
 const it = (x) => { x = x == null ? { t: '' } : typeof x === 'object' ? x : { t: String(x) }; const pic = x.pic ? show.pic(x.pic) : null; let t = x.t || x.text || ''; if (!t && !pic) t = x.pic && !address(x.pic) ? x.pic : x.sound && !show.hasVoice() ? x.sound : ''; return { t, pic, sound: x.sound && show.hasVoice() ? x.sound : null }; };
 export const text = (x) => { const o = x && typeof x === 'object' ? x : { t: x }; return String(o.t || o.text || o.sound || (o.pic && /\p{L}/u.test(o.pic) && !address(o.pic) ? o.pic : '') || ''); };
 export const norm = (t) => String(t || '').trim().replace(/\s+/g, ' ').toLowerCase(), key = (x) => [norm(text(x)), (x && x.pic) || '', (x && x.letters) || ''].join('|'), same = (a, b) => a === b || key(a) === key(b);
