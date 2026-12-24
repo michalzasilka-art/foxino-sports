@@ -1,6 +1,6 @@
 // FUTURE KIT · THE LESSON BOOK (Coder 2, 24 Dec 2026): which words and sentences the game plays with. Michal: "the most important part of this game is to learn English, universal. So whatever words or sentences I put in, it will still be okay."
 // One place for every future game: the ready lessons (sports/packages.js, chosen in shared/pack-picker.js) and MY WORDS: a big field, one line = one word or one sentence, under it one sees at once what the game made of it. Kept in this browser, sent as a link or a QR.
-//   import { makeLessonBook } from '/shared/future/lessonbook.js?v=1';
+//   import { makeLessonBook } from '/shared/future/lessonbook.js?v=2';
 //   const BOOK = makeLessonBook({ packs, get(k, d), set(k, v), keys: { packs, mine, lists, learn }, url: 'https://…/tinyteam2/', title: 'TINY TEAM', qr(el, text), speak, picOf, click });
 //   await BOOK.address()      reads ?words=… and #w=… of the address (a teacher's link). true = there was one
 //   BOOK.open()               the page. Promise: true = another lesson than before
@@ -10,7 +10,7 @@
 //   BOOK.mem() / BOOK.learned(mem)      what is known of this lesson already (lesson.js: C.memory()), kept for each lesson
 // THE ONE DOOR: every text from outside (typed, from a link, from the friend) goes through clean(): no < > { } and no straight ", so it can stand in any card of any level.
 import { INK, FONT, GLASS, GO, GOD, KEY, KEYD, sheet } from './glass.js?v=1';
-import { parseLesson, fromPack } from './lesson.js?v=1';
+import { parseLesson, fromPack } from './lesson.js?v=2';
 
 export const LONGEST = 6000, LINES = 120, clean = (t) => { let open = true; return String(t ?? '').replace(/\r\n?/g, '\n').replace(/./gsu, (c) => { const k = c.codePointAt(0); return k !== 10 && (k < 32 || k === 127 || k === 0x200b || k === 0x200e || k === 0x200f || (k >= 0x2028 && k <= 0x202e) || k === 0x2060 || k === 0xfeff) ? ' ' : c; }).replace(/[-=]>/g, '→').replace(/[<>{}\\]/g, '').replace(/`/g, '’').replace(/"/g, () => { open = !open; return open ? '”' : '“'; }).split('\n').map((l) => l.replace(/ +/g, ' ').trim().slice(0, 300)).slice(0, LINES).join('\n').slice(0, LONGEST); };
 const lines = (t) => t.split('\n').filter(Boolean), hash = (t) => { let a = 5381, b = 52711; for (const c of t.toLowerCase()) { const k = c.codePointAt(0); a = (a * 33 ^ k) >>> 0; b = (b * 31 + k) >>> 0; } return a.toString(36) + b.toString(36); };

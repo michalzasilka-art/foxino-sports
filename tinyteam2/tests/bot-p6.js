@@ -2,7 +2,7 @@
 //   const B = (await import('/tinyteam2/tests/bot-p6.js')).makeBot({ a: TT, b: TT }, { wrong: 0.2, slow: 2, bips: 1, duel: 1, up: 0.3 });      on two devices: { a: TWO.a(), b: TWO.b() }
 //   B.step(seconds)  or  await B.run(seconds, TWO.step)      B.log = what happened      wrong = how often a wrong thing · slow = seconds a child thinks before every new job · bips / duel: 1 = they also free the lost Bips, ring the bell · up = how often the super jump
 import { PLACES as P0 } from '../levels/workshop.js?v=3';
-import { fits } from '/shared/future/lesson.js?v=1';
+import { fits } from '/shared/future/lesson.js?v=2';
 export function makeBot(PAGES, o = {}) {
   const A = PAGES.a, G = A.G, D = (w = 'a') => PAGES[w].G.data, log = [], job = { a: null, b: null }, me = (w) => PAGES[w].P[w], at = (w) => me(w).pos, idle = (w) => !PAGES[w].busyBot(w), say = (t) => log.push(`${G.T.toFixed(1)} ${t}`), WHO = ['a', 'b'], SIDE = { a: 1, b: -1 }, sup = { a: 0, b: 0 };
   for (const w of WHO) { const t = PAGES[w]; if (!t.busyBot) { const left = {}, b0 = t.G.bot; t.G.bot = (x, l) => { left[x] = l.length; b0(x, l.map((q, i) => ({ ...q, until: () => { if (q.until && !q.until()) return false; left[x] = l.length - i - 1; return true; } }))); }; t.busyBot = (x) => left[x] > 0; } t.G.bot(w, []); }

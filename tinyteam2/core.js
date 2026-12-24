@@ -26,9 +26,9 @@ import { makeGate, makeDuel, makeSign, makeWall } from './play.js?v=17';
 import { makeScatter } from '/shared/future/scatter.js?v=1';
 import { makeHandSign } from '/shared/future/handsign.js?v=1';
 import { firstPage, isFirst } from '/shared/future/firstpage.js?v=1';
-import { makeLessonBook } from '/shared/future/lessonbook.js?v=1';
-import { makeCourse, check as checkTask, fits, misspell, rng as dice } from '/shared/future/lesson.js?v=1';
-import { show, speak, hasVoice, voiceReady, picOf, hasPic, onVoice } from '/shared/future/show.js?v=1';   // (how a word looks and sounds: Coder 3)
+import { makeLessonBook } from '/shared/future/lessonbook.js?v=2';
+import { makeCourse, check as checkTask, fits, misspell, rng as dice } from '/shared/future/lesson.js?v=2';
+import { show, speak, hasVoice, voiceReady, picOf, hasPic, onVoice } from '/shared/future/show.js?v=2';   // (how a word looks and sounds: Coder 3)
 import { makeTurned } from '/shared/future/turned.js?v=2';
 import { makeRide } from '/shared/future/ride.js?v=2';
 import { startScene, loadStart } from './start.js?v=13';
@@ -36,11 +36,11 @@ import { makeDay, dress as dressDay, LIGHT as LIGHT2 } from '/shared/future/futu
 import { setGame } from '/shared/future/host.js?v=1';
 import './days.js?v=3';
 import { skin } from './skin.js?v=3';
-import { LEVELS, MAPFILE, bring } from './levels.js?v=23';
+import { LEVELS, MAPFILE, bring } from './levels.js?v=24';
 import { SAVE, store } from './save.js?v=2';
 import { makeSound } from './sound.js?v=4';
 import { ahead } from '/shared/future/packed.js?v=1';   // (all models come packed)
-import AHEAD from './ahead.js?v=3';   // (what each planet needs: written by tests/ahead.cjs)
+import AHEAD from './ahead.js?v=4';   // (what each planet needs: written by tests/ahead.cjs)
 
 const $ = (id) => document.getElementById(id), V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a, b) => Math.max(a, Math.min(b, v)), QS = new URLSearchParams(location.search), FAST = QS.get('fast') === '1', HOLD = QS.get('hold') === '1', TAU = Math.PI * 2, PEOPLE = ['a', 'b'];
 const turnTo = (a, b) => { let d = (b - a) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; }, other = (w) => (w === 'a' ? 'b' : 'a'), num = (v, n = 3) => +(+v).toFixed(n), sum = (o) => Object.values(o).reduce((a, b) => a + b, 0);
