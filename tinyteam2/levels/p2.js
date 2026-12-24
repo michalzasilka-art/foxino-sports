@@ -6,7 +6,7 @@
 // The place is in zipland.js, the test player in tests/bot-p2.js.
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { rng, ready } from '../words.js?v=8';
-import { sign, html, pairOk, told, mix } from './taskview.js?v=1';
+import { sign, html, text, pairOk, told, mix } from './taskview.js?v=1';
 import { board } from '../things.js?v=17';
 import * as FUTURE from '/shared/future/future.js?v=1';
 import { place, load, laneY, LOOK, PLACES as P0, F1, F2, Z0, USE, WAY } from './zipland.js?v=5';
@@ -70,7 +70,7 @@ export default {
       const far = () => WHO.some((w) => Math.abs(G.P[w].pos.y - q.y) > 2 || Math.abs(G.P[w].pos.z - q.z) > 7 || G.P[w].out), hide = () => { for (const v of WHO) for (const x of K.B[v]) x.on = x.b.visible = false; }, half = (p, w) => K.q.pairs[p][w];
       const cards = () => { for (const w of WHO) G.card(w, 'gate', null); G.quiet = K.state === 'ask'; if (K.state !== 'ask') return; const r = K.reader, d = G.other(r), it = html(half(K.p, r)); if (G.mode === 'solo') { G.card(d, 'gate', `${it} <b>?</b>`, `${G.WHO[r].toUpperCase()} HAS THIS. FIND ITS PARTNER!`); return; }   /* (alone: the friend says it) */ G.card(r, 'gate', it, `SAY IT TO ${G.WHO[d].toUpperCase()}`); G.card(d, 'gate', 'Stand on the <b>partner</b>!', `LISTEN TO ${G.WHO[r].toUpperCase()}`); };
       G.on('talk' + i, (d) => { const w = G.other(d.r || K.reader);
-        if (d.k === 'ask' && K.state !== 'ask' && K.state !== 'done') { if (d.q) { K.q = d.q; K.had = []; } Object.assign(K, { state: 'ask', p: d.p, reader: d.r, s: d.s, order: d.o, tries: 0 }); hide(); d.o.forEach((p, n) => { const b = K.B[d.s][d.o.length < 3 ? n * 2 : n]; b.p = p; b.on = b.b.visible = true; G.only(w, b.b); b.b.show(half(p, w)); }); cards(); G.sfx.pop(); return; }
+        if (d.k === 'ask' && K.state !== 'ask' && K.state !== 'done') { if (d.q) { K.q = d.q; K.had = []; } Object.assign(K, { state: 'ask', p: d.p, reader: d.r, s: d.s, order: d.o, tries: 0 }); hide(); const big = d.o.some((p) => text(half(p, w)).length > 13); d.o.forEach((p, n) => { const b = K.B[d.s][d.o.length < 3 ? n * 2 : n]; b.p = p; b.on = b.b.visible = true; G.only(w, b.b); b.b.show(half(p, w)); const k = big ? 1.36 : 1; b.b.scale.setScalar(k); b.b.position.y = q.y + 2.05 + (big ? 0.15 : 0) + (b.j === 1 && d.o.length !== 2 ? (big ? 1.9 : 0.75) : 0); }); cards(); G.sfx.pop(); return; }
         if (d.k === 'go' && K.state === 'ask') { const b = K.B[K.s][d.d], at = { x: b.x, y: q.y + 1, z: b.z }; if (!b.on) return;
           if (pairOk(K.q, K.reader, K.p, b.p)) { hide(); G.points(K.tries ? 40 : 100, at); K.had.push(K.p); G.sfx.star(1); told(K.q.pairs[K.p].full); K.reader = G.other(K.reader); K.state = K.had.length >= K.q.pairs.length ? 'done' : 'wait'; K.next = G.T + 1.9; if (K.state === 'done') { G.done(K.q, true, 1 + K.wrong); D.ready = true; D.said.step = ''; G.snd.play('found', 1); for (const c of D.cords[i]) c.g.visible = true; for (const v of WHO) for (const x of K.B[v]) x.m.solid.solid = false; } }
           else { K.tries++; K.wrong++; b.no = 1; b.on = b.b.visible = false; G.lose(5, at); G.sfx.aww(); G.say('ab', 'No, not this one.', 1300); }
