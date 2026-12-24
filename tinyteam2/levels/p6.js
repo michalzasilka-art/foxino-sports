@@ -68,7 +68,7 @@ export default {
     // ---------- the lost Bips, the side contest, the arrows
     D.fly = { ...P0.van };       // where a free Bip flies to: the van, out of his lungs: up his throat
     const B = D.bips = makeBips({ scene: G.root, W: G.W, low: G.E.low });
-    D.lost = makeLost(G, { places: P0.bips, words: ['shoe', 'key', 'book', 'cup', 'lamp', 'ball', 'umbrella'], points: [40, 20], secs: 5, van: D.fly, K: D.K2, when: () => G.T > 6 && !D.over && (D.k < K0.lift || D.inside && !D.outT), bip: (i) => B.figure({ size: 2, color: [0xff8f33, 0x2f9bf0, 0xff78b4, 0x47c46a, 0x8f6bff][i], top: ['lamp', 'cap', 'propeller', 'phones', 'spoon'][i], act: 'wait' }) });
+    D.lost = makeLost(G, { places: P0.bips, points: [40, 20], secs: 5, van: D.fly, K: D.K2, when: () => G.T > 6 && !D.over && (D.k < K0.lift || D.inside && !D.outT), bip: (i) => B.figure({ size: 2, color: [0xff8f33, 0x2f9bf0, 0xff78b4, 0x47c46a, 0x8f6bff][i], top: ['lamp', 'cap', 'propeller', 'phones', 'spoon'][i], act: 'wait' }) });
     D.GI.on.snore = () => { if (!D.over && D.k < K0.cord) G.snd.play('roll', 0, { rate: 0.42, vol: D.inside ? 0.3 : 0.16 }); };
     this.duel(G); D.guide = makeGuide(G, { area: () => 'r', links: {}, goal: (w) => { const g = this.goal(G, w); return g && { stop: 1.4, ...g, in: 'r' }; } });
     D.film = makeFilms(G, D); G.film(D.film.end); D.K.done(); D.K2.done(); G.add(D.K2.root);
@@ -154,8 +154,8 @@ export default {
 
   // who has what to read
   cards(G) {
-    const D = G.data, S = STEPS[D.k] || {}, two = (a, b) => { G.tell('a', ...(a || [null])); G.tell('b', ...(b || [null])); }, both = (h, tag = '') => two([h, { tag }], [h, { tag }]); for (const w of WHO) G.card(w, 'more', null); if (D.over || D.calm) { two(); return; }
-    if (S.orders) { const L = S.orders.map((i) => D.O[i]).filter((o) => o.state === 'on' && o.q), hold = G.mode === 'solo' ? 'Press' : 'Hold'; for (const w of WHO) { const r = L.find((o) => o.reader === w), d = L.find((o) => o.doer === w), o = G.other(w);
+    const D = G.data, S = STEPS[D.k] || {}, hold = G.mode === 'solo' ? 'Press' : 'Hold', two = (a, b) => { G.tell('a', ...(a || [null])); G.tell('b', ...(b || [null])); }, both = (h, tag = '') => two([h, { tag }], [h, { tag }]); for (const w of WHO) G.card(w, 'more', null); if (D.over || D.calm) { two(); return; }
+    if (S.orders) { const L = S.orders.map((i) => D.O[i]).filter((o) => o.state === 'on' && o.q); for (const w of WHO) { const r = L.find((o) => o.reader === w), d = L.find((o) => o.doer === w), o = G.other(w);
       const card = (x, how) => askHtml(x.q, { done: x.q.shape === 'build' ? x.got : null, small: how || (x.q.ask.sound ? 'Again: <b>GRAB</b>' : '') });
       // alone: the partner hears him and SAYS it, the things stand before the one who is steered. (Only when he changed over in the middle of it the face shines: the things belong to the other one)
       if (G.mode === 'solo') { const x = d || r; if (!x) { G.tell(w, null); continue; } G.tell(w, card(x, d ? 'Go to it: <b>GRAB</b>' : `Be {${o}}!`), { tag: d ? says(o, `${NAME[o]} SAYS`) : says(o, `${NAME[o]} DOES IT`) }); if (!d && G.active === w) { D.needed = true; G.HUD.nudge(w, true); D.teach.need(o); } continue; }
