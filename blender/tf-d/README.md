@@ -1,7 +1,7 @@
 # TINY TEAM 2: the flying van, the small planets, the Nest (Blender D)
 Made by script (numpy, Blender's own python; no Blender window). x = to his LEFT, y up, z ahead, metres of the game (Foxino 1.55, Rob 1.6). Five materials with the names of `future.js`: `F_Shell`, `F_Colour`, `F_Dark`, `F_Metal`, `F_Glow` (colours are in the vertices), and `F_Glass` only on the van and on the drop of planet 5.
 
-    python van.py <out>            python planets.py <out>            python nest.py <out>            node pack.cjs <out> van planets nest       (→ tinyteam2/models/)
+    python van.py <out>            python planets.py <out>            python nest.py <out>            node pack.cjs <out> van planets nest       (→ tinyteam2/models/, van and nest → shared/future/models/)
     blender -b --factory-startup -P qa.py -- <out>/van.glb <out>/nest.glb        blender-asset-qa for every root, then: does any lens see the back of a face?
 
 `shape.py` tools (round bodies, turned things, tubes, plates that lie on a body, the GLB writer) · `worlds.py` planets 2 to 8 · `vans.py` the three first designs of the sheet · `look/` a page for pictures with the real Foxino and Rob in the light of `future.js` (`day('diner')`, then `van.js`, `both.js`, `worlds.js`).
