@@ -185,7 +185,7 @@ def pendulum():      # hangs at the origin, 14 m down
 
 
 # ---------- the list
-def build():
+def lister():      # N = the nodes of the file, J = the table; add() puts a piece into both
     N, J = [], {}
     def add(name, make, far=True, kids=(), moves=(), spots=None, note=None):
         J[name] = {}
@@ -197,6 +197,9 @@ def build():
         if kids: J[name]['kids'] = {name + '-' + k[0]: list(k[1]) for k in kids}
         if moves: J[name]['moves'] = [list(m) for m in moves]
         if spots: J[name]['spots'] = spots
+    return N, J, add
+def build():
+    N, J, add = lister()
     add('panel', panel, False)
     for i, s in ((1, -1), (2, 1)): add('panel-end-%d' % i, lambda q, s=s: cutend(q, s))
     add('hinge', hinge); add('hinge-end', hingeend); add('stand', stand)
@@ -207,7 +210,8 @@ def build():
     add('crank', crank, kids=[('step', (0, 0, -0.54), crankstep, None)], spots={'axle': [0, AX, 0], 'feet': [0, 0.25, -0.54]}); add('lost-wheel', lostwheel, moves=[('lost-wheel', 'rotation', 'z', 0, 6.283)])
     add('sky-ring', skyring, False, moves=[('sky-ring', 'rotation', 'z', 0, 6.283)], spots={'on it, above': [0, 20, 0]}); add('sky-sun', skysun, False); add('sky-moon', skymoon, False); add('sky-wheel-1', lambda: skywheel(5.0, 13, BRASS), False); add('sky-wheel-2', lambda: skywheel(9.0, 13, ROYAL3), False)
     add('hourglass', hourglass, False); add('pendulum', pendulum, False, moves=[('pendulum', 'rotation', 'z', -0.35, 0.35)])
-    # the table
+    return N, table(N, J)
+def table(N, J):
     at = {o['name']: o for o in N}
     def place(o): p = np.zeros(3) if o.get('at') is None else np.array(o['at'], float); return p + (place(at[o['parent']]) if o.get('parent') else 0)
     T = {}
@@ -216,10 +220,12 @@ def build():
             if t not in at: continue
             L = [o for o in N if (o['name'] == t or o['name'].startswith(t + '-')) and o.get('mesh') is not None and (t.endswith('-far') or '-far' not in o['name']) and (o['name'] == t or o.get('parent'))]; P = np.concatenate([o['mesh'].P.reshape(-1, 3) + place(o) for o in L]); mm = np.concatenate([o['mesh'].m for o in L])
             T[t] = dict(tris=sum(len(o['mesh']) for o in L), min=[round(float(v), 3) for v in P.min(0)], max=[round(float(v), 3) for v in P.max(0)], tint=['color'] if (mm == MATS.index(TI)).any() else [], **(J[name] if t == name else {}))
-    return N, T
+    return T
+def save(out, file, N, T):
+    write_glb(out + '/%s.glb' % file, N)
+    with open(out + '/%s.json' % file, 'w', newline='\n') as h: h.write('{\n' + ',\n'.join(' %s: %s' % (json.dumps(k), json.dumps(v)) for k, v in T.items()) + '\n}\n')
+    for k, v in T.items(): print('%-16s %5d  %s .. %s %s' % (k, v['tris'], v['min'], v['max'], v['tint']))
 
 
 if __name__ == '__main__':
-    N, T = build(); out = sys.argv[1]; write_glb(out + '/clockset.glb', N)
-    with open(out + '/clockset.json', 'w', newline='\n') as h: h.write('{\n' + ',\n'.join(' %s: %s' % (json.dumps(k), json.dumps(v)) for k, v in T.items()) + '\n}\n')
-    for k, v in T.items(): print('%-16s %5d  %s .. %s %s' % (k, v['tris'], v['min'], v['max'], v['tint']))
+    save(sys.argv[1], 'clockset', *build())

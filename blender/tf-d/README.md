@@ -110,3 +110,10 @@ Traps: never two nodes with exactly the same shape (gltfpack shares it, fit() lo
 `python clockset.py <out>` writes `clockset.glb` + `clockset.json`, `node pack.cjs <out> clockset` -> `tinyteam2/models/clockset.glb` (copy the json beside it). Same names as parcels.glb where fold.js looks for them (`panel`, `hinge`, `panel-end-1/2`, `hinge-end`), so makeKit() and makeFold() of shared/future take it.
 Pictures: look.html with `window.FUT = '/shared/future/'` (the server must have a copy of the live `tinyteam2/` and `shared/`), `await import('/blender/tf-d/look/cs.js')`, `await CS.start()`, `await CS.sheet('sheet.jpg')`.
 Traps: the kit shows the light form from 13 to 17 m on, so the light form of a big piece is the one that is seen; the file must hold every piece closed (kit.js bakes it as it lies in the file), so the coil of the cuckoo is packed at 0.12 of its length.
+
+## clockside.py: the clockwork at the sides (clock tower with two axles, three cogs that bite, weight on a chain, cuckoo clock on a post)
+
+`python clockside.py <out>` writes `clockside.glb` + `clockside.json`, `node pack.cjs <out> clockside` -> `tinyteam2/models/clockside.glb` (copy the json beside it). It uses `lister`, `table` and `save` of clockset.py.
+All cogs have teeth of one size (`TOOTH` 0.416): two axles must be (teeth 1 + teeth 2) x 0.208 m apart. `bite()` in look/side.js gives the turn of the second wheel.
+The light forms have no back. The set needs `F.calm(group)` in a level with a folding floor, otherwise it stands crooked while the floor is folded.
+Pictures: look/side.js (needs cs.js, in look.html) for the pieces, look/sidegame.js for trying places in the running level.
