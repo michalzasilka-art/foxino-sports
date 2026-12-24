@@ -1,0 +1,10 @@
+// TINY TEAM 2 · one round to its end and pictures of the wide view and of the ending (tests, Coder 5): ?split=1&level=l1&hold=1 (WITHOUT fast=1)   (await import('/tinyteam2/tests/ending.js')).run(TT, 'p1')   then: EN.end, sheet(name)
+import { ready, save } from './moves.js';
+export async function run(TT, bot = 'p1', o = {}) {
+  const { makeBot } = await import(`./bot-${bot}.js`), N = window.EN = { wide: [], film: [], errors: [], end: false, max: 0 }, w = o.w || 640, gl = () => TT.E.renderer.domElement; addEventListener('error', (e) => N.errors.push(e.message));
+  const pic = (L, t) => { TT.E.draw(); const q = gl(), c = document.createElement('canvas'); c.width = w; c.height = Math.round(w * q.height / q.width); const g = c.getContext('2d'); g.drawImage(q, 0, 0, c.width, c.height); g.fillStyle = '#fff'; g.font = '15px sans-serif'; g.fillText(t + ' ' + ['a', 'b'].map((p) => TT.FIG[p].eyes || (TT.FIG[p].hero && TT.FIG[p].hero.now.eyes) || '').join(' / '), 8, 18); L.push(c); N.max = Math.max(N.max, TT.E.tris); };
+  (async () => { await ready('play'); const B = makeBot({ a: TT, b: TT }, { wrong: 0, bips: 1, duel: 1, ...o }); let last = -9, t = 0;
+    for (let k = 0; k < 9000 && TT.S.phase === 'play'; k++) { B.step(0.05); t += 0.05; if (TT.S.wide && t - last > (o.every || 0.7)) { last = t; pic(N.wide, 'wide ' + t.toFixed(1)); } if (k % 8 === 0) await new Promise((q) => setTimeout(q)); }
+    for (let e = 0; e < (o.secs || 26); e += 0.05) { TT.step(0.05); if (Math.round(e * 20) % Math.round((o.every2 || 1) * 20) === 0) { pic(N.film, TT.S.phase + ' ' + e.toFixed(1)); await new Promise((q) => setTimeout(q)); } } N.end = true; })(); return 'started';
+}
+export async function sheet(name, L, cols = 4) { const w = L[0].width, h = L[0].height, c = document.createElement('canvas'), g = c.getContext('2d'); c.width = w * cols; c.height = h * Math.ceil(L.length / cols); L.forEach((q, i) => g.drawImage(q, (i % cols) * w, Math.floor(i / cols) * h)); await save(c, name); return [L.length, c.width, c.height]; }

@@ -1,17 +1,17 @@
-// TINY TEAM · level 2, HOT AND COLD (Coder 1, 23 Dec 2026): the kitchen sink. Foxino is hot: he melts ice and boils water to steam that lifts. Rob is cold: he freezes water to a way and cools hot pans.
+// TINY TEAM · level 2, HOT AND COLD (Coder 1, 23 Dec 2026): the kitchen sink. {a} is hot: he melts ice and boils water to steam that lifts. {b} is cold: he freezes water to a way and cools hot pans.
 // Words: opposites (words.js). The way runs along +z: board, water, sponge with glass 1, steam up, red box with a word gate, frozen tap water as stairs, blue box with glass 2 and the bubbles, slide,
 // soap with a gate, water with a hot pan and an ice wall, last sponge with a gate and glass 3.
 // The look (MAGIC.md): night in the kitchen, the sink glows turquoise from below, golden lanterns on every piece of ground, steam in the moonlight; the powers are a fire spirit and an ice spirit (spirits.js).
-import { put, batch, puffs, water, drops, station, sections, flat, lampion, rug, windows, ease } from '../things.js?v=9';
-import { rng } from '../words.js?v=7';
+import { put, batch, puffs, water, drops, station, sections, flat, lampion, rug, windows, ease } from '../things.js?v=12';
+import { rng } from '../words.js?v=8';
 import { LOOK, KIND } from '../tones.js?v=4';
 import { candle, string, floorMaterial } from '../look.js?v=5';
 import { makeClay } from '../clay.js?v=5';
-import { spirit } from '../spirits.js?v=5';
-import * as ends from '../ends.js?v=1';
+import { spirit } from '../spirits.js?v=6';
+import * as ends from '../ends.js?v=9';
 const HOT = '<svg viewBox="0 0 24 24"><path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-4 2-7 2 1 3 2 3 4 1-2 2-5 1-9z" fill="currentColor"/></svg>', COLD = '<svg viewBox="0 0 24 24"><path d="M12 2v20M3.3 7l17.4 10M3.3 17L20.700 7M9 3.5l3 3 3-3M9 20.5l3-3 3 3M3 11l4-1-1-4M21 13l-4 1 1 4M3 13l4 1-1 4M21 11l-4-1 1-4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const WY = -0.6, C = 2.2, TOP = 3.6, ROOF = 7.1, ICE = LOOK.ice, H = LOOK.sink, cl = (v, a, b) => Math.max(a, Math.min(b, v));
-// the fields of water Rob can freeze: z of each row, and which of the three lanes there are
+// the fields of water {b} can freeze: z of each row, and which of the three lanes there are
 const ROWS = [[4.1, 'lmr'], [6.3, 'lmr'], [8.5, 'lmr'], [75.1, 'lmr'], [77.3, 'lmr'], [85.1, 'lmr'], [87.3, 'lmr'], [92.5, 'lmr'], [94.7, 'lr'], [96.9, 'lmr']], LANE = { l: C, m: 0, r: -C };
 
 // the stars: 6 questions x 100 (40 later) + 300 at the end + 2 for every second left. 1 = the way finished, 2 = most of it right at once, 3 = good and quick
@@ -61,7 +61,7 @@ export default {
     const glass = (x, z, y, tap) => { const g = put(G, 'glass', { x, y, z, solid: false, cast: false }), t = put(G, 'tap', { x: x + tap * 11, y, z, yaw: tap > 0 ? Math.PI : 0, solid: false, lite: 1, cast: false }), w = G.add(new T.Mesh(new T.CylinderGeometry(3.05, 2.35, 10, 40, 1).translate(0, 5, 0), fillM)), s = G.add(new T.Mesh(new T.CylinderGeometry(0.75, 0.75, 1, 12, 1, true).translate(0, 0.5, 0), G.mat(KIND.wet, { color: LOOK.stream }))); w.position.set(x, y + 1.1, z); w.scale.y = 0.001; w.visible = s.visible = false; s.position.set(x, y + 1.1, z); return { g, x, y, z, w, s, t, spout: y + 13.7, at: -9, glow: MG.glow({ x, y: y + 6, z, size: 17, color: H.glow, k: 0.0001, pull: 3.2, speed: 0.3 }) }; };
     D.glass = [glass(9.6, 16.5, -3, 1), glass(-11, 42, -3, -1), glass(0, 119, -3, 1)];
     const S = (n, z, y, f) => station(G, { x: 0, y, z, near: 6, goal: 'FILL THE GLASS: FIND THE OPPOSITE', done: (first) => { const g = D.glass[n]; g.at = G.T; D.full++; G.after(1.9, () => { G.big(['ONE GLASS IS FULL!', 'TWO GLASSES ARE FULL!', 'THREE FULL GLASSES!'][D.full - 1]); G.sfx.cheer && D.full === 3 && G.sfx.cheer(); if (f) f(first); }); } });
-    D.st = [S(0, 14, 0, () => { D.bowl.full = G.T; G.tell('a', 'The lid is <b>full</b> of water. Make <b>steam</b>!', { tag: 'YOU ARE HOT' }); G.tell('b', 'Go into the <b>steam</b>. It takes you <b>up</b>.', { tag: 'FOXINO IS HOT' }); }), S(1, 41.5, ROOF, () => { D.brush.up = G.T; for (const m of D.brush.bodies) G.free(m); }), S(2, 107, 0, () => { G.points(300, { x: 0, y: 3.4, z: 109 }); G.fx.confetti(new T.Vector3(0, 4, 112), 1.4, 40); G.after(1.1, () => G.win()); })];
+    D.st = [S(0, 14, 0, () => { D.bowl.full = G.T; G.tell('a', 'The lid is <b>full</b> of water. Make <b>steam</b>!', { tag: 'YOU ARE HOT' }); G.tell('b', 'Go into the <b>steam</b>. It takes you <b>up</b>.', { tag: '{A} IS HOT' }); }), S(1, 41.5, ROOF, () => { D.brush.up = G.T; for (const m of D.brush.bodies) G.free(m); }), S(2, 107, 0, () => { G.points(300, { x: 0, y: 3.4, z: 109 }); G.fx.confetti(new T.Vector3(0, 4, 112), 1.4, 40); G.after(1.1, () => G.win()); })];
 
     // ----- the steam: a lid with water, full when glass 1 is full
     { const x = 0, z = 18.4; G.cyl({ x, y: 0, z, r: 1.75, h: 0.14, color: H.lid, look: KIND.box, round: 0.05, seg: 28, name: 'lid' }); B.geo(new T.TorusGeometry(1.7, 0.11, 6, 28).rotateX(Math.PI / 2), H.rim, { x, y: 0.16, z, kind: KIND.box }); const w = G.add(new T.Mesh(new T.CylinderGeometry(1.6, 1.6, 0.05, 24), G.mat(KIND.water, { color: LOOK.fill, self: 1.5 }))); w.position.set(x, 0.15, z); w.visible = false; D.bowl = { w, x, y: 0.2, z, r: 1.5, heat: 0, full: 0, until: -9 }; }
@@ -70,8 +70,8 @@ export default {
       for (const [x, dz, h] of [[1.75, -1.75, 0.7], [1.6, 0.1, 1.4], [0, -1.5, 2.1], [-1.6, 0, 2.8]]) add(G.box({ x, y: TOP + h - 0.45, z: z + dz, w: 1.75, h: 0.45, d: 1.7, color: ICE, look: KIND.ice, round: 0.14, safe: false, name: 'ice' })); D.fall = { s, L, x: 0, y: TOP + 1.2, z, r: 0.6, cold: 0, until: -9, from: -9, on: false }; }
 
     // ----- the word gates
-    D.g1 = G.gate({ x: 0, y: TOP, z: 24.8, near: 5.5, wall: 9, wallColor: H.door1 }); D.g1.then(() => { G.tell('b', 'Make the water from the tap <b>cold</b>. Then climb the <b>ice</b>!', { tag: 'YOU ARE COLD' }); G.tell('a', 'Wait for the <b>ice</b>. Then climb <b>up</b>!', { tag: 'ROB IS COLD' }); });
-    D.g2 = G.gate({ x: 0, y: 0, z: 69, wall: 9, wallColor: H.door2 }); D.g2.then(() => { G.tell('a', 'The pan is very <b>hot</b>. Wait for Rob!', { tag: 'BE CAREFUL' }); G.tell('b', 'Make the water <b>cold</b>. Make the pan <b>cold</b>, too!', { tag: 'YOU ARE COLD' }); }); D.g3 = G.gate({ x: 0, y: 0, z: 101.5, wall: 10, wallColor: H.door3 });
+    D.g1 = G.gate({ x: 0, y: TOP, z: 24.8, near: 5.5, wall: 9, wallColor: H.door1 }); D.g1.then(() => { G.tell('b', 'Make the water from the tap <b>cold</b>. Then climb the <b>ice</b>!', { tag: 'YOU ARE COLD' }); G.tell('a', 'Wait for the <b>ice</b>. Then climb <b>up</b>!', { tag: '{B} IS COLD' }); });
+    D.g2 = G.gate({ x: 0, y: 0, z: 69, wall: 9, wallColor: H.door2 }); D.g2.then(() => { G.tell('a', 'The pan is very <b>hot</b>. Wait for {b}!', { tag: 'BE CAREFUL' }); G.tell('b', 'Make the water <b>cold</b>. Make the pan <b>cold</b>, too!', { tag: 'YOU ARE COLD' }); }); D.g3 = G.gate({ x: 0, y: 0, z: 101.5, wall: 10, wallColor: H.door3 });
     // ----- the slide, and the brush that closes it until glass 2 is full
     { const z = 56, h = ROOF; D.slide = G.ramp({ x: 0, y: 0, z, w: 5, h, d: 16, yaw: Math.PI, color: H.slide, look: KIND.soap, safe: false, name: 'slide' }); const a = Math.atan2(h, 16), l = Math.hypot(h, 16); for (const s of [-1, 1]) B.geo(G.roundBox(0.4, 0.7, l, 0.16), H.rail, { x: s * 2.6, y: h / 2 - 0.2, z, rx: a, kind: KIND.box }); foam(0, 58, 5, 11);
       D.brush = put(G, 'brush', { x: 0.2, y: ROOF, z: 47.2, size: 0.36, lite: 1 }); D.brush.bodies.push(G.box({ x: 0, y: ROOF, z: 47.2, w: 10, h: 6, d: 0.5, mesh: false, cam: false })); D.brush.up = 0; }
@@ -114,7 +114,7 @@ export default {
     D.sec = sections(G, { ahead: 46, behind: 14 }); ends.l2(G, { glasses: D.glass, ducks: [0, 1].map(() => { const d = put(G, 'duck', { x: 0, y: WY, z: 116, color: 0xffb41e, pure: 0.5, solid: false, fine: 1, cast: false }); d.visible = false; return d; }), others: [D.duck, D.duck2], last: D.st[2], y: WY });
   },
 
-  start(G) { G.tell('a', 'Hold the power button: you are <b>hot</b>. Melt the <b>ice</b>!', { tag: 'FOXINO' }); G.tell('b', 'You are <b>cold</b>. Make a way over the <b>water</b>!', { tag: 'ROB' }); },
+  start(G) { G.tell('a', 'Hold the power button: you are <b>hot</b>. Melt the <b>ice</b>!', { tag: '{A}' }); G.tell('b', 'You are <b>cold</b>. Make a way over the <b>water</b>!', { tag: '{B}' }); },
 
   power(G, who, on) { G.data.on[who] = on; G.pose(who, on ? 'hold' : ''); if (on && who === 'b') G.sfx.click(); },
 

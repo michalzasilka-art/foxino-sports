@@ -1,6 +1,6 @@
 # TINY TEAM 2 · planet 2 HOT & COLD: the fine kit (Blender C, 23 Dec 2026)
 The level is a zip that is the line of the split screen. Before the slider it is closed, behind him it is open. At the end it is closed, and the line between the two pictures falls.
-Files: `tinyteam2/models/hotcold.glb` (825 kB, 48 pieces, 44 far forms, 28 light forms for Low), `hotcold.json` (sizes, triangles, names), `tinyteam2/zip.js` (closes the zip in the game). Pictures: notes `tinyteam/future/c/planet2/2-level.jpg`, `3-pieces.jpg`.
+Files: `tinyteam2/models/hotcold.glb` (825 kB, 48 pieces, 44 far forms, 28 light forms for Low), `hotcold.json` (sizes, triangles, names), `shared/future/zip.js` (closes the zip in the game). Pictures: notes `tinyteam/future/c/planet2/2-level.jpg`, `3-pieces.jpg`.
 Axes as in the platform kit: y up, metres, the players walk to +z, **+x is on their LEFT = hot = Foxino**, -x = cold = Rob. Names: `hot-…` and `cold-…`, far form `…-far`. The land has a third form `…-low`: High shows near and far, Low shows far and low (`lowForms` below does it).
 
 ## Load

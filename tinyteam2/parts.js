@@ -1,7 +1,7 @@
 // TINY TEAM · the giant household things (23 Dec 2026, Coder 1). All made by code from a few round shapes with the materials of look.js: matt wood, cloth, paper, wax, brass: no files, no text on anything.
 // One metre in the game = one centimetre of the house: a cup is 9 m high. Every thing stands on y = 0 with its middle at x = z = 0; long things (spoon, pencil, ruler, sock) lie along x.
 //
-//   import { part, PARTS, COLOR, geoOf, sizeOf } from './parts.js?v=7';
+//   import { part, PARTS, COLOR, geoOf, sizeOf } from './parts.js?v=8';
 //   const cup = part('cup', { color: 'red', size: 1 });       // a THREE.Group. color: a name from COLOR or a number; size: 1 = as big as in the house, 0.2 = small enough to carry
 //   cup.userData = { name, word: 'cup', a: 'a cup', many: 'cups', w, h, d,                        (metres, size counted in)
 //                    solids: [{ t: 'cyl', x, y, z, r, h } | { t: 'box', x, y, z, w, h, d, yaw }], (y = the foot; what a player bumps into and stands on, size counted in)
@@ -13,11 +13,11 @@
 //   geoOf('egg', { color })                                   // [{ kind, geo }] for one InstancedMesh per material (many eggs = 1 draw)
 // The same thing in the same colour shares its geometry, so twenty blocks cost the memory of one.
 import * as THREE from '/penalty/lib/three.module.min.js';
-import { mergeGeometries } from '/penalty/lib/BufferGeometryUtils.js';
+import { mergeGeometries } from '/penalty/lib/BufferGeometryUtils.js?v=2';
 import { material, roundBox, kindOf } from './look.js?v=5';
 
 // the colours have names, because "It is under the red car" needs them
-export const COLOR = { red: 0xee332b, blue: 0x2f7bff, green: 0x3db66b, yellow: 0xffd41c, orange: 0xff8424, pink: 0xff7ab8, purple: 0x8b5cf6, white: 0xfff6e8, black: 0x25222b, brown: 0x94532c, grey: 0x99a2c0 };
+export const COLOR = { red: 0xee332b, blue: 0x2f7bff, green: 0x3db66b, yellow: 0xffd41c, orange: 0xff8424, pink: 0xff7ab8, purple: 0x8b5cf6, white: 0xfff6e8, black: 0x25222b, brown: 0x854722, grey: 0x99a2c0 };
 const K = { ...COLOR, steel: 0xcdd5ee, dark: 0x35305c, cream: 0xfff0d2, wood: 0xd99a5b, wood2: 0xb8743f, paper: 0xfffaf0, card: 0xd8a56b, card2: 0xb98450, leaf: 0x52b84a, leaf2: 0x2f8f50, gold: 0xffc53a, skin: 0xffd9a8, clay: 0xd9764a, soil: 0x6b4030, ice: 0xbfeaff, water: 0x4cc3ff, lime: 0x9ddb3f, crust: 0xc98242, crumb: 0xffe6b8, choc: 0x6b3d2a, butter: 0xffe27a, tyre: 0x3d3866 };
 export const hexOf = (c, d = 0xffffff) => (typeof c === 'number' ? c : K[c] ?? d);
 

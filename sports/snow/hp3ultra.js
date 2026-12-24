@@ -1,5 +1,6 @@
 // HALFPIPE EXTREME on ULTRA (23 Dec 2026, C4): what only the Ultra level has and what is made by code. hp3.js loads this file only when ULTRA (/sports/ultra.js) is on: the other levels never see it.
 //   fineShadow(E, sun)      a shadow map of 4096 points (2048 on a phone) and a soft edge as in nature: sharp under his board, the softer the higher he flies. Before the first picture
+//   glassFree(riders)      goggles and Rob's screen take no shadow
 //   fineSnow(material)      a 'snow' material of toykit.js gets relief at every point of the screen: wind ripples, broken crust, grain. No triangles
 //   makeSnow(ctx)           the snow he rides on, 10 m at a time, in real shapes: the tracks of those who rode before him with walls and lips, the bank beside the piste, wind ridges, lumps and plates of crust
 //   fineLumps(scene, FX)    round lumps of snow in place of the bodies with 20 faces that fly past
@@ -12,25 +13,44 @@
 import * as THREE from '/penalty/lib/three.module.min.js';
 
 const TAU = Math.PI * 2, cl = (v, a, b) => Math.max(a, Math.min(b, v)), sst = (a, b, x) => { const t = cl((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
-// Two looks into the shadow map: how far away is what stands before the sun here (8 points), then the edge that wide (20 points), turned for every pixel so that no steps show. Metres, not points: the size of the map only makes it finer.
+// Two looks into the shadow map: how far away is what stands before the sun here (about 17 points), then the edge that wide (8 to 40 points). Metres, not points: the size of the map only makes it finer.
+// The points are a grid that lies still in the map, and each counts the less the farther it is from the pixel: so the edge is smooth without any steps or grain (points turned for every pixel drew fine dots).
+// Each is compared with the plane of the surface at that place, so that nothing slanting shades itself.
+// A rider keeps a little more distance (ULTRA_RIDER), and what glassFree marks on him takes no shadow at all.
 export function fineShadow(E, sun, size = 4096) {
-  if (!sun) return; const c = sun.shadow.camera, W = (c.right - c.left).toFixed(1), D = (c.far - c.near).toFixed(1), S = THREE.ShaderChunk, K = 'shadowmap_pars_fragment', mark = '#if defined( SHADOWMAP_TYPE_PCF )';
+  if (!sun) return; const c = sun.shadow.camera, W = (c.right - c.left).toFixed(1), D = (c.far - c.near).toFixed(1), S = THREE.ShaderChunk, K = 'shadowmap_pars_fragment', mark = '#if defined( SHADOWMAP_TYPE_PCF )', first = 'shadowCoord.xyz /= shadowCoord.w;';
   sun.shadow.mapSize.set(size, size); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } sun.shadow.bias = -0.0003; sun.shadow.normalBias = 0.02;
-  if (S[K].includes('ULTRA_SHADOW') || !S[K].includes(mark)) return;
-  S[K] = S[K].replace(mark, `#if 1 /* ULTRA_SHADOW */
-      float turn = ${TAU.toFixed(5)} * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))), zb = 0.0, nb = 0.0;
-      for (int i = 0; i < 8; i++) { float r = sqrt((float(i) + 0.5) / 8.0) * 0.22 / ${W}, a = float(i) * 2.399963 + turn, d = unpackRGBAToDepth(texture2D(shadowMap, shadowCoord.xy + r * vec2(cos(a), sin(a)))); if (d < shadowCoord.z) { zb += d; nb += 1.0; } }
-      if (nb > 0.5) { float wide = clamp((shadowCoord.z - zb / nb) * ${D} * 0.045, 0.014, 0.22) / ${W}; shadow = 0.0;
-        for (int i = 0; i < 20; i++) { float r = sqrt((float(i) + 0.5) / 20.0) * wide, a = float(i) * 2.399963 + turn; shadow += texture2DCompare(shadowMap, shadowCoord.xy + r * vec2(cos(a), sin(a)), shadowCoord.z); }
-        shadow *= 0.05; }
+  if (S[K].includes('ULTRA_SHADOW') || !S[K].includes(mark) || !S[K].includes(first)) return;
+  S[K] = S[K].replace(first, first + `
+    vec3 ux = dFdx(shadowCoord.xyz), uy = dFdy(shadowCoord.xyz); float ud = ux.x * uy.y - ux.y * uy.x; vec2 upl = abs(ud) > 1e-14 ? vec2(uy.y * ux.z - ux.y * uy.z, ux.x * uy.z - uy.x * ux.z) / ud : vec2(0.0); upl *= min(1.0, (2.5 * ${W} / ${D}) / max(length(upl), 1e-9));`).replace(mark, `#if 1 /* ULTRA_SHADOW */
+      float usz = shadowMapSize.x, ug = max(1.0, usz / 512.0), uR = 0.24 * usz / ${W}, zb = 0.0, nb = 0.0, wb = 0.0; vec2 up = (shadowCoord.xy * usz - 0.5) / ug - 0.5, ub = floor(up);
+      for (int j = -2; j <= 3; j++) for (int i = -2; i <= 3; i++) { vec2 q = ub + vec2(float(i), float(j)), o = (q - up) * ug; float k = 1.0 - dot(o, o) / (uR * uR); if (k <= 0.0) continue; wb += k; float d = shadowCoord.z + dot(upl, o) / usz - unpackRGBAToDepth(texture2D(shadowMap, ((q + 0.5) * ug + 0.5) / usz)); if (d > 0.0) { zb += k * d; nb += k; } }
+      if (nb > wb * 0.999) shadow = 0.0; else {
+        float R = max(nb > 0.0 ? clamp(zb / nb * ${D} * 0.054, 0.0, 0.24) * usz / ${W} : 0.0, 1.8), g = R > 7.0 ? 4.0 : R > 3.5 ? 2.0 : 1.0, e = g > 1.0 ? 0.5 : 0.0, w = 0.0; g = R > 14.0 ? 5.0 : g; vec2 p = (shadowCoord.xy * usz - e) / g - 0.5, b = floor(p); int h = int(ceil(R / g)); shadow = 0.0;
+        for (int j = -3; j <= 4; j++) for (int i = -3; i <= 4; i++) { if (i > h || j > h || i <= -h || j <= -h) continue; vec2 q = b + vec2(float(i), float(j)), o = (q - p) * g; float k = 1.0 - dot(o, o) / (R * R); if (k <= 0.0) continue; w += k; shadow += k * texture2DCompare(shadowMap, ((q + 0.5) * g + e) / usz, shadowCoord.z + dot(upl, o) / usz); }
+        shadow /= w; }
     #elif defined( SHADOWMAP_TYPE_PCF )`);
+  const put = (k, x, y) => { if (!S[k].includes(x)) throw new Error('three: ' + k); S[k] = S[k].replace(x, y); };
+  S.shadowmap_pars_vertex = '#ifdef ULTRA_RIDER\n  attribute float aSun; varying float vSun;\n#endif\n' + S.shadowmap_pars_vertex; S.shadowmap_vertex = '#ifdef ULTRA_RIDER\n  vSun = aSun;\n#endif\n' + S.shadowmap_vertex;
+  put('shadowmap_vertex', 'directionalLightShadows[ i ].shadowNormalBias', '( directionalLightShadows[ i ].shadowNormalBias + ULTRA_OFF )'); S.shadowmap_vertex = '#ifdef ULTRA_RIDER\n  #define ULTRA_OFF 0.03\n#else\n  #define ULTRA_OFF 0.0\n#endif\n' + S.shadowmap_vertex;
+  const M = 'shadowmask_pars_fragment', at = S[M].lastIndexOf('return shadow;'); if (at > 0) S[M] = '#ifdef ULTRA_RIDER\n  varying float vSun;\n#endif\n' + S[M].slice(0, at) + '\n#ifdef ULTRA_RIDER\n  shadow = mix(shadow, 1.0, vSun);\n#endif\n' + S[M].slice(at);
+}
+// Goggles and Rob's screen take no shadow: what shines and hangs on the head, and what is painted nearly black there (screen, pupils, nose). Before the first picture, once per rider
+export function glassFree(riders) {
+  const dark = (map) => { try { const n = 512, c = document.createElement('canvas'); c.width = c.height = n; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(map.image, 0, 0, n, n); const d = x.getImageData(0, 0, n, n).data; map.updateMatrix(); return (uv) => { uv.applyMatrix3(map.matrix); const i = 4 * (cl(Math.floor(uv.y * n), 0, n - 1) * n + cl(Math.floor(uv.x * n), 0, n - 1)); return Math.max(d[i], d[i + 1], d[i + 2]) < 72; }; } catch (e) { return null; } };
+  const seen = new Map(), uv = new THREE.Vector2(); let N = 0;
+  for (const R of riders) if (R) R.sc.traverse((o) => { if (!o.isSkinnedMesh || Array.isArray(o.material)) return; const g = o.geometry, m = o.material, si = g.getAttribute('skinIndex'), sw = g.getAttribute('skinWeight'), n = g.getAttribute('position').count, A = new Float32Array(n), glass = /shiny/i.test(m.name), T = g.getAttribute('uv');
+    let D = null; if (!glass && m.map && T && typeof document !== 'undefined') { if (!seen.has(m.map)) seen.set(m.map, dark(m.map)); D = seen.get(m.map); }
+    if (glass || D) for (let i = 0; i < n; i++) { let b = 0, w = -1; for (let j = 0; j < 4; j++) { const v = sw.getComponent(i, j); if (v > w) { w = v; b = si.getComponent(i, j); } } const B = o.skeleton.bones[b]; if (!B || !/Head/.test(B.name)) continue; if (glass || D(uv.fromBufferAttribute(T, i))) { A[i] = 1; N++; } }
+    g.setAttribute('aSun', new THREE.BufferAttribute(A, 1)); if (!m.defines) m.defines = {}; m.defines.ULTRA_RIDER = ''; m.needsUpdate = true; });
+  return N;
 }
 
 // ---------- the relief: a picture of slopes, 6.4 m wide, that repeats without a seam. Red + green = wind ripples (crests across the run, soft towards the wind and steep behind), blue + alpha = small round lumps and the grain
 let TEX = null;
 function reliefTex(S = 512) {
   if (TEX) return TEX; const h2 = (x, y, q) => { const s = Math.sin(x * 127.1 + y * 311.7 + q * 74.7) * 43758.5453; return s - Math.floor(s); };
-  const pn = (u, v, nx, ny, q) => { const x = u * nx, y = v * ny, i = Math.floor(x), j = Math.floor(y), a = x - i, b = y - j, A = a * a * (3 - 2 * a), B = b * b * (3 - 2 * b), w = (p, r) => h2(((p % nx) + nx) % nx, ((r % ny) + ny) % ny, q); return (w(i, j) * (1 - A) + w(i + 1, j) * A) * (1 - B) + (w(i, j + 1) * (1 - A) + w(i + 1, j + 1) * A) * B; };
+  const GR = [], pn = (u, v, nx, ny, q) => { let g = GR[q]; if (!g) { g = GR[q] = new Float64Array((nx + 1) * (ny + 1)); for (let r = 0; r <= ny; r++) for (let p = 0; p <= nx; p++) g[r * (nx + 1) + p] = h2(p % nx, r % ny, q); } const x = u * nx, y = v * ny, i = Math.floor(x), j = Math.floor(y), a = x - i, b = y - j, A = a * a * (3 - 2 * a), B = b * b * (3 - 2 * b), o = j * (nx + 1) + i, n = o + nx + 1; return (g[o] * (1 - A) + g[o + 1] * A) * (1 - B) + (g[n] * (1 - A) + g[n + 1] * A) * B; };   // (0 <= u, v < 1)
   const W = 6.4, H1 = new Float32Array(S * S), H2 = new Float32Array(S * S), D = new Uint8Array(S * S * 4);
   for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) { const u = i / S, v = j / S, ph = v * 17 + 2.3 * pn(u, v, 4, 3, 1) + 0.8 * pn(u, v, 11, 7, 2), p = ph - Math.floor(ph), up = p < 0.7 ? sst(0, 0.7, p) : 1 - sst(0.7, 1, p), a = sst(0.3, 0.7, pn(u, v, 5, 6, 3)) * (0.6 + 0.4 * pn(u, v, 13, 4, 4));
     H1[j * S + i] = 0.03 * up * a;
@@ -47,7 +67,7 @@ export function fineSnow(m, o = {}) {
     put('float lit = smoothstep(-0.15, 0.55, nl) * getShadowMask();', 'float SM0 = getShadowMask(), lit = smoothstep(-0.15, 0.55, nl) * SM0;'); put('float sm = getShadowMask() * (1.0 - cov)', 'float sm = SM0 * (1.0 - cov)'); put('uFlood * uFloodK', 'uFlood * (1.0 - vFl) * uFloodK'); put('(1.0 - uPlain)', '(1.0 - uPlain * (1.0 - vFl))');
     put('vec3 snow0 = col;', `{ vec2 sky = normalize(vec2(-uSunXZ.y, uSunXZ.x) - 0.7 * uSunXZ + 1e-5); float ra = clamp(0.42 * dot(Nw.xz, sky) - 0.75 * dot(fRg - 0.55 * fRl, sky), -0.3, 0.3) * (1.0 - s1); col = mix(col, uSnM * min(vec3(1.12), base / vec3(0.81, 0.88, 0.97)), max(ra, 0.0) * 0.9); col *= 1.0 + 0.75 * min(ra, 0.0);
         // In the sun: the flat snow a little whiter where the evening makes it look like sand, the edges that face the sun white, the floor of a groove and the far side of a ripple blue
-        float warm = clamp((col.r - col.b) * 4.0, 0.0, 1.0), isSnow = smoothstep(0.45, 0.62, base.b), lum = dot(col, vec3(0.3, 0.55, 0.15)); col = mix(col, vec3(lum * 1.03 + 0.03, lum + 0.03, lum + 0.035), 0.55 * warm * s1 * isSnow);
+        float warm = clamp((col.r - col.b) * 4.0, 0.0, 1.0), isSnow = smoothstep(0.45, 0.62, base.b), lum = dot(col, vec3(0.3, 0.55, 0.15)); col = mix(col, vec3(lum * 1.09 + 0.045, lum * 1.09 + 0.05, lum * 1.1 + 0.085), 0.7 * warm * s1 * isSnow);
         float edge = clamp(0.6 * smoothstep(0.42, 0.82, nl) + 0.5 * smoothstep(0.04, 0.24, -fRel), 0.0, 0.8) * s1 * isSnow, groove = clamp(0.36 * smoothstep(0.05, 0.28, fRel) + 0.55 * (1.0 - smoothstep(0.42, 0.74, base.r)), 0.0, 0.62) * s1 * isSnow * (1.0 - fl);
         col = mix(col, mix(uSnS, uSnM, 0.34), groove); col = mix(col, mix(uSnL, vec3(1.0), 0.65), edge * (1.0 - groove));
         // crystals: small mirrors, each lying its own way; one lights up when the sun meets the eye over it, and goes out a step later
@@ -71,11 +91,11 @@ export function fineSnow(m, o = {}) {
 export function makeSnow(ctx) {
   const { T, C, K, V, noise, h2, face, lift, meander, NE } = ctx, LF = [-0.8, -0.41, 0.03, 0.42, 0.79], LANES = LF.length, _c = new THREE.Color();
   // where the snow keeps still: cliffs, edges, bridges, the pipe
-  const NO = [...C.voids.map((v) => [v.s0, v.s1]), ...C.ground.cuts.map((c) => [c.s0 - c.bank, c.s1 + c.bank]), ...C.decks.map((v) => [v.s0, v.s1]), ...C.cliffs.map((k) => [k.s - 0.3, k.s + k.run + 0.6]), [C.pipe.in - 6, C.pipe.out + 6], [C.finish.s + 26, 1e9], [-1e9, 1]], free = (s) => NO.reduce((k, [p, q]) => k * sst(0, 3.5, Math.max(p - s, s - q)), 1);
+  const NO = [...C.voids.map((v) => [v.s0, v.s1]), ...C.ground.cuts.map((c) => [c.s0 - c.bank, c.s1 + c.bank]), ...C.decks.map((v) => [v.s0, v.s1]), ...C.cliffs.map((k) => [k.s - 0.3, k.s + k.run + 0.6]), [C.pipe.in - 6, C.pipe.out + 6], [C.finish.s + 26, 1e9], [-1e9, 1]], free = ctx.once((s) => NO.reduce((k, [p, q]) => k * sst(0, 3.5, Math.max(p - s, s - q)), 1));
   // five tracks side by side, all in the same long turns, each with its own mood; never nearer than 1.05 m to each other
   const sway = (s) => (noise(s * 0.062 + 3.3, 8.1) - 0.5) * 1.5 + (noise(s * 0.15 + 9, 2.2) - 0.5) * 0.5, lanes = (s) => { const w = T.hw(s) - 0.36, D = [], gap = Math.min(1.05, w * 0.49); let last = -1e9; for (let k = 0; k < LANES; k++) { let d = w * LF[k] * 0.94 + sway(s) + 0.7 * (noise(s * 0.05 + k * 17.3, k * 3.1) - 0.5) + 0.22 * (noise(s * 0.21 + k * 7.7, k) - 0.5); d = Math.max(d, last + gap); D.push(d); last = d; } let lim = w; for (let k = LANES - 1; k >= 0; k--) { D[k] = Math.min(D[k], lim); lim = D[k] - gap; } lim = -w; for (let k = 0; k < LANES; k++) { D[k] = Math.max(D[k], lim); lim = D[k] + gap; } return D; };
-  const laneD = (k, s) => lanes(s)[k], laneOn = (k, s) => sst(0.27, 0.42, noise(s * 0.034 + k * 11.7, k * 2.9 + 0.5)), lean = (k, s) => cl((laneD(k, s + 1.2) + laneD(k, s - 1.2) - 2 * laneD(k, s)) * 9, -1, 1);   // (lean > 0: he turned towards + d here, so the snow flew to - d)
-  const row = (s) => { const A = free(s) * (1 - 0.55 * (ctx.onF(s) ? 1 : 0)), h = T.hw(s), D = lanes(s); return { s, h, ha: T.halfAll(s), y: T.y(s), bank: T.bank(s), A, D, on: D.map((_, k) => A * laneOn(k, s)), le: D.map((_, k) => lean(k, s)), still: T.inVoid(s) || (T.deck(s) ? 2 : 0) }; }, RC = new Map(), rowAt = (s) => { const q = Math.round(s * 1000); let r = RC.get(q); if (!r) { if (RC.size > 90) RC.clear(); RC.set(q, r = row(s)); } return r; };
+  const laneD = (k, s) => lanes(s)[k], laneOn = (k, s) => sst(0.27, 0.42, noise(s * 0.034 + k * 11.7, k * 2.9 + 0.5));   // (lean > 0: he turned towards + d here, so the snow flew to - d)
+  const row = (s) => { const A = free(s) * (1 - 0.55 * (ctx.onF(s) ? 1 : 0)), h = T.hw(s), D = lanes(s), D1 = lanes(s + 1.2), D0 = lanes(s - 1.2); return { s, h, ha: T.halfAll(s), y: T.y(s), bank: T.bank(s), A, D, on: D.map((_, k) => A * laneOn(k, s)), le: D.map((d, k) => cl((D1[k] + D0[k] - 2 * d) * 9, -1, 1)), still: T.inVoid(s) || (T.deck(s) ? 2 : 0) }; }, RC = new Map(), rowAt = (s) => { const q = Math.round(s * 1000); let r = RC.get(q); if (!r) { if (RC.size > 90) RC.clear(); RC.set(q, r = row(s)); } return r; };
   // across the way: a bank, then track, soft snow, track, soft snow ... and the other bank. [offset, height, how much it is a track's floor, a lip]
   const TX = [-0.31, -0.185, -0.13, -0.085, 0.085, 0.13, 0.185, 0.31], SH = [0, 0.09, 0.16, 0.25, 0.35, 0.5, 0.86, 1.45], NS = SH.length, GAP = 3, NT = TX.length, NR = LANES * NT + (LANES + 1) * GAP, M = NR + 2 * NS;
   const at = (r, j, o) => {   // -> o.d, o.y, o.t (0 soft, 1 floor of a track, 2 lip, 3 bank, 4 beyond it)
@@ -196,6 +216,11 @@ function lumpGeo(det, seed) {
   for (let i = 0; i < p0.count; i++) { v.fromBufferAttribute(p0, i).normalize(); const k = [v.x, v.y, v.z].map((x) => Math.round(x * 1e4)).join(); let id = ids.get(k); if (id == null) { id = P.length / 3; ids.set(k, id); let r = 0.72; for (const [c, w] of L) r = Math.max(r, 0.6 + 0.36 * sst(w - 0.35, 1, v.dot(c))); r += 0.05 * Math.sin(v.x * 9 + seed) * Math.sin(v.y * 8 + 1) * Math.sin(v.z * 10); v.multiplyScalar(r); const h = v.dot(cut); if (h > 0.5) v.addScaledVector(cut, (0.5 - h) * 0.85); P.push(v.x * 1.08, v.y * 0.92, v.z); } I.push(id); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals(); g.computeBoundingSphere(); return g;
 }
-export function fineLumps(scene, FX) { scene.traverse((o) => { if (o.isInstancedMesh && o.name === 'Clumps') o.geometry = lumpGeo(3, 5); }); if (FX && FX.snow && FX.snow.lump) { const o = FX.snow.lump; o.geometry = lumpGeo(-1, 11);
+// after the four big moments are made (hp3act.js)
+export function fineAvalanche(scene) {
+  scene.traverse((o) => { const m = o.material, a = 'vec2 q = k.rg * 2.0 - 1.0;'; if (/^toyAvalanche/.test(o.name) && m && m.isShaderMaterial && m.fragmentShader.includes(a)) { m.fragmentShader = m.fragmentShader.replace(a, 'k.rg = min(vec2(1.0), k.rg / k.a); ' + a); m.needsUpdate = true; } });   // (the heads of the avalanche had a thin dark broken line round them: their picture fades to black where it ends)
+  scene.traverse((o) => { if (o.isInstancedMesh && o.name === 'Clumps') o.geometry = lumpGeo(1, 5); });
+}
+export function fineLumps(scene, FX) { if (FX && FX.snow && FX.snow.lump) { const o = FX.snow.lump; o.geometry = lumpGeo(-1, 11);
   // (a lump that flies past the lens filled a corner of the picture: it shrinks away on its last two metres)
   const m = o.material, f = m.onBeforeCompile, key = m.customProgramCacheKey; m.onBeforeCompile = (sh, r) => { f.call(m, sh, r); sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n#ifdef USE_INSTANCING\n transformed *= smoothstep(1.1, 2.6, length((modelViewMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz));\n#endif'); }; m.customProgramCacheKey = () => key.call(m) + 'L1'; m.needsUpdate = true; } }

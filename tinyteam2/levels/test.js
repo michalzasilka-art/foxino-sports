@@ -14,9 +14,9 @@ export default {
     G.cyl({ x: 4, y: 0, z: 15, r: 1.6, h: 0.1, color: 0x3db66b, name: 'tray' }); G.zone({ x: 4, y: 0, z: 15, r: 1.6, h: 2, what: 'item' }, (it) => { if (it !== D.apple || D.done) return; D.done = true; G.points(150, it); G.big('WELL DONE!'); G.after(1.5, () => G.win()); });
     D.duel = G.duel({ x: 7, y: 0, z: -7, name: 'JUMP!', how: 'Who jumps more often?', secs: 8, start(d) { d.n = { a: G.P.a.leapt, b: G.P.b.leapt }; }, update(d) { for (const w of ['a', 'b']) if (G.mine(w) && G.P[w].leapt > d.n[w]) { d.n[w] = G.P[w].leapt; G.emit('hop', { w }); } } });
     G.on('hop', ({ w }) => D.duel.add(w)); G.on('spring', ({ w, x, z }) => { if (D.spring) G.remove(D.spring); D.spring = G.cyl({ x, y: 0, z, r: 0.55, h: 0.12, color: 0xff3f78, solid: false }); });
-    D.sign = G.only('b', G.add(G.sign({ text: 'Only Rob sees this', w: 3, h: 1 }))); D.sign.position.set(0, 3.9, 8.5); D.sign.rotation.y = Math.PI;   // (a sign looks to +z)
+    D.sign = G.only('b', G.add(G.sign({ text: 'Only {b} sees this', w: 3, h: 1 }))); D.sign.position.set(0, 3.9, 8.5); D.sign.rotation.y = Math.PI;   // (a sign looks to +z)
   },
-  start(G) { G.tell('a', 'Take the <b>red apple</b>.', { tag: 'ONLY FOR FOXINO' }); G.tell('b', 'Bring it to the <b>green tray</b> behind the doors.', { tag: 'ONLY FOR ROB' }); },
+  start(G) { G.tell('a', 'Take the <b>red apple</b>.', { tag: 'ONLY FOR {A}' }); G.tell('b', 'Bring it to the <b>green tray</b> behind the doors.', { tag: 'ONLY FOR {B}' }); },
   // power and grab run on both devices. What was meant is decided by the device of the one who pressed, then G.emit
   power(G, who, on) { if (!on || !G.mine(who)) return; if (who === 'b') { const p = G.P.b; G.emit('spring', { w: who, x: p.pos.x + Math.sin(p.yaw), z: p.pos.z + Math.cos(p.yaw) }); } else G.pull('a', { x: G.P.a.pos.x + Math.sin(G.P.a.yaw) * 4, y: G.P.a.pos.y + 1, z: G.P.a.pos.z + Math.cos(G.P.a.yaw) * 4 }); },
   update(G) { const s = G.data.spring; if (s) for (const w of ['a', 'b']) if (G.mine(w) && G.P[w].ground && Math.hypot(G.P[w].pos.x - s.position.x, G.P[w].pos.z - s.position.z) < 0.6) G.launch(w, 3.2); },

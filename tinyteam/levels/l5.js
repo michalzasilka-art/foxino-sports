@@ -8,9 +8,9 @@ import * as THREE from '/penalty/lib/three.module.min.js';
 import { makeProps, makeClay, cl, sm, turn } from '../props.js?v=6';
 import { floorMaterial, lantern, candle, string, material } from '../look.js?v=5';
 import { rng, spell, ready } from '../words.js?v=7';
-import { drops, water } from '../things.js?v=9';
-import { WHO } from '../ui.js?v=6';
-import * as PLAY from '../play.js?v=9';
+import { drops, water } from '../things.js?v=10';
+import { WHO } from '../ui.js?v=7';
+import * as PLAY from '../play.js?v=10';
 import * as ends from '../ends.js?v=1';
 
 const PI = Math.PI, TAU = PI * 2, V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), svg = (d) => `<svg viewBox="0 0 24 24"><path d="${d}" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/></svg>`;

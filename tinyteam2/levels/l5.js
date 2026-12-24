@@ -1,17 +1,17 @@
 // TINY TEAM · level 5, DUCK BOAT (Coder 3, 23 Dec 2026): the bath at night. A folded paper boat with a duck's head and a lantern sails over warm violet water, letters swim in it as fish of light.
-// Both paddle: the stick says where to; both the same way = full speed, only one = half. Rob blows a bubble round a fish (it comes up and waits), Foxino throws the net and takes it. Neither can do it alone.
+// Both paddle: the stick says where to; both the same way = full speed, only one = half. {b} blows a bubble round a fish (it comes up and waits), {a} throws the net and takes it. Neither can do it alone.
 // Words: one has the word and its picture, the other one sees the letters on the fish ("?" for the one who reads). Six words in three ponds, then the plug falls into the plughole.
 //        Between pond 1 and 2 a wall of foam with three gates asks a sentence of the packages; two word gates on foot (the wooden tray at the start, the long brush halfway).
 // Where the boat is: the host moves it (sail). The other device reads it from the host's own place on it, and sends its stick as the speed of its player: no events for that.
 // Where a fish is: a formula of G.T; caught, free, in a bubble = events.
 import * as THREE from '/penalty/lib/three.module.min.js';
-import { makeProps, makeClay, cl, sm, turn } from '../props.js?v=6';
+import { makeProps, makeClay, cl, sm, turn } from '../props.js?v=7';
 import { floorMaterial, lantern, candle, string, material } from '../look.js?v=5';
-import { rng, spell, ready } from '../words.js?v=7';
-import { drops, water } from '../things.js?v=9';
-import { WHO } from '../ui.js?v=6';
-import * as PLAY from '../play.js?v=9';
-import * as ends from '../ends.js?v=1';
+import { rng, spell, ready } from '../words.js?v=8';
+import { drops, water } from '../things.js?v=12';
+import { WHO } from '../ui.js?v=9';
+import * as PLAY from '../play.js?v=12';
+import * as ends from '../ends.js?v=9';
 
 const PI = Math.PI, TAU = PI * 2, V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), svg = (d) => `<svg viewBox="0 0 24 24"><path d="${d}" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const WY = -1.3, BIG = 0.82, SEAT = { a: [0.7, 0.5, -0.3], b: [-0.7, 0.5, -0.3] }, FULL = 6.6, SIDE = 19.5, PLUG = 2.3;
@@ -27,7 +27,7 @@ const PLAIN = 0xffe2b0, CHIP = '#5e4634', named = (q) => !!(PLAY.NAMED && q && q
 const NEAR = { A: 'E', E: 'I', I: 'E', O: 'U', U: 'O', B: 'P', P: 'B', C: 'K', K: 'C', G: 'J', J: 'G', S: 'C', M: 'N', N: 'M', T: 'D', D: 'T', F: 'V', V: 'F', W: 'V', L: 'R', R: 'L', H: 'N', Y: 'J' }, ABC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ?';
 
 export default {
-  id: 'l5', name: 'DUCK BOAT', room: 'bath', time: 360, stars: [600, 950, 1250], how: 'Paddle together! Rob blows bubbles, Foxino throws the net. Spell six words!',
+  id: 'l5', name: 'DUCK BOAT', room: 'bath', time: 360, stars: [600, 950, 1250], how: 'Paddle together! {b} blows bubbles, {a} throws the net. Spell six words!',
   area: { x: -40, z: -26, w: 80, d: 212 }, light: { moon: [-0.45, 0.4, -0.8], dip: 0.1 },
   powers: { a: { id: 'net', name: 'NET', icon: svg('M4 6c5-3 11-3 16 0-1 8-4 12-8 14-4-2-7-6-8-14zM8 5l5 14M16 5l-5 14M5 10h14M7 14h10') }, b: { id: 'bubble', name: 'BUBBLES', icon: svg('M10 21a6 6 0 1 0 0-12 6 6 0 0 0 0 12zM7.500 14a3 3 0 0 1 2-2M18 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19 15.500a1.500 1.500 0 1 0 0-3 1.500 1.500 0 0 0 0 3z') } },
   at: { a: { x: 1.2, z: -4 }, b: { x: -1.2, z: -4 }, yaw: 0 },
@@ -62,8 +62,8 @@ export default {
   },
 
   // from GO on: one has the sentence, the other one knows the place (until the first word gate asks)
-  start(G) { G.tell('b', 'Say to Foxino: “Go to the <b>boat</b>!”', { tag: 'YOU HAVE THE WORDS' }); G.tell('a', 'The <b>boat</b> is behind the <b>doors</b>.', { tag: 'SHOW ROB THE WAY' }); G.data.first = 1; },
-  // Rob: a bubble round the fish in front of the boat. Foxino: the net over a fish in a bubble. Alone: the button does what is next
+  start(G) { G.tell('b', 'Say to {a}: “Go to the <b>boat</b>!”', { tag: 'YOU HAVE THE WORDS' }); G.tell('a', 'The <b>boat</b> is behind the <b>doors</b>.', { tag: 'SHOW {B} THE WAY' }); G.data.first = 1; },
+  // {b}: a bubble round the fish in front of the boat. {a}: the net over a fish in a bubble. Alone: the button does what is next
   power(G, who, on) {
     const D = G.data, T = G.T; if (!on || !G.mine(who) || !D.ride || !D.ride.off || D.sink || D.end) return; const w = G.mode === 'solo' ? (D.aim.a >= 0 ? 'a' : 'b') : who; if (T < D.cool[w]) return; D.cool[w] = T + 0.7; const i = D.aim[w];
     if (i < 0) { G.emit('nil', { w }); if (w === 'a' && D.q) G.say(who, D.fish.some((f) => f.st === 'bub') ? 'Too far! Paddle to the bubble.' : `First ${WHO.b} blows a bubble!`, 1500); return; } if (w === 'a') G.emit('net', { i }); else { const p = at(D.fish[i], T, {}); G.emit('bub', { i, x: +p.x.toFixed(2), z: +p.z.toFixed(2) }); } },
@@ -136,7 +136,7 @@ function newWord(G, D, no, seed) {
 }
 const track = (f, T, o) => { const a = f.w * T + f.p; o.x = f.hx + f.rx * Math.cos(a); o.z = f.hz + f.rz * Math.sin(a); o.yaw = Math.atan2(-f.rx * Math.sin(a) * f.w, f.rz * Math.cos(a) * f.w); return o; };
 function at(f, T, o) { track(f, T, o); if (f.st === 'bub') { o.x = f.x; o.z = f.z; } else if (f.from) { const u = f.st === 'off' ? 0 : sm((T - f.t) / 1.6); if (u >= 1) f.from = null; else { o.x = f.from.x + (o.x - f.from.x) * u; o.z = f.from.z + (o.z - f.from.z) * u; } } return o; }
-// which fish Rob's bubble would take (in front of the boat), which bubble Foxino's net reaches
+// which fish {b}'s bubble would take (in front of the boat), which bubble {a}'s net reaches
 function aims(G, D) {
   const b = D.b, T = G.T; let ia = -1, ib = -1, da = 14, db = 1e9; D.fish.forEach((f, i) => { if (T < f.born + 0.3) return; at(f, T, o1); const dx = o1.x - b.x, dz = o1.z - b.z, d = Math.hypot(dx, dz); if (f.st === 'bub') { if (d < da) { da = d; ia = i; } return; } if (f.st !== 'swim' || d > 13.5) return; const a = Math.abs(turn(b.yaw, Math.atan2(dx, dz))); if (a > 1 && d > 4.5) return; const s = d + a * 9 - (i === D.aim.b ? 1.2 : 0); if (s < db) { db = s; ib = i; } });
   if (D.fish.filter((f) => f.st === 'bub').length > 1) ib = -1; D.aim.a = ia; D.aim.b = ib; G.hot('a', 'power', ia >= 0); G.hot('b', 'power', ib >= 0);
@@ -262,7 +262,7 @@ function shoal(G, D, K) {
   const bub = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 16, 10), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending, vertexShader: 'varying vec3 vN, vP; void main() { vec4 p = modelViewMatrix * instanceMatrix * vec4(position, 1.0); vP = -p.xyz; vN = normalMatrix * mat3(instanceMatrix) * normal; gl_Position = projectionMatrix * p; }', fragmentShader: 'varying vec3 vN, vP; void main() { vec3 n = normalize(vN), v = normalize(vP); float e = 1.0 - abs(dot(n, v)), s = pow(max(0.0, dot(n, normalize(vec3(-0.5, 0.8, 0.5)))), 26.0); vec3 c = mix(vec3(0.55, 0.42, 0.95), vec3(1.0, 0.55, 0.8), 0.5 + 0.5 * sin(n.y * 5.0 + n.x * 3.0)); gl_FragColor = vec4(c * (0.08 + 0.75 * e * e * e) + s * vec3(0.7, 0.6, 0.5), 1.0);\n#include <colorspace_fragment>\n}' }), 6); bub.frustumCulled = false; bub.userData.noCast = true; bub.count = 0; bub.renderOrder = 7; bub.name = 'bubbles'; D.bubs = G.add(bub); D.shots = [];
   // rings on the water
   const RN = low ? 14 : 22, rg = new THREE.InstancedMesh(new THREE.PlaneGeometry(2, 2).rotateX(-PI / 2), new THREE.MeshBasicMaterial({ map: ringPic(), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }), RN); rg.frustumCulled = false; rg.userData.noCast = true; rg.renderOrder = 3; rg.name = 'rings'; D.rings = G.add(rg); D.RG = Array.from({ length: RN }, () => ({ t: 9, d: 1, x: 0, z: 0, s: 1, k: 1 })); let rn = 0; D.ring = (x, z, s = 2, k = 1, d = 1.3) => Object.assign(D.RG[rn++ % RN], { t: 0, d, x, z, s, k });
-  // the mark under the fish that is next: Rob's before the bubble, Foxino's round a bubble
+  // the mark under the fish that is next: {b}'s before the bubble, {a}'s round a bubble
   D.mark = ['a', 'b'].map((w) => { const m = new THREE.Mesh(new THREE.RingGeometry(1.5, 1.72, 30, 1).rotateX(-PI / 2), new THREE.MeshBasicMaterial({ color: w === 'a' ? 0xffc46a : 0x8af0ff, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); m.userData.noCast = true; m.renderOrder = 4; m.visible = false; G.add(m); if (G.mode !== 'solo') G.only(w, m); return m; });
   // the net: a golden web that flies out and comes back
   const nc = document.createElement('canvas'); nc.width = nc.height = 256; const n = nc.getContext('2d'); n.strokeStyle = '#ffd890'; n.lineWidth = 5; for (let i = 0; i < 10; i++) { const a = i / 10 * TAU; n.beginPath(); n.moveTo(128, 128); n.lineTo(128 + Math.cos(a) * 118, 128 + Math.sin(a) * 118); n.stroke(); } for (let k = 1; k <= 4; k++) { n.beginPath(); for (let i = 0; i <= 10; i++) { const a = i / 10 * TAU, r = k * 29.5; n.lineTo(128 + Math.cos(a) * r, 128 + Math.sin(a) * r); } n.stroke(); } const nt = new THREE.CanvasTexture(nc); nt.colorSpace = THREE.SRGBColorSpace;

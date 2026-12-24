@@ -10,7 +10,7 @@ sys.dont_write_bytecode = True
 from hu_lib import *  # noqa: E402
 import hk_street as ST  # noqa: E402
 
-SPEC, U, Q, PITCH, OV, OE, TH = ST.SPEC, ST.U, ST.Q, ST.PITCH, ST.OV, ST.OE, ST.TH
+SPEC, U, Q, PITCH, OV, OE, TH = ST.SPEC, ST.U, ST.Q, ST.PITCH, ST.OV - .16, ST.OE - .11, ST.TH          # (the boards end a little earlier: the thick roll of snow hangs over them as far as the whole roof of High, not further)
 
 # where the snow slid off the roof at the way: middle along the house, half length, how far up
 SLID = {'home_l1': (2.7, 1.9, 1.25), 'home_l2': (-2.6, 1.6, 1.1), 'home_l3': (-1.5, 2.2, 1.5), 'home_r1': (-2.9, 1.9, 1.3), 'home_r2': (2.0, 1.7, 1.15), 'home_r3': (1.0, 2.2, 1.45), 'home_bl': (2.4, 2.0, 1.3), 'home_br': (-2.2, 2.0, 1.3)}
@@ -28,7 +28,7 @@ def roofsnow(b, W, L, yr, name, sg, seed, q=0, th=TH + .06, PITCH=PITCH, spot=No
     xs = [(sx, i, None) for sx in (-1,) for i in range(len(E))] + [(-1, None, t) for t in inn] + [(1, None, t) for t in reversed(inn[:-1])] + [(1, i, None) for i in reversed(range(len(E)))]
     nv = nv or (12 if q == 0 else 6)
     vs = [(-1, i, None) for i in range(len(E))] + [(0, None, -1 + 2 * (k + 1) / (nv + 1)) for k in range(nv)] + [(1, i, None) for i in reversed(range(len(E)))]
-    R = .75
+    R = 1.2
     info = {}
 
     def pt(X_, V_):
@@ -109,7 +109,7 @@ def shingles(b, W, L, yr, name, sg, seed, slide, q=0):
     pipe(b, Q(sg * x, sv - sl * .92, board(x) + .15), Q(sg * x, sv + sl * .92, board(x) + .15), .075, .068, lambda p, n, i, j: col('log', 1.35 if n.z > .3 else .8), 7, ends=True)
     for e in (-.7, 0, .7):
         y = sv + sl * e
-        rbeam(b, Q(sg * (x + .06), y, board(x + .06) + .02), Q(sg * (x + .11), y, board(x + .11) + .27), .05, .035, 'iron', up=U, r=.01, skip='')
+        rbeam(b, Q(sg * (x + .05), y, board(x + .05) - .04), Q(sg * (x + .11), y, board(x + .11) + .27), .05, .035, 'iron', up=U, r=.01, skip='')
         roll(b, [Q(sg * x, y + d, board(x) + .215) for d in (-.36, -.12, .12, .36)], .12, .07, seed=seed + int(e * 10))
     return b
 
@@ -180,20 +180,20 @@ def uhome(name, q=0):
             if big:
                 rbeam(b, Q(x, -c + .05, z - .22), Q(x, -L + .34, z - .22), .16, .18, 'log', r=.035, skip='FT', tone=(1, .9, .5))
                 rbeam(b, Q(x, -c + .05, z - .38), Q(x, -L + .60, z - .38), .13, .15, 'log', r=.03, skip='FT', tone=(1, .85, .5))
-        for r_, k in (((-L + .5, L - .5), 24),):                        # icicles under the eaves at the way and under the gable
+        for r_, k in (((-L + .95, L - .95), 23),):                        # icicles under the eaves at the way and under the gable
             for i in range(k):
                 v = r_[0] + (r_[1] - r_[0]) * (i + .8 * h2(i, seed)) / k
                 if abs(v - SLID[name][0]) < SLID[name][1] * .8 or h2(i, seed + 40) < .22:
                     continue
                 H = .10 + .55 * h2(i * 1.7, seed + 4) ** 2.2
-                icicle(b, Q(sg * (W + .10 + .06 * h2(i, 7)), v, board(W) - .10), H, .020 + .038 * H, 3)
+                icicle(b, Q(sg * (W + .04 + .06 * h2(i, 7)), v, board(W) - .10), H, .020 + .038 * H, 3)
         for sd in (-1, 1):
             for i in range(9):
-                x = .5 + (W - .7) * (i + .7 * h2(i, seed + sd)) / 9
+                x = .5 + (W - 1.3) * (i + .7 * h2(i, seed + sd)) / 9
                 if h2(i, seed + sd * 3) < .35:
                     continue
                 H = .10 + .36 * h2(i * 2.7, seed + 8 + sd) ** 2
-                icicle(b, Q(sd * x, -L - .10, board(x) - .10), H, .020 + .032 * H, 3)
+                icicle(b, Q(sd * x, -L - .06, board(x) - .10), H, .020 + .032 * H, 3)
     else:
         for x in (-a + .16, 0, a - .16):
             b.beam(Q(x, -c + .05, board(x) - .42), Q(x, -L + .02, board(x) - .42), .2, .26, 'log', skip='TF', tone=(1, .9, .6))
@@ -223,7 +223,11 @@ def uhome(name, q=0):
             b.sheet(G, f, up=n, m='T')
         else:
             stones(b, o, u, n, (-r, r), (zf - 3.0, zf), ('stone', 'stone2'), seed=seed + i, w=(.55, 1.15) if fine else (1.0, 1.9), h=.42 if fine else .75, d=.07)
-            b.quad([o - u * r + Z * lo, o + u * r + Z * lo, o + u * r + Z * (zf - 3.0), o - u * r + Z * (zf - 3.0)], col('stone2', .7), n)
+            zs = zf - 3.0
+            if fine and lo < zs - .8:                                    # (where the hill falls away: bigger stones further down)
+                zs = max(lo, zf - 5.2)
+                stones(b, o, u, n, (-r, r), (zs, zf - 3.0), ('stone', 'stone2'), seed=seed + i + 60, w=(.9, 1.7), h=.72, d=.08)
+            b.quad([o - u * r + Z * lo, o + u * r + Z * lo, o + u * r + Z * zs, o - u * r + Z * zs], col('stone2', .7), n)
         # the timber
         span = (lambda z: (-half(z), half(z))) if k in ('up', 'down') else (lambda z: (-r, r))
         if barn:
@@ -324,7 +328,7 @@ def uhome(name, q=0):
             if k == 'down' or not fine:
                 window(b, o + u * v + Z * z, u, n, ww, hh, lit=lit, q=0 if k != 'down' else 1, shut=sh if k != 'down' else None, sill=k != 'down')
                 continue
-            off = (.075 if 'stone' in base else .02) if low else .13 if small else .078
+            off = (.088 if 'stone' in base else .02) if low else .13 if small else .078
             near = [abs(v - x) for j, (x, zz) in enumerate(S[k]) if j != i and abs(zz - z) < 1]
             if sh and min(near + [9]) < 2.35:
                 sh = sh if min(near) > 2.2 else None
@@ -333,11 +337,11 @@ def uhome(name, q=0):
     if S.get('balc'):
         k = S['balc']
         o, u, n = B0[k]
-        r = (c - .5) if k == 'way' else (a - .35)
+        r = (c - (.82 if fine else .5)) if k == 'way' else (a - .35)      # (no beam nearer to the way than today's)
         z = bz[k]
         rf = (lambda v: under(a + .9) - z) if k == 'way' else (lambda v: under(v - r) - z - .05)
         if fine:
-            ubalcony(b, o - u * r + Z * z, u, n, 2 * r, 0, depth=1.0, high=.94, posts=5 if k == 'way' else 4, seed=seed, roof=rf, kind=0 if seed % 2 else 1, wb=.235)
+            ubalcony(b, o - u * r + Z * z, u, n, 2 * r, 0, depth=.87 if k == 'way' else .93, high=.94, posts=5 if k == 'way' else 4, seed=seed, roof=rf, kind=0 if seed % 2 else 1, wb=.235)
         else:
             balcony(b, o - u * r + Z * z, u, n, 2 * r, 0, 0, depth=1.0, high=.94, posts=4 if k == 'way' else 3, seed=seed, roof=rf, step=.55)
     if S.get('door'):
@@ -459,10 +463,10 @@ def udoor(b, B, at, base, seed, q, zf):
     b.lathe([(.055, 0), (.048, .014), (.0, .02)], 6, 'gold', at=P(.42, .92, e + .05), axis=n)
     pipe(b, P(.42, .92, e + .06), P(.42, .92, e + .11), .012, .012, 'gold', 5)
     rbox(b, P(.36, .92, 0), u, n, Z, (-.10, .08), (e + .10, e + .125), (-.014, .014), 'gold', r=.01)
-    for y0, d in ((-1.5, .95), (-1.5, 1.35)):                           # two steps under snow
+    for y0, d in ((-1.5, .88), (-1.5, 1.17)):                           # two steps under snow
         hh = .06 if d < 1 else -.13
         rbox(b, c, u, n, Z, (-1.0 - (d - .95), 1.0 + (d - .95)), (0, d), (y0, hh), 'stone', r=.05, skip='FD', tone=(1.0, .9, .6))
-        pillow(b, P(0, hh - .005, 0), u, n, Z, (-.97 - (d - .95), .97 + (d - .95)), (.0 if d < 1 else .9, d - .02), .10, R=.10, nc=2, ns=2, over=.035, seed=seed, hang=.02, prof=0)
+        pillow(b, P(0, hh - .005, 0), u, n, Z, (-.97 - (d - .95), .97 + (d - .95)), (.0 if d < 1 else .83, d - .02), .10, R=.10, nc=2, ns=2, over=.035, seed=seed, hang=.02, prof=0)
     # the little roof on two curved brackets
     s = (n + Z * -.34).normalized()
     t = (Z + n * .34).normalized()
@@ -498,7 +502,7 @@ def ugate(b, B, at, seed, q):
     e = .08
     for x0, x1, y0, y1, sk in ((-1.74, -1.50, -1.2, 2.55, 'FD'), (1.50, 1.74, -1.2, 2.55, 'FD'), (-1.95, 1.95, 2.55, 2.82, 'F')):
         rbox(b, c, u, n, Z, (x0, x1), (0, e + .12), (y0, y1), 'beam', r=.04, skip=sk, tone=(1.05, 1, .6))
-    b.quad([P(-1.5, -1.2, e), P(1.5, -1.2, e), P(1.5, 2.56, e), P(-1.5, 2.56, e)], col('gate', .28), n)
+    b.quad([P(-1.5, -1.2, e + .014), P(1.5, -1.2, e + .014), P(1.5, 2.56, e + .014), P(-1.5, 2.56, e + .014)], col('gate', .28), n)      # (in front of the thickest stone)
     for i in range(12):
         x0 = -1.5 + 3 * i / 12
         rbox(b, c, u, n, Z, (x0 + .005, x0 + .245), (0, e + .035 + .008 * (i % 2)), (-1.2, 2.55), col('gate', .8 + .4 * h2(i, seed)), r=.018, skip='FDT', grad=.2)

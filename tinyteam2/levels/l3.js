@@ -1,13 +1,13 @@
 // TINY TEAM · level 3: WHERE IS IT? (Coder 3, 23 Dec 2026). The children's room in the night, a tent of light at its end. Seven puzzle pieces are lost.
-// Foxino has a lantern with moonlight in it: it shows what is hidden, and the stars of light carry you only while it shines on them. Rob has the magnet: he lifts toys in a violet cloud of light, also with Foxino on top.
+// {a} has a lantern with moonlight in it: it shows what is hidden, and the stars of light carry you only while it shines on them. {b} has the magnet: he lifts toys in a violet cloud of light, also with {a} on top.
 // One of them can read where the piece is ("It is under the red car."), the other one has the tool for it.
 // The way (z): the rug 0 .. 26 (pieces 1, 2) | gate 31 | under the bed 34 .. 74: the puddle 41 .. 50, pieces 3, 4 | gate 80 | the toy chest 92 .. 114, 3.4 high (pieces 5, 6) | gate 126 | the puzzle 150 (piece 7: both carry it)
 import * as THREE from '/penalty/lib/three.module.min.js';
-import { makeProps, dressed as part, makeClay, cl, sm, mix, turn } from '../props.js?v=6';
-import { place } from '../words.js?v=7';
+import { makeProps, dressed as part, makeClay, cl, sm, mix, turn } from '../props.js?v=7';
+import { place } from '../words.js?v=8';
 import { material, floorMaterial, lantern, mushroom, string } from '../look.js?v=5';
-import { iconHtml } from '../icons.js?v=2';
-import * as ends from '../ends.js?v=1';
+import { iconHtml } from '/shared/future/icons.js?v=1';
+import * as ends from '../ends.js?v=9';
 
 const RAIN = ['red', 'orange', 'yellow', 'green', 'blue', 'purple', 'pink'], CHEST = 92, TOP = 3.4, BOARD = 150, N = 7;
 const HUES = { red: 0xd8342a, orange: 0xf07a1e, yellow: 0xf0b020, green: 0x2f9a52, blue: 0x2f6fe0, purple: 0x8450e0, pink: 0xe86aa8, paper: 0xc9a878 }, MOON = 0xb4c4ff, VIOLET = 0xa678ff;
@@ -29,7 +29,7 @@ export default {
     D.search.push(shine(G, 'b', [[place('next to', 'ball', cb), 10.4, 0, 20.5], [place('between', 'ball', cb, 'drum', cd), 3.7, 0, 20.5], [place('on', 'drum', cd), 0.6, 1.7, 20.5], [place('behind', 'teddy'), -8, 0, 23.6, 1], [place('in front of', 'teddy'), -8, 0, 17.4]]));
     D.bars.push(K.bar({ z: 27.4, w: 29, text: '2 PIECES FIRST', far: 45 })); G.gate({ x: 0, y: 0, z: 31, wall: 29, near: 3.2, wallColor: 0x6a3a22, color: 0x7a4626 });
 
-    // ---------- 3, 4: under the bed. The puddle: only the glow stars, then the ruler for Foxino
+    // ---------- 3, 4: under the bed. The puddle: only the glow stars, then the ruler for {a}
     G.zone({ x: 0, y: -0.2, z: 45.5, w: 29, d: 8.6, h: 0.31 }, (w) => { K.snd('splash'); if (D.dry && D.dry[w] && G.mine(w)) G.P[w].safe.copy(D.dry[w]); G.back(w); });
     for (const [x, z, y] of [[0.6, 42.3, 0.5], [-1.6, 44.4, 0.8], [0.8, 46.6, 0.8], [-0.4, 48.7, 0.5]]) star(G, D, K, x, y, z);
     D.ruler = magnetic(G, D, K, 'ruler', { color: 'yellow', size: 0.36, wide: 1.8, x: 6.5, z: 57, yaw: Math.PI / 2, lim: [41, 60], hold: 5.6, goal: { x: 4.6, y: -0.04, z: 45.5, r: 5 } });
@@ -39,7 +39,7 @@ export default {
     D.search.push(shine(G, 'b', [[place('in', 'shoe', s1), 6.6, 2.5, 70.4], [place('in', 'shoe', s2), -5.6, 2.5, 70.4], [place('next to', 'shoe', s1), 11, 0, 68.5], [place('between', 'shoe', s1, 'shoe', s2), 0.6, 0, 68.5], [place('next to', 'shoe', s2), -10.4, 0, 68.5]]));
     D.bars.push(K.bar({ z: 76.4, w: 29, text: '4 PIECES FIRST', color: 0x4c2c58, far: 45 })); G.gate({ x: 0, y: 0, z: 80, wall: 29, near: 3.2, wallColor: 0x4a2a52, color: 0x5a3a7a });
 
-    // ---------- 5, 6: the toy chest. Rob lifts Foxino up on the block, Foxino lights the stars for Rob
+    // ---------- 5, 6: the toy chest. {b} lifts {a} up on the block, {a} lights the stars for {b}
     D.block = magnetic(G, D, K, 'block', { color: 'green', size: 0.3, part: { nx: 4, nz: 4 }, x: 5, z: 86.5, lim: [84, 94], up: 3.55, hold: 3, h: 1.2 });
     for (const [x, z, y] of [[-3.4, CHEST - 1.1, 0.75], [-5.6, CHEST - 1.1, 1.6], [-7.8, CHEST - 1.1, 2.45]]) star(G, D, K, x, y, z);
     const c1 = G.pick(['red', 'blue', 'purple']), c2 = G.pick(['pink', 'orange']); K.far(K.thing('cup', { color: c1, size: 0.24, x: -6, y: TOP, z: 97, yaw: 0.6, name: `${c1} cup` })); K.far(K.thing('crown', { size: 0.3, x: 1, y: TOP, z: 97 })); K.far(K.thing('book', { color: c2, size: 0.26, x: 8, y: TOP, z: 97, yaw: 0.2 }));
@@ -81,7 +81,7 @@ export default {
 
   update(G, dt) {
     const D = G.data, K = D.K, a = G.P.a, b = G.P.b; D.T += dt; D.dry = D.dry || {}; for (const w of ['a', 'b']) { const p = G.P[w]; if (p.ground && !p.out && Math.abs(p.pos.z - 45.5) > 5.2) (D.dry[w] = D.dry[w] || new THREE.Vector3()).copy(p.pos); }   // (the last dry place: the water brings him back to it)
-    // the light of the torch: on the device Foxino belongs to
+    // the light of the torch: on the device {a} belongs to
     if (D.torch && G.mine('a') && !a.out) {
       const lit = (x, y, z, far = 9.5) => { const dx = x - a.pos.x, dz = z - a.pos.z, d = Math.hypot(dx, dz); return d < far && Math.abs(y - a.pos.y) < 5 && (d < 1 || Math.abs(turn(a.yaw, Math.atan2(dx, dz))) < 0.46); };
       D.stars.forEach((s, i) => { if (lit(s.x, s.y, s.z, 13) && s.until < G.T + 0.9 && G.T - s.asked > 0.4) { s.asked = G.T; G.emit('lit', { i }); } });
@@ -111,13 +111,13 @@ const all = (G, f) => ['a', 'b'].every((w) => !G.P[w].out && f(G.P[w]));
 const STEPS = [
   { s: 0, done: (G, D) => D.n > 0 }, { s: 1, done: (G, D) => D.n > 1 },
   { on(G, D) { D.bars[0].open(); G.big('WELL DONE!', 'The way is open.'); tip(G, null, null); }, done: (G) => all(G, (p) => p.pos.z > 32.4) },
-  { on(G, D) { tip(G, 'Shine your <b>lantern</b> on the <b>stars</b>. Rob can walk on them.', 'Jump on the <b>stars</b> when Foxino shines on them.'); D.goal.visible = true; }, done: (G) => G.P.b.pos.z > 50.4 && G.P.b.ground },
-  { on(G, D) { tip(G, 'Wait for Rob. He is making a <b>bridge</b>.', 'Lift the <b>yellow ruler</b>. Put it over the water for Foxino.'); }, done: (G) => all(G, (p) => p.pos.z > 50.4 && p.ground) },
+  { on(G, D) { tip(G, 'Shine your <b>lantern</b> on the <b>stars</b>. {b} can walk on them.', 'Jump on the <b>stars</b> when {a} shines on them.'); D.goal.visible = true; }, done: (G) => G.P.b.pos.z > 50.4 && G.P.b.ground },
+  { on(G, D) { tip(G, 'Wait for {b}. He is making a <b>bridge</b>.', 'Lift the <b>yellow ruler</b>. Put it over the water for {a}.'); }, done: (G) => all(G, (p) => p.pos.z > 50.4 && p.ground) },
   { s: 2, done: (G, D) => D.n > 2 }, { s: 3, done: (G, D) => D.n > 3 },
   { on(G, D) { D.bars[1].open(); G.big('WELL DONE!', 'The way is open.'); tip(G, null, null); }, done: (G) => all(G, (p) => p.pos.z > 81.4) },
-  { on(G) { tip(G, 'Climb on the <b>green block</b> and wait.', 'Lift the <b>green block</b> with Foxino on it. Take him to the <b>top</b>.'); }, done: (G) => G.P.a.pos.z > CHEST && G.P.a.pos.y > TOP - 0.2 && G.P.a.ground },
+  { on(G) { tip(G, 'Climb on the <b>green block</b> and wait.', 'Lift the <b>green block</b> with {a} on it. Take him to the <b>top</b>.'); }, done: (G) => G.P.a.pos.z > CHEST && G.P.a.pos.y > TOP - 0.2 && G.P.a.ground },
   { s: 4, done: (G, D) => D.n > 4 },
-  { on(G) { tip(G, 'Go to the edge. Shine on the <b>stars</b> for Rob.', 'Jump up on the <b>stars</b>. Foxino has the light.'); }, done: (G) => all(G, (p) => p.pos.z > CHEST && p.pos.y > TOP - 0.2 && p.ground) },
+  { on(G) { tip(G, 'Go to the edge. Shine on the <b>stars</b> for {b}.', 'Jump up on the <b>stars</b>. {a} has the light.'); }, done: (G) => all(G, (p) => p.pos.z > CHEST && p.pos.y > TOP - 0.2 && p.ground) },
   { s: 5, done: (G, D) => D.n > 5 },
   { on(G) { G.big('SIX PIECES!', 'Go down and through the last doors.'); tip(G, null, null); }, done: (G) => all(G, (p) => p.pos.z > 127.4) },
   { last: true, on(G, D) { D.last.lock(false); tip(G, 'The last piece is <b>heavy</b>. Take it <b>together</b>!', 'The last piece is <b>heavy</b>. Take it <b>together</b>!'); G.big('THE LAST PIECE', 'Carry it to the puzzle.'); }, done: null },
@@ -125,7 +125,7 @@ const STEPS = [
 const tip = (G, a, b) => { G.tell('a', a); G.tell('b', b); };
 function enter(G, k) {
   const D = G.data, S = STEPS[k]; D.step = k; if (S.on) S.on(G, D);
-  if (S.s != null) { const q = D.search[S.s], w = G.other(q.r), n = { a: 'FOXINO', b: 'ROB' }; q.step = k; G.tell(q.r, `“${q.spots[q.right].text}”`, { tag: `READ IT TO ${n[w]}` }); G.tell(w, q.kind === 'lift' ? 'Listen to Foxino. Lift the right toy with your <b>magnet</b>.' : 'Listen to Rob. Shine your <b>lantern</b> on the right place.', { tag: `LISTEN TO ${n[q.r]}` }); for (const s of q.spots) { if (!s.mark) s.mark = D.K.mark(w); const y = q.kind === 'lift' ? s.m.solid.y + s.m.solid.h + 1.1 : s.y + 1.2; s.mark.at(q.kind === 'lift' ? s.m.solid.x : s.x, y, q.kind === 'lift' ? s.m.solid.z : s.z); } }
+  if (S.s != null) { const q = D.search[S.s], w = G.other(q.r), n = { a: '{A}', b: '{B}' }; q.step = k; G.tell(q.r, `“${q.spots[q.right].text}”`, { tag: `READ IT TO ${n[w]}` }); G.tell(w, q.kind === 'lift' ? 'Listen to {a}. Lift the right toy with your <b>magnet</b>.' : 'Listen to {b}. Shine your <b>lantern</b> on the right place.', { tag: `LISTEN TO ${n[q.r]}` }); for (const s of q.spots) { if (!s.mark) s.mark = D.K.mark(w); const y = q.kind === 'lift' ? s.m.solid.y + s.m.solid.h + 1.1 : s.y + 1.2; s.mark.at(q.kind === 'lift' ? s.m.solid.x : s.x, y, q.kind === 'lift' ? s.m.solid.z : s.z); } }
 }
 
 // ---------- the searches
@@ -133,14 +133,14 @@ const lift = (G, r, ms, name, colors) => ({ r, kind: 'lift', step: -1, right: Ma
 const shine = (G, r, l) => ({ r, kind: 'torch', step: -1, right: Math.floor(G.rnd(0, l.length)), spots: l.map(([text, x, y, z, back]) => ({ text, x, y, z, back })) });
 function reveal(G, D, K, S, q, out) {
   const n = D.n, m = jig(RAIN[n], 0.15); m.rotation.x = -Math.PI / 2; m.rotation.order = 'YXZ'; G.add(m); const y = S.kind === 'lift' ? q.y : q.y; const o = out || [q.x, y, q.z]; D.piece = { n, m, x: o[0], y: o[1], z: o[2], from: { x: q.x, y, z: q.z }, t: 0, got: 0, asked: -9 }; for (const s of S.spots) if (s.mark) s.mark.off(); K.snd('piece', n); G.fx.confetti(new THREE.Vector3(q.x, y + 1, q.z), 0.5, 12); if (S.kind === 'lift') hop(D, D.piece); tip(G, 'There it is! <b>Take it!</b>', 'There it is! <b>Take it!</b>'); }
-// a piece never lies inside a toy: when Rob puts one down on it, it hops to a free place in front (every device works out the same place)
+// a piece never lies inside a toy: when {b} puts one down on it, it hops to a free place in front (every device works out the same place)
 function hop(D, p) {
   const free = (x, z) => Math.abs(x) < 12.4 && !D.mag.some((m, i) => { if (i === D.held) return false; const s = m.solid, q = m.down || s; return Math.hypot(x - q.x, z - q.z) < Math.max(s.w, s.d) / 2 + 0.7; });
   if (free(p.x, p.z)) return; const x0 = p.x, z0 = p.z; for (let r = 1; r < 8; r += 0.7) for (let k = 0; k < 9; k++) { const a = Math.PI + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.35, x = x0 + Math.sin(a) * r, z = z0 + Math.cos(a) * r; if (!free(x, z)) continue; const m = p.m.position; p.from = p.t > 0.3 ? { x: m.x, y: m.y - 1.05, z: m.z } : p.from; if (p.t > 0.3) p.t = 0.12; p.x = x; p.z = z; return; }
 }
 function nothing(G, K, q) { G.lose(4, { x: q.x, y: q.y, z: q.z }); K.snd('wrong'); G.fx.dust(new THREE.Vector3(q.x, q.y + 0.3, q.z), 0.9); G.big('NOT HERE!', '', 800); }
 
-// ---------- toys the magnet can lift. They ride in front of Rob; whoever stands on one rides along
+// ---------- toys the magnet can lift. They ride in front of {b}; whoever stands on one rides along
 function magnetic(G, D, K, name, o) {
   const m = K.thing(name, { ...o, safe: false }), s = m.solid; Object.assign(m, { home: { x: s.x, y: s.y, z: s.z }, lim: o.lim, up: o.up || 2.3, hold: o.hold || 1.5 + Math.max(s.w, s.d) / 2, goal: o.goal || null, locked: false, t: 0, down: null }); D.mag.push(m); const i = D.mag.length - 1; let last = 0;
   G.mover(m, (T) => { const dt = cl(T - last, 0, 0.1), p = G.P.b; last = T;

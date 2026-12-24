@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from '/penalty/lib/GLTFLoader.js';
 import { MeshoptDecoder } from '/adventures/lib/meshopt_decoder.module.js';
-import { makeDay, material, fit, LIGHT, PLANETS, USE, WAY, PEARL, SMOKE, STEEL } from './future.js?v=1';
+import { makeDay, material, fit, LIGHT, LIGHTS as PLANETS, USE, WAY, PEARL, SMOKE, STEEL } from './future.js?v=1';
 const R = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.toneMapping = THREE.NoToneMapping; document.body.append(R.domElement);
 const S = new THREE.Scene();
 const sky = (a, b, c) => { const k = document.createElement('canvas'); k.width = 64; k.height = 256; const x = k.getContext('2d'), g = x.createLinearGradient(0, 0, 0, 256); g.addColorStop(0, a); g.addColorStop(0.5, b); g.addColorStop(0.52, c); g.addColorStop(1, c); x.fillStyle = g; x.fillRect(0, 0, 64, 256); const t = new THREE.CanvasTexture(k); t.colorSpace = THREE.SRGBColorSpace; t.mapping = THREE.EquirectangularReflectionMapping; return t; };

@@ -1,16 +1,16 @@
-// TINY TEAM · level 7, PAPER PLANE (Coder 1, 23 Dec 2026): the garden. Both sit on one paper plane: Foxino steers left and right, Rob steers up and down. The power button of both = slowly.
+// TINY TEAM · level 7, PAPER PLANE (Coder 1, 23 Dec 2026): the garden. Both sit on one paper plane: {a} steers left and right, {b} steers up and down. The power button of both = slowly.
 // Words: a hedge closes the way, it has three round windows with a word over each. One reads the sentence, the other one sees the words, and only together they get through the right window. A wrong one is a net: back a little, that window closes.
 // The way runs along +z: garden table with a word gate, flight (drops, big flowers, hedge, wind from the side, hedge), a stone wall to land on (contest, word gate, the second plane), flight (paper birds, wind from below, hedges), the little house.
-// Where the plane is: z = one formula of G.T, changed only by events, so it is the same on both devices. x belongs to Foxino's device, y to Rob's: each one works out his own and reads the other one from the partner's place.
+// Where the plane is: z = one formula of G.T, changed only by events, so it is the same on both devices. x belongs to {a}'s device, y to {b}'s: each one works out his own and reads the other one from the partner's place.
 // The look (MAGIC.md): the garden at night under the northern lights: glowing mushrooms, fireflies, big flowers with a light in their heart, strings of lights. The plane carries two lanterns and leaves two ribbons of stars; after the landing it flies away by itself.
-import { batch, puffs, drops, sections, lampion, rug, ease, clamp as cl } from '../things.js?v=9';
+import { batch, puffs, drops, sections, lampion, rug, ease, clamp as cl } from '../things.js?v=12';
 import { LIGHT, string, floorMaterial, mushroom } from '../look.js?v=5';
 import { makeClay } from '../clay.js?v=5';
 import * as THREE from '/penalty/lib/three.module.min.js';
-import { ring, rng } from '../words.js?v=7';
-import { part } from '../parts.js?v=7';
-import { WHO } from '../ui.js?v=6';
-import * as ends from '../ends.js?v=1';
+import { ring, rng } from '../words.js?v=8';
+import { part } from '../parts.js?v=8';
+import { WHO } from '../ui.js?v=9';
+import * as ends from '../ends.js?v=9';
 import { LOOK, KIND } from '../tones.js?v=4';
 const SLOW = '<svg viewBox="0 0 24 24"><path d="M4 11a8 7 0 0 1 16 0c-1.500-1.300-3-1.300-4 0-1.200-1.300-2.800-1.300-4 0-1.200-1.300-2.800-1.300-4 0-1-1.300-2.500-1.300-4 0zM5 12l6 8M19 12l-6 8M12 12v8" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const WING = new THREE.Vector3(), H = LOOK.garden, SIZE = 0.45, SEAT = { a: 0.75, b: -1.05 }, SIT = 1.42, WIN = 3, GAPX = 7.4, XX = 9.4, YY = [2.4, 11.4], ASK = 64;
@@ -29,7 +29,7 @@ function aurora(G, low) {
 
 // the stars: 6 questions x 100 (40 later) + 300 at the end + 2 for every second left. 1 = the way finished, 2 = most of it right at once, 3 = good and quick
 export default {
-  id: 'l7', name: 'PAPER PLANE', room: 'garden', time: 300, stars: [540, 1000, 1300], how: 'Fly together: Foxino left and right, Rob up and down. Find the right window!',
+  id: 'l7', name: 'PAPER PLANE', room: 'garden', time: 300, stars: [540, 1000, 1300], how: 'Fly together: {a} left and right, {b} up and down. Find the right window!',
   powers: { a: { id: 'slow', name: 'SLOW', icon: SLOW }, b: { id: 'slow', name: 'SLOW', icon: SLOW } },
   at: { a: { x: 1.2, y: 6, z: -8 }, b: { x: -1.2, y: 6, z: -8 }, yaw: 0 }, area: { x: -60, z: -30, w: 120, d: 450, y: 4 }, light: { moon: [0.55, 0.36, 0.78] },
 
@@ -46,7 +46,7 @@ export default {
     // no way back over the edge (low walls that nobody sees at the sides and behind)
     for (const [z, d, y, w] of [[-1.5, 20, 6, 11], [191.5, 29, 7, 12], [376, 22, 9, 13]]) for (const s of [-1, 1]) G.box({ x: s * (w / 2 + 0.1), y, z, w: 0.2, h: 6, d, mesh: false }); for (const [z, y] of [[-11.6, 6], [387, 9]]) G.box({ x: 0, y, z, w: 13, h: 6, d: 0.2, mesh: false });
     D.g1 = G.gate({ x: 0, y: 6, z: -1.5, near: 5.5, wall: 11, wallColor: H.door1 }); D.g2 = G.gate({ x: 0, y: 7, z: 194.5, near: 5.6, wall: 12, wallColor: H.door2 });
-    const go = () => { G.tell('a', 'Sit on the <b>paper plane</b> with Rob. You steer <b>left</b> and <b>right</b>!', { tag: 'ALL ABOARD' }); G.tell('b', 'Sit on the <b>paper plane</b> with Foxino. You steer <b>up</b> and <b>down</b>!', { tag: 'ALL ABOARD' }); }; D.g1.then(go); D.g2.then(go);
+    const go = () => { G.tell('a', 'Sit on the <b>paper plane</b> with {b}. You steer <b>left</b> and <b>right</b>!', { tag: 'ALL ABOARD' }); G.tell('b', 'Sit on the <b>paper plane</b> with {a}. You steer <b>up</b> and <b>down</b>!', { tag: 'ALL ABOARD' }); }; D.g1.then(go); D.g2.then(go);
 
     // ----- the planes (one for each flight)
     G.add(new THREE.Object3D()).addEventListener('removed', () => { for (const w of ['a', 'b']) G.FIG[w].root.rotation.z = 0; }); D.plane = LEGS.map((l, i) => { const g = new T.Group(), m = part('paperplane', { size: SIZE, lite: 1 }); m.rotation.y = -Math.PI / 2; g.rotation.order = 'YXZ'; g.add(m); m.traverse((q) => { if (q.isMesh) { q.castShadow = true; q.userData.noCast = false; } }); { const c = makeClay({ thin: 0.6 }); for (const s of [-1, 1]) lampion(c, { x: s * 2.7, y: 0.42, z: -2.75, s: 0.42 }); g.add(c.mesh({ cast: false, name: 'lanterns' })); g.userData.glow = [-1, 1].map(() => MG.glow({ size: 3, color: 0xffb45c, k: 0.75, y: -99, pull: 0.5 })); } G.add(g); g.position.set(0, l.y, l.z); g.userData.keep = true; g.userData.i = i; g.userData.dock = G.box({ x: 0, y: l.y, z: l.z + 0.1, w: 4.4, h: 1.15, d: 5.4, mesh: false, cam: false, safe: false }); return g; });   // (dock: nobody walks under the wings)
@@ -97,7 +97,7 @@ export default {
       D.duel.got.bug = ({ i, w, no, at }) => { const l = L[i]; if (l.no !== no || !D.duel.on) return; l.no++; l.on = at; D.duel.add(w); G.sfx.pick(); for (let k = 0; k < 6; k++) D.P.add(l.x, 8, l.z, Math.cos(k) * 2, 1.5, Math.sin(k) * 2, H.bug, 0.1, 0.4, { g: 4 }); place(l, 31 + i * 7 + l.no * 101); }; }
 
     // ----- what happens on both devices
-    G.on('board', ({ leg, t }) => { if (D.fly) return; D.fly = { leg, mode: 'board', t }; const l = LEGS[leg]; D.x = 0; D.y = l.y; D.vx = D.vy = 0; for (const r of D.wing) r.clear(); Object.assign(F, { z0: l.z, v0: 0, V: 0, t0: t }); G.free(D.plane[leg].userData.dock); for (const w of ['a', 'b']) { const p = G.P[w].pos, seat = { x: 0, y: l.y + SIT, z: l.z + SEAT[w] }; G.speed(w, 0); G.pose(w, 'sit'); const go = () => G.pull(w, { x: p.x * 0.8, y: l.y + (w === 'a' ? 3.1 : 4.6), z: w === 'a' ? Math.min(p.z + 0.4, l.z) : seat.z }, { speed: 10, done: () => G.pull(w, seat, { speed: 10 }) }); if (w === 'a') go(); else G.pull(w, { x: p.x, y: p.y + 2.6, z: p.z }, { speed: 10, done: go }); }   /* (Rob first goes up and comes down behind Foxino: they do not fly through each other) */ G.tell('a', null); G.tell('b', null); });
+    G.on('board', ({ leg, t }) => { if (D.fly) return; D.fly = { leg, mode: 'board', t }; const l = LEGS[leg]; D.x = 0; D.y = l.y; D.vx = D.vy = 0; for (const r of D.wing) r.clear(); Object.assign(F, { z0: l.z, v0: 0, V: 0, t0: t }); G.free(D.plane[leg].userData.dock); for (const w of ['a', 'b']) { const p = G.P[w].pos, seat = { x: 0, y: l.y + SIT, z: l.z + SEAT[w] }; G.speed(w, 0); G.pose(w, 'sit'); const go = () => G.pull(w, { x: p.x * 0.8, y: l.y + (w === 'a' ? 3.1 : 4.6), z: w === 'a' ? Math.min(p.z + 0.4, l.z) : seat.z }, { speed: 10, done: () => G.pull(w, seat, { speed: 10 }) }); if (w === 'a') go(); else G.pull(w, { x: p.x, y: p.y + 2.6, z: p.z }, { speed: 10, done: go }); }   /* ({b} first goes up and comes down behind {a}: they do not fly through each other) */ G.tell('a', null); G.tell('b', null); });
     G.on('off', ({ t }) => { const f = D.fly; if (!f) return; f.mode = 'fly'; f.off = t; Object.assign(F, { z0: LEGS[f.leg].z, v0: 0, V, K: 0.9, t0: t }); G.view.dist = 9.4; G.view.high = 1.9; G.view.pitch = 0.24; if (!f.leg) { G.say('a', 'You steer LEFT and RIGHT!', 2200); G.say('b', 'You steer UP and DOWN!', 2200); } G.sfx.star(0); });
     G.on('slow', ({ on, z, v, t }) => { if (!D.fly || D.fly.mode !== 'fly') return; D.fly.slow = on; Object.assign(F, { z0: z, v0: v, V: on ? 1.6 : V, K: 1.8, t0: t }); });
     G.on('land', ({ x, y, z, t }) => { const f = D.fly; if (!f || f.mode === 'land') return; Object.assign(f, { mode: 'land', t, x, y, z }); });
