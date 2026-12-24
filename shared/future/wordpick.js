@@ -32,10 +32,13 @@ export function wordPick(G, o) {
   T._tick = () => { if (T.state === 'ask' && G.mode === 'solo' && T.reader === G.active) { T.reader = G.other(T.reader); see(); cards(); }   // (alone the reader is always the other one)
     if (!T.open && !T.asked && G.host && o.on() && !G._duels.some((d) => d.on) && !G._gates.some((g) => g !== T && g.state === 'ask' && (!g.away || g.own))) T.ask(); };
   T._again = () => { see(); cards(); };   // (the picture came back, or the players swapped)
+  // for the arrows of the level: the right thing, when nobody has taken one for 20 s (else null)
+  T.help = (w) => { if (T.state !== 'ask' || !T.q || G.T - T.t0 < 20) return null; const set = o.sets.find((s) => !s.who || s.who === w); return set ? set.spots[T.q.correct].at(new THREE.Vector3()) : null; };
   // ---------- which thing he stands at
   T.near = (w) => { if (T.open || !o.on()) return -1; const p = G.P[w].pos; let b = -1, best = reach; for (const set of o.sets) if (!set.who || set.who === w) set.spots.forEach((s, i) => { s.at(v); const d = Math.hypot(v.x - p.x, v.z - p.z); if (Math.abs(v.y - p.y) < 2.4 && d < best) { best = d; b = i; } }); return b; };
   T.grab = (w) => { const i = T.near(w); if (i < 0) return false; if (T.state !== 'ask' || G.T < next[w] || G.T < T.t0 + 0.5) return true; next[w] = G.T + 0.8; if (w === T.reader) G.say(w, `You have the sentence. ${NAME[G.other(w)]} has the words!`); else G.emit('_ga', { id: T.id, k: 'go', d: i }); return true; };
-  T.draw = (rdt) => { if (T.state === 'idle') return; if (T.state === 'open') { if (T.shut) return; if (G.T - T.end > 2.2) { T.shut = true; see(); return; } } const w = G.other(T.reader), n = T.state === 'ask' ? T.near(w) : -1; for (const S of L) { if (!S.m.visible) continue; S.s.top(S.p); S.m.position.copy(S.p); S.big += ((!S.ask && S.i === n ? 1 : 0) - S.big) * (1 - Math.exp(-12 * rdt)); } };
+  T.draw = (rdt) => { if (T.state === 'idle') return; if (T.state === 'open') { if (T.shut) return; if (G.T - T.end > 2.2) { T.shut = true; see(); return; } } const w = G.other(T.reader), n = T.state === 'ask' ? T.near(w) : -1; const h = T.state === 'ask' && T.q ? G.T - T.t0 : 0; if (h > 40 && T.helped !== T.q) { T.helped = T.q; if (G.mode === 'solo') G.say(w, `{${T.reader}}: This one!`, 1800); }   /* (nobody takes one: after 20 s the right word breathes, after 40 s the other two go away) */
+    for (const S of L) { if (h > 40 && !S.ask && S.i !== T.q.correct) S.m.visible = false; if (!S.m.visible) continue; S.s.top(S.p); S.m.position.copy(S.p); S.big += ((!S.ask && S.i === n ? 1 : 0) + (h > 20 && !S.ask && S.i === T.q.correct ? 1.2 + 1.2 * Math.sin(G.T * 5) : 0) - S.big) * (1 - Math.exp(-12 * rdt)); } };
   if (o.paint) for (let i = 0; i < 3; i++) o.paint(i, HUES[i]);
   G._gates.push(T); return T;
 }
