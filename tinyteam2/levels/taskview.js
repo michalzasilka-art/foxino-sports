@@ -3,6 +3,7 @@
 //   askHtml(task) = what is asked, for a card      html(item) = one item on a card      given(task, i) = an answer to pick, as it is to be shown      pairOk(task, w, p, j) = does the half of the other one of pair j belong to the half of {w} of pair p?
 //   pieces(task, most) -> { need: the pieces in the right order, seps: what stands before each (a space or nothing), full, show: 'none' | 'ghost' | 'fade', upto(n) = the first n of them as one text }
 //   hear(G, task, w) = the voice says what {w} is asked (only on the device of {w})      told(task | text) = the whole right sentence, green, for a moment, and spoken      mix(list) = mixed, only for the host
+import * as THREE from '/penalty/lib/three.module.min.js';
 import { show } from '/shared/future/show.js?v=4';
 import { isAddress as address } from '/shared/future/pics.js?v=1';   // (a picture may be a sign, a file or a drawing in a data: address)
 export const esc = (t) => String(t == null ? '' : t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -27,5 +28,9 @@ export function pieces(q, most = 6) {
   const L = P.map((p) => p.t), seps = P.map((p) => p.sep), more = (q.parts || []).filter((p) => p.extra).map((p) => p.t);
   return { need: L, seps, more, full: q.full, right: q.right, show: ['none', 'ghost', 'fade'][q.ghost || 0], copy: norm(q.ask.text) === norm(q.right), upto: (n) => P.slice(0, n).map((p) => p.sep + p.t).join('') };
 }
+// a word gate asks and not all three words are in his picture: the lens turns to the gate (when it opens, and again when he stands and thinks).   build: D.eyes = gateEyes(G, D.g);   update: D.eyes();
+export function gateEyes(G, L) { const on = {}, was = {}, still = {}, v3 = new THREE.Vector3(); return () => { const g = L.find((q) => q.state === 'ask' && !q.away); for (const w of ['a', 'b']) { const p = G.P[w], o = on[w]; if (o && (!g || G.T > o)) { on[w] = 0; G.look(w, null); } if (!g) { was[w] = null; continue; }
+    if (Math.hypot(p.vel.x, p.vel.z) > 0.5) still[w] = G.T; const key = g.id + '|' + g.tries, fresh = was[w] !== key, d = g.z - p.pos.z; if (on[w] || p.out || d > 15 || d < 1.5 || !(fresh || G.T - (still[w] || 0) > 2.5)) continue; const v = window.TT.view().find((q) => q.who === w); if (!v) continue; was[w] = key; still[w] = G.T;
+    if ([-2.7, 0, 2.7].every((x) => { v3.set(g.x + x, (g.y || 0) + 3, g.z).project(v.cam); return v3.z < 1 && Math.abs(v3.x) < 0.96; })) continue; G.look(w, { x: g.x, z: g.z + 1 }); on[w] = G.T + 1.4; } }; }
 export const hear = (G, q, w) => { const s = q.ask && q.ask.sound; if (s && (!w || G.moves(w))) show.say(s); };
 export const told = (q) => show.full(q, { ok: true });   // (the cards make room for it and the next question waits for its end: ui.js)

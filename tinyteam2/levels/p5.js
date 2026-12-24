@@ -7,7 +7,7 @@
 // The place: sealand.js. How things look and move: sealook.js. The ride and the whale: searide.js. The test player: tests/bot-p5.js.
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { rng, ready } from '../words.js?v=8';
-import { sign, askHtml, pieces, told, hear, esc } from './taskview.js?v=4';
+import { sign, askHtml, pieces, told, hear, esc, gateEyes } from './taskview.js?v=4';
 import { WHO as NAMES } from '../ui.js?v=19';
 import { place, load, P5, TINT, LOOK } from './sealand.js?v=3';
 import { shade } from './seareef.js?v=1';
@@ -72,7 +72,7 @@ export default {
     const B = D.bips = makeBips({ scene: G.root, W: G.W, low, material: (k) => FUTURE.material(k === 'matt' ? 'soft' : k, { vertexColors: true, own: 1, keep: 1 }) });
     D.lost = makeLost(G, { places: P5.bips, points: [40, 20], secs: 5, van: P5.van, K: D.K, when: () => !D.on && D.step < 8 && !D.g.some((g) => g.state === 'ask') && !D.calm && G.T > D.calmT + 6, bip: (i) => B.figure({ size: 2, color: [0xff8f33, 0x2f9bf0, 0xff78b4, 0x47c46a, 0x8f6bff][i], top: ['phones', 'cap', 'propeller', 'lamp', 'spoon'][i], act: 'wait' }) });
     if (D.lost.show && D.calm) D.lost.show(false); D.teach = teach5(G, D, spot); D.pal = makeAlive(G, { things: () => (D.q ? D.L.filter((f) => f.st !== 'home').map((f) => spot(f, G.T)) : null), home: (m) => { const v = (D.step === 2 || D.step === 7) && this.goal(G, m), far = (w) => Math.hypot(G.P[w].pos.x - v.x, G.P[w].pos.z - v.z); return v && far(m) < 7 && far(G.active) < 6 ? { x: v.x, z: v.z, r: 1 } : null; }, off: () => D.on || D.step > 7 }); D.lazy = lazy(G, D);
-    this.duel(G); D.guide = makeGuide(G, { area: () => 'c', links: {}, goal: (w) => this.goal(G, w) }); D.K.done(); D.line.set(0, null); D.clear = seeThrough(H, /^(coral|kelp|flower|lampweed|terrace)/);
+    this.duel(G); D.eyes = gateEyes(G, D.g); D.guide = makeGuide(G, { area: () => 'c', links: {}, goal: (w) => this.goal(G, w) }); D.K.done(); D.line.set(0, null); D.clear = seeThrough(H, /^(coral|kelp|flower|lampweed|terrace)/);
   },
 
   // the side contest: big bubbles rise from the sand, who swims into one has it
@@ -102,7 +102,7 @@ export default {
       if (D.step === 1 || D.step === 5) { const g = D.g[D.step >> 2]; if (g.state === 'idle' && !S['g' + g.id]) { S['g' + g.id] = true; g.asked = false; } } }
     if (D.step === 1 && D.g[0].open) D.step = 2; if (D.step === 5 && D.g[1].open) { D.step = 6; D.r = 2; D.count = 0; D.nextAt = T + 1.4; }
     D.lazy();
-    D.lost.tick(dt); this.words(G); G.view.dist = D.q && slim() ? 11.4 : 9.2; if (D.eye) for (const w of WHO) if (D.eye[w] && G.T > D.eye[w][1]) { D.eye[w] = null; G.look(w, null); } D.pal();
+    D.lost.tick(dt); this.words(G); D.eyes(); G.view.dist = D.q && slim() ? 11.4 : 9.2; if (D.eye) for (const w of WHO) if (D.eye[w] && G.T > D.eye[w][1]) { D.eye[w] = null; G.look(w, null); } D.pal();
   },
 
   // one line for each of them: what to do now

@@ -6,7 +6,7 @@
 // The place is in zipland.js, the test player in tests/bot-p2.js.
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { rng, ready } from '../words.js?v=8';
-import { sign, html, text, pairOk, told, mix } from './taskview.js?v=4';
+import { sign, html, text, pairOk, told, mix, gateEyes } from './taskview.js?v=4';
 import { board } from '../things.js?v=22';
 import * as FUTURE from '/shared/future/future.js?v=1';
 import { place, load, laneY, LOOK, PLACES as P0, F1, F2, Z0, USE, WAY } from './zipland.js?v=6';
@@ -112,7 +112,7 @@ export default {
         [20, () => { if (talk()) return G.say(G.active, 'Stand on what fits!', 2400); if (D.g.some((g) => g.state === 'ask' && !g.away)) return G.say(G.active, 'Run through the right door!', 2400); }],
         [40, () => { const k = talk(), t = mine(), p = G.P[G.active].pos; if (k) { const b = k.B[k.s].find((b) => b.on && !pairOk(k.q, k.reader, k.p, b.p)); if (b) G.emit('talk' + k.i, { k: 'help', d: b.j }); return; } if (tipGate(G, D.g)) return; const at = t && t.id + Math.floor(p.z / 6); if (t && Math.abs(t.z - p.z) < 9 && D.helped !== at) { D.helped = at; G.emit('do', { id: t.id }); return; }   /* (the ray was no help, or is far from him: only the way is left, he is brought there) */ const v = D.step === 2 && p.y < 4.7 && p.z > 50 && p.z < 57.5 ? { x: SIDE[G.active] * 2, z: 59 } : this.goal(G, G.active), f = v && D.floors.filter((f) => Math.abs(v.x - f.x) <= f.w / 2 && Math.abs(v.z - f.z) <= f.d / 2).sort((a, b) => b.y - a.y)[0]; return v && { x: v.x, z: v.z, y: f ? f.y : null };   /* (the height from the plan: seen from below he would be put under the deck) */ }]]); }
     this.duel(G); D.beam = Object.fromEntries(WHO.map((w) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.09, 1, 10, 1, true).rotateX(PI / 2).translate(0, 0, 0.5), new THREE.MeshBasicMaterial({ color: w === 'a' ? 0xffa640 : 0x9fdcff, transparent: true, opacity: 0.75, depthWrite: false, blending: THREE.AdditiveBlending })); m.visible = false; m.userData.noCast = true; G.add(m); return [w, m]; }));
-    D.guide = makeGuide(G, { area: () => 'c', links: {}, goal: (w) => this.goal(G, w) });
+    D.eyes = gateEyes(G, D.g); D.guide = makeGuide(G, { area: () => 'c', links: {}, goal: (w) => this.goal(G, w) });
     D.ice = D.kit ? LOOK.lumps('ice') : new THREE.Mesh(new THREE.IcosahedronGeometry(0.62, 0), G.mat('jelly', { color: 0x9ccbff })); D.ice.position.set(-2.5, 1, s0); G.add(D.ice); D.fire = D.kit ? LOOK.lumps('fire') : new THREE.Mesh(new THREE.IcosahedronGeometry(0.5, 1), G.mat('glow', { color: 0xff5a1c, own: true })); D.fire.position.set(2.5, 1, s0); G.add(D.fire); if (!D.kit) { D.jetM = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 0.5, 1, 14).translate(0, 0.5, 0), G.mat('jelly', { color: 0x8fd0ff })); D.jetM.position.set(P0.jet.x, F1, P0.jet.z); G.add(D.jetM); D.steam = P0.steps.map((q) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.3, 4.6, 10).translate(0, 2.3, 0), new THREE.MeshBasicMaterial({ color: 0xffe0c8, transparent: true, opacity: 0.4, depthWrite: false })); m.position.set(q.x, 0, q.z); m.userData.noCast = true; G.add(m); return m; }); }
     if (D.kit) { LOOK.thingShade(D.K); D.K.done(); G.add(D.K.root); makeLife(G, D); D.film = makeFilms(G, D, SPACE); G.film(D.film.end); }
   },
@@ -182,7 +182,7 @@ export default {
         const z = Math.min(Q.z[w], P0.lane.z1); G.pull(w, { x: SIDE[w] * P0.lane.x + Q.x[w], y: laneY(z) + 0.02 + LOOK.bowl(Q.x[w]), z }, { speed: 60 }); p.yaw = 0; if (Q.z[w] >= P0.lane.z1) { p.pull = null; p.vel.z = 4.5; Q.z[w] = P0.lane.z1 + 1; if (!(Q.told || (Q.told = {}))[w]) { Q.told[w] = 1; G.emit('fin', { w }); } } }
       const goal = Math.min(STOP[4], Q.state === 'over' ? STOP[4] : (Q.z.a + Q.z.b) / 2 + 3.4) - Z0; if (zip.p < goal - 0.005) this.run(D, zip.p + Math.min(goal - zip.p, (Q.state === 'over' ? 9 : 13) * dt)); }
 
-    D.lost.tick(dt); this.words(G);
+    D.lost.tick(dt); this.words(G); D.eyes();
   },
   run(D, p) { D.zip.set(p); D.sit(); D.shut(); },
 
