@@ -1,7 +1,7 @@
 // TINY TEAM 2 · planet 1 · the first visit (Coder 5, 24 Dec 2026): what the teacher shows, step by step (shared/future/teach.js). What the level does meanwhile (one order, the clock stands) is in p1.js: D.calm.
 //   build: D.teach = teach1(G, D, (first) => { D.calm = first; … });   start: D.teach.start();   draw: D.teach.draw(rdt);   end: D.teach.stop();
 // D.light = the spot he should go to; when somebody is there the order comes. D.q = the task of the lesson, D.box = the box with the right answer, D.fed = it is on the tray. The question is {b}'s, the boxes are {a}'s. GRAB with a box in his hands throws it onto the tray from everywhere.
-import { makeTeacher } from '/shared/future/teach.js?v=5';
+import { makeTeacher } from '/shared/future/teach.js?v=6';
 import { askStep } from '/shared/future/tasktags.js?v=4';
 import { SAVE, store } from '../save.js?v=2';
 import { PLACES } from './diner.js?v=22';

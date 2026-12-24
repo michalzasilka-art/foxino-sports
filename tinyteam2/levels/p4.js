@@ -9,7 +9,7 @@
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { askHtml, sayAsk, showRight, rightIndex, makeTags } from '/shared/future/tasktags.js?v=4';
 import { show } from '/shared/future/show.js?v=4';
-import { teach4 } from './p4teach.js?v=7';
+import { teach4 } from './p4teach.js?v=8';
 import { mate4 } from './p4mate.js?v=3';
 import { says, noNudge } from './calm.js?v=2';
 import { FACE } from '../ui.js?v=19';
@@ -17,6 +17,7 @@ import { load, place, STAR, MOON, P1, P2, P3, MARKS, markSvg, pin, sign, flower,
 import { makeFilms } from './railfilm.js?v=9';
 import { makeAlive } from '/shared/future/mate.js?v=7';
 import { makeGuide } from '/shared/future/guide.js?v=3';
+import { makeEye } from '/shared/future/eye.js?v=1';
 
 const WHO = ['a', 'b'], SIDE = { a: 1, b: -1 }, LEN = 3.42, TAIL = 2 * LEN, BACK = -PI / 2, Z0 = { x: 0, y: 0 }, _o = V(), _d = V(), _t = { p: V(), q: new THREE.Quaternion() };
 const turnTo = (a, b) => { let d = (b - a) % (2 * PI); if (d > PI) d -= 2 * PI; if (d < -PI) d += 2 * PI; return d; }, caps = (t) => String(t).toUpperCase(), esc = (t) => String(t).replace(/</g, '&lt;');
@@ -27,7 +28,9 @@ const itemOf = (q, i) => { const g = q.give[i]; return !g ? null : q.as === 'pic
 const chip = (it) => { const p = it.pic && show.pic(it.pic); if (p && isAddress(p)) return `<img src="${esc(p)}" alt="" style="height:44px;vertical-align:middle">`; const t = p || it.t, n = t.length; return `<b style="font-size:${p ? 32 : n > 40 ? 15 : n > 18 ? 18 : 23}px;line-height:1.15;overflow-wrap:anywhere;text-wrap:balance">${esc(t)}</b>`; };
 const LAMP = '<svg viewBox="0 0 24 24"><path d="M9 21h6M10 18h4M12 2.500a6.500 6.500 0 0 0-3.900 11.700c.8.6 1.200 1.300 1.300 2.300h5.200c.1-1 .5-1.700 1.300-2.300A6.500 6.500 0 0 0 12 2.500z" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/></svg>', TURBO = '<svg viewBox="0 0 24 24"><path d="M4 5l7 7-7 7M12.500 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 // D.step: 0 pins for {b} · 1 pins for {a} · 2 get on · 3 ride 1 · 4 cubes · 5 get on · 6 ride 2 · 7 the wheel · 8 the run · 9 over
-const FAST = 11, EASY = 6.5, FOOT = { dist: 8.4, high: 1.9, pitch: 0.3 }, LYING = { dist: 8.8, high: 3.1, pitch: 0.22 }, RIDE = { dist: 12.5, high: 2.9, pitch: 0.34 }, WHEEL = { dist: 9.5, high: 3.2, pitch: 0.16 };
+const FAST = 11, EASY = 6.5, FOOT = { dist: 8.4, high: 1.9, pitch: 0.3 }, LYING = { dist: 8.8, high: 3.1, pitch: 0.22 }, TALL = { dist: 10, high: 2.3, pitch: 0.3 }, RAILS = { dist: 10, high: 2.8, pitch: -0.05 }, RAILST = { dist: 13, high: 3.2, pitch: -0.03 }, WHEELT = { dist: 10.5, high: 3.4, pitch: -0.03 }, RIDE = { dist: 12.5, high: 2.9, pitch: 0.34 }, RIDET = { dist: 14.5, high: 3.1, pitch: 0.34 }, WHEEL = { dist: 9.5, high: 3.2, pitch: -0.02 };
+const upright = (G) => G.mode !== 'split' && innerWidth < innerHeight * 0.75;   // (one tall picture: the cards need less of it)
+const small = (G) => upright(G) && innerHeight < 640;   // (the cards need 4 tenths of it: the lens looks higher)
 
 // the code between the two, as a picture without words: {b} says star, {a} shines at the flower with the star; the same with the moon. Once per page, before the first ride (CODE seconds)
 const CODE = 3.8, RING = { a: '#ff3b2f', b: '#2f6bff' }; let TOLD = false;
@@ -50,7 +53,7 @@ export default {
     // the halts of the head, in metres of the way; more = by how much the tail's own way is longer
     D.S = { one: T.s0('L1') + P1.head + 108, f0: T.s0('f0') - 5, f1: T.s0('f1') - 5, two: T.s1('L3') - 10, sneeze: T.s1('L3') - 4, three: T.s1('L4') - 8, arm: T.s0('arm') + P3.arm + 4.4, end: T.s0('arm') + P3.arm + P3.run }; D.more = T.s1('tail', 'b') - T.s1('tail', 'a');
     D.tr = { s: D.S.one, v: 0, lim: D.S.one }; D.tb = { s: D.S.one - TAIL, v: 0, lim: 1e9 }; D.tp = 0;
-    this.pins(G, D); this.choices(G, D); this.cubes(G, D); this.crank(G, D); this.tasks(G, D); D.teach = teach4(G, D, this); D.mate = mate4(G, D, this); D.pal = makeAlive(G, { twin: (p) => ({ x: D.F.apart - p.x, y: p.y, z: p.z }), puff: false, off: (m) => !!D.seat[m] || G.S.redo, home: (m) => this.waits(G, m) }); this.train(G, D); this.knocks(G, D);
+    this.pins(G, D); this.choices(G, D); this.cubes(G, D); this.crank(G, D); this.tasks(G, D); D.teach = teach4(G, D, this); D.mate = mate4(G, D, this); D.pal = makeAlive(G, { twin: (p) => ({ x: D.F.apart - p.x, y: p.y, z: p.z }), puff: false, off: (m) => !!D.seat[m] || G.S.redo, home: (m) => this.waits(G, m) }); D.eye = makeEye(G); this.train(G, D); this.knocks(G, D);
     D.guide = makeGuide(G, { area: () => 'c', links: {}, goal: (w) => this.goal(G, w) }); D.side(-1).add(D.guide.list[1].m);
     // the beam of the lamp
     const m = D.beam3 = noCast(new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.16, 1, 14, 1, true).rotateX(PI / 2).translate(0, 0, 0.5), new THREE.MeshBasicMaterial({ color: 0xfff0b0, transparent: true, opacity: 0.55, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, fog: false }))); m.visible = false; m.frustumCulled = false; G.add(m);
@@ -66,8 +69,8 @@ export default {
     G.on('task', ({ k, q }) => {
       if (D.q[k]) return; D.q[k] = q; const L = q.give.map((g, i) => itemOf(q, i)), ok = rightIndex(q), ring = '#19c8b8', c = D.ch.find((x) => x.id === k);
       if (k[0] === 'p') { const r = D.pinRows[+k[1]]; r.q = q; r.right = ok; for (const S of [r.G, r.H]) S.forEach((g, i) => { g.off = !L[i]; if (L[i]) g.face.show({ item: L[i], ring }); }); L.length < 3 && [0, 1, 2].forEach((i) => { if (!L[i]) r.shut.push(i); }); return; }
-      if (c) { c.q = q; c.right = ok; c.B.forEach((b, i) => { const m = c.mark[i], f = { item: L[i], mark: m, ring: MARKS[m].css }, one = { mark: m, big: true, bg: MARKS[m].css }; b.low.face.show(c.r === 'a' ? f : one); b.top.face.show(c.r === 'a' ? one : f); }); return; }
-      if (k === 'arm') { const A = D.arms; A.q = q; A.right = ok; A.B.forEach((b, i) => { if (L[i]) b.low.face.show({ item: L[i], no: i + 1, ring }); else { A.shut[i] = b.none = true; D.stops[i].show(true); } }); D.land.move(A.spot(ok, P3.arm + P3.run + 18).setY(9)); return; }
+      if (c) { c.q = q; c.right = ok; c.B.forEach((b, i) => { const m = c.mark[i], f = { item: L[i], mark: m, ring: MARKS[m].css }, one = { mark: m, big: true, bg: MARKS[m].css }; b.low.face.show(c.r === 'a' || G.mode === 'solo' ? f : one); b.top.face.show(c.r === 'a' && G.mode !== 'solo' ? one : f); }); return; }   // (ALONE nobody has to be told anything: the words stand on both sides, not only the marks)
+      if (k === 'arm') { const A = D.arms; A.q = q; A.right = ok; A.B.forEach((b, i) => { if (L[i]) { b.low.face.show({ item: L[i], no: i + 1, ring }); if (G.mode === 'solo') b.top.face.show({ item: L[i], no: i + 1, ring }); } else { A.shut[i] = b.none = true; D.stops[i].show(true); } }); D.land.move(A.spot(ok, P3.arm + P3.run + 18).setY(9)); return; }
       // the cubes that still lie on the side of the partner get the answers of this wish
       const w = k[0], o = G.other(w), f = D.flaps[o]; D.ord[w].q[+k[1]] = q; D.cubes.filter((x) => x.w === o && (x.state === 'home' || (x.state === 'flap' && !f.ok))).forEach((x, i) => { const on = !!L[i]; x.ok = i === ok; x.item = L[i]; x.word = on ? q.give[i].t : ''; if (x.state === 'home') x.it.show(on); else x.it.mesh.visible = on; if (on) x.it.mesh.show({ item: L[i] }); });
     });
@@ -84,7 +87,7 @@ export default {
       ledge(G, D, -s, (P1.x0 + P1.x1) / 2, r.z + 3.1, P1.x1 - P1.x0); return row; });
     G.on('pin', ({ n, i }) => {
       const r = D.pinRows[n]; if (!r.q || r.done || r.shut.includes(i) || D.step !== n) return; r.call = null; const p = r.P[i], at = { x: F.flat(SIDE[r.w], V(p.x, 0, 0)).x, y: 1.6, z: p.z };
-      if (i === r.right) { r.done = true; p.to = 1 - r.k; D.step = n + 1; G.points(r.tries ? 40 : 100, at); G.snd.play('found', 1); G.act(r.w, 'use'); this.yes(G, r.q, r.tries); D.happy = 1.4; return; }
+      if (i === r.right) { r.done = true; r.t1 = G.T; p.to = 1 - r.k; D.step = n + 1; G.points(r.tries ? 40 : 100, at); G.snd.play('found', 1); G.act(r.w, 'use'); this.yes(G, r.q, r.tries); D.happy = 1.4; return; }
       r.shut.push(i); r.tries++; p.jolt = 1; G.lose(5, at); G.sfx.aww(); G.launch(r.w, 1.1, { x: 0, z: -3.4 }, 0); G.act(r.w, 'ouch'); G.say(G.mode === 'solo' ? 'ab' : r.w, 'No. Try again!', 1500); for (const S of [r.G, r.H]) if (S[i]) S[i].face.show({ text: '✕', ink: '#c4215f', ring: '#ff2f9a' }); });
   },
 
@@ -99,7 +102,7 @@ export default {
     D.gapS = D.bridges.map((b, j) => {
       const B = T.S[T.idx.tail].ways[1], A = T.S[T.idx.tail].ways[0], f = B.at(b.v + 3, 0), mark = G.shuffle([0, 1]), c = make('g' + j, 'gap', { mark, at: T.s0('tail', 'b') + b.u - 3, bridge: b, r: j ? 'b' : 'a', q: null }), p = B.at(b.u - 9, 0).p; let best = 1e9, sA = 0;
       for (let s = 4; s < A.len; s += 0.5) { const d = A.at(s, 0).p.distanceTo(p); if (d < best) { best = d; sA = s; } } c.wait = T.s0('tail') + sA;   // (there the head waits: a little before the gap of the other rail)
-      c.F = [-4.4, -9.4].map((x, i) => flower(D, mark[i], off(f, x, 0))); for (const w of c.F) w.home = c; c.B = [-5.2, -11.6].map((x) => perch(D, off(f, x, 7), facing(f))); return c; });
+      c.F = [-4.4, -9.4].map((x, i) => flower(D, mark[i], off(f, x, 0))); for (const w of c.F) w.home = c; c.B = [-5.6, -10.9].map((x) => perch(D, off(f, x, 2.5), facing(f))); return c; });
     // a gate of light behind the second pair of points: no other way, it only opens for the right flower (so there is a question on this long piece of the way, too)
     { const E = T.S[T.idx.f1].to, mark = G.shuffle([0, 1]), c = D.gate = make('w0', 'gate', { mark, at: T.s0('L3') - 5, r: 'a', q: null, right: -1 }); c.F = [6, -6].map((x, i) => flower(D, mark[i], off(E, x, 8))); for (const f of c.F) f.home = c; c.B = [8.6, -8.6].map((x) => perch(D, off(E, x, 15), facing(E))); c.bars = [1, -1].map((s) => bar(D, T.s0('L3') + 1, s)); c.k = 1; }
     G.on('lit', ({ n, i }) => {
@@ -127,7 +130,7 @@ export default {
       if (f.ok) { O.busy = true; G.snd.play('fold'); this.yes(G, O.q[O.i], O.tries); return; }   /* (the right cube in the flap IS the answer: it counts and is spoken now, not only when the friend has carried it to the train) */ G.sfx.aww(); G.lose(5, f.flat); G.say(w, O.busy ? `Wait. ${G.WHO[o]} has one now.` : `No. ${G.WHO[o]} does not need that.`, 1800); });
     G.on('cubeback', ({ id }) => { const c = D.cubes.find((x) => x.it.id === id); if (c && (c.state === 'home' || c.state === 'over') && !c.it.held) { G.fx.dust(c.it.pos, 1); c.it.back(); } });
     G.on('load', ({ w, id }) => {
-      const c = D.cubes.find((x) => x.it.id === id), O = D.ord[w]; if (!c || c.state !== 'over') return; c.state = 'fly'; c.on = O.i; c.of = w; c.it.lock(true); const p = this.loadAt(D, w, c.on, V()); c.it.to({ x: p.x, y: p.y, z: p.z }, 0.7, 1.6, () => { c.state = 'on'; G.snd.play('drop'); });
+      const c = D.cubes.find((x) => x.it.id === id), O = D.ord[w]; if (!c || c.state !== 'over') return; c.state = 'fly'; c.on = O.i; c.of = w; c.it.lock(true); const p = this.loadAt(D, w, c.on, V()); c.it.to({ x: p.x, y: p.y, z: p.z }, 0.7, 1.6, () => { c.state = 'on'; G.snd.play('drop'); c.it.mesh.show({ text: '✓', ink: '#0f8a44', ring: '#18b85a' }); });   /* (its word would stand beside the next question) */
       O.i++; O.tries = 0; O.busy = false; for (const x of D.cubes) if (x.w === G.other(w)) x.ok = false; D.happy = 1; G.points(50, G.P[w].pos); G.act(w, 'throw'); if (D.step === 4 && (G.mode === 'solo' ? D.ord.a.i + D.ord.b.i > 1 : D.ord.a.i > 1 && D.ord.b.i > 1)) { D.step = 5; G.snd.play('win'); D.happy = 2; } });
   },
   // where the cubes lie on the train: two in the bowl of the waggon, two on the seats of the tail
@@ -141,7 +144,7 @@ export default {
     P3.exits.forEach((deg, i) => { const p = at(i, P3.arm + 15, 5), b = perch(D, p, Math.atan2(P3.wheel[0] - p.x, P3.wheel[1] - p.z), 2.4); b.top.face.show({ no: i + 1, big: true, ring: '#19c8b8' }); A.B.push(b); });
     D.land = flower(D, 0, at(1, P3.arm + P3.run + 18).setY(9), 3.2); D.land.g.visible = false;
     D.lever = {}; for (const w of WHO) { const L = D.lever[w] = G.FIG.thing('lever', w); noCast(L.mesh); D.side(SIDE[w]).add(L.mesh); }
-    G.on('grip', ({ w, on }) => { if (D.step !== 7 || A.state !== 'turn') return; A.hold[w] = on; this.sit(G, D, w, on ? 'wheel' : null); G.hot(w, 'grab', on); const o = G.other(w); if (on && !A.hold[o]) G.say(o, `${G.WHO[w]} is at the wheel. Come!`, 2000); });
+    G.on('grip', ({ w, on }) => { if (D.step !== 7 || A.state !== 'turn') return; A.hold[w] = on; this.sit(G, D, w, on ? 'wheel' : null); G.hot(w, 'grab', on); });   // (the other one reads it on his card: words())
     G.on('spin', ({ a, p }) => { if (!G.host) { A.a += (a - A.a) * 0.4; A.phi = p; } });
     G.on('exit', ({ i }) => {
       if (A.state !== 'turn' || !A.q || A.shut[i]) return; const at0 = A.B[i].top.position;
@@ -153,8 +156,8 @@ export default {
   train(G, D) {
     const F = D.F, N = D.gecko.N, p2 = (w, q) => { const f = F.flat(SIDE[w], V(q[0], SIDE[w] > 0 ? 0 : -0.7, q[1])); return pad(G, D, SIDE[w], f.x, f.z); };
     D.pads = { a: [p2('a', [P1.x0 + 1.4, P1.head]), p2('a', [P2.x1 - 1.4, P2.head])], b: [p2('b', [P1.x0 + 1.4, P1.head - TAIL]), p2('b', [P2.x1 - 1.4, P2.head + TAIL])] }; D.hands = { a: { name: 'lever', mesh: N.Head_lamp, node: N.Head_lampgrip }, b: { name: 'lever', mesh: D.lev, node: N.Rear_lever } };
-    G.on('board', ({ w }) => { if (D.seat[w] || (D.step !== 2 && D.step !== 5)) return; this.hop(G, D, w, 1.0, 2.2); const o = G.other(w); if (!D.seat[o]) { G.say(o, `${G.WHO[w]} is on. Come!`, 1800); if (G.mode === 'solo' && w === G.active) G.after(0.8, () => { if (!D.seat[o]) this.hop(G, D, o, 1.0, 2.2); }); } });
-    G.on('go', ({ code }) => { if (D.step !== 2 && D.step !== 5) return; const one = D.step === 2, off = () => { if (one) G.big('HERE WE GO!', '', 1200); G.snd.play('whistle'); }; D.tb.s = D.tr.s - TAIL; if (one) D.step = 3; else { D.step = 6; for (const p of D.points.tail) p.to = 0; } if (code) { TOLD = true; D.code = G.T + CODE + 1.2; D.tr.wait = CODE; G.after(CODE, off); } else off(); });
+    G.on('board', ({ w }) => { if (D.seat[w] || (D.step !== 2 && D.step !== 5)) return; this.hop(G, D, w, 1.0, 2.2); const o = G.other(w); if (!D.seat[o]) { if (G.mode === 'solo' && w === G.active) G.after(0.8, () => { if (!D.seat[o]) this.hop(G, D, o, 1.0, 2.2); }); } });
+    G.on('go', ({ code }) => { if (D.step !== 2 && D.step !== 5) return; const one = D.step === 2, off = () => G.snd.play('whistle'); D.tb.s = D.tr.s - TAIL; if (one) D.step = 3; else { D.step = 6; for (const p of D.points.tail) p.to = 0; } if (code) { TOLD = true; D.code = G.T + CODE + 1.2; D.tr.wait = CODE; G.after(CODE, off); } else off(); });
     G.on('stop', ({ n }) => { if (n === 2 && D.step === 3) D.step = 4; else if (n === 3 && D.step === 6) { D.step = 7; D.arms.state = 'go'; } else return; for (const w of WHO) this.off(G, D, w, n); });
     G.on('sneeze', () => { if (D.sneezed) return; D.sneezed = true; D.gecko.sneeze(() => { D.apart = true; D.still = G.T + 1.4; D.tr.v = 12; D.tb.v = Math.min(D.tb.v, 2); G.snd.play('horn'); G.sfx.pop(); G.big('ACHOO!', '', 900); G.E.shakeA = Math.max(G.E.shakeA || 0, 0.5); }); });
     G.on('join', () => { if (!D.apart) return; D.apart = false; D.joined = true; D.tr.s = D.S.three; D.tr.v = D.tb.v = 0; D.tb.s = D.tr.s + D.more - TAIL; G.points(100, G.P.b.pos); G.snd.play('win'); G.big('TOGETHER AGAIN!', '', 1300); D.happy = 2; G.hostAfter(1.2, () => G.emit('stop', { n: 3 }));   /* (not lost when the host's page is loaded anew just now) */ });
@@ -177,16 +180,28 @@ export default {
   useful(G, w, it) { const c = G.data.cubes.find((x) => x.it === it); return !!c && c.state === 'over'; },
 
   // the row he still has to climb over: the button there is up as a step
-  climbs: (D, G, w) => D.pinRows.find((r) => r.o === w && r.done && D.step < 3 && !D.seat[w] && G.P[w].pos.z < r.z + 3.9) || null,
+  climbs: (D, G, w) => D.pinRows.find((r) => r.o === w && r.done && D.step < 3 && !D.seat[w] && G.P[w].pos.z < r.z + 3.9 && !(G.P[w].ground && G.P[w].pos.y > 1.9)) || null,   // (he stands on the ledge = he is up, the way goes on)
   // where he should go now (the arrows on the floor)
   goal(G, w) {
     const D = G.data, S = SIDE[w], at = (x, z, stop = 0.8) => { const f = D.F.flat(S, V(x, S > 0 ? 0 : -0.7, z)); return { x: f.x, z: f.z, in: 'c', stop }; }, to = (p, stop = 0.8) => ({ x: p.x, z: p.z, in: 'c', stop }); if (D.seat[w]) return null; const up = this.climbs(D, G, w); if (up) return G.P[w].pos.y > 0.4 && G.P[w].pos.z > up.z - 1.3 ? null : at(P1.pins[up.right], up.z, 1);
     if (D.step < 2) { const r = D.pinRows[D.step]; return r.w === w || G.mode === 'solo' ? at(-52, r.z - 2.4, 1) : null; }
     if (D.step === 2 || D.step === 5) return to(D.pads[w][D.step === 2 ? 0 : 1].position);
-    if (D.step === 4) { const c = G.P[w].carry && D.cubes.find((x) => x.it === G.P[w].carry); if (c) { const q = this.gate2(w); return c.state === 'over' ? at(q.x, q.z, 1) : at(...P2.flap[w], 1); } const m = D.cubes.find((x) => x.state === 'over' && x.of === w); return m ? to(m.it.pos, 0.9) : null; }
+    if (D.step === 4) { const c = G.P[w].carry && D.cubes.find((x) => x.it === G.P[w].carry); if (c) { const q = this.gate2(w); return c.state === 'over' ? at(q.x, q.z, 1) : at(...P2.flap[w], 1); } const m = D.cubes.find((x) => x.state === 'over' && x.of === w); if (m) return to(m.it.pos, 0.9); const L = this.asked(D, G, w); return L.length ? at(this.middle(L), P2.cubeZ, 3) : null; }
     if (D.step === 7 && D.arms.state === 'turn') return to(D.lever[w].mesh.position, 1.6);
     return null;
   },
+
+  // the cubes he may choose from now: the answers of the partner's question on his side of the floor        their middle, as x of the world above
+  asked(D, G, w) { const U = D.ord[G.other(w)]; return D.step !== 4 || !U.q[U.i] || U.busy ? [] : D.cubes.filter((c) => c.w === w && c.state === 'home' && c.item && c.it.mesh.visible); },
+  middle: (L) => { const X = L.map((c) => P2.cubes[c.w][c.i]); return (Math.min(...X) + Math.max(...X)) / 2; },
+  // what he has to see now, [key, place]: the answers of a question that has just opened, then the flap for the cube in his hands (shared/future/eye.js)
+  sees(G, D, w) {
+    const s = SIDE[w], p = G.P[w].pos, low = { pitch: G.mode !== 'split' && innerHeight < 480 ? 0.1 : small(G) ? 0.08 : upright(G) ? 0.25 : 0.15 }, at = (x, z) => { const f = D.F.flat(s, V(x, s > 0 ? 0 : -0.7, z)); return { x: f.x, z: f.z }; }, by = (q, d) => (Math.hypot(p.x - q.x, p.z - q.z) < d ? null : q);
+    if (D.step < 2) { const r = D.pinRows[D.step]; return !r.q || (r.w !== w && G.mode !== 'solo') || this.climbs(D, G, w) ? [] : ['row' + D.step, p.z > r.z - 3 ? null : { ...at(-52, r.z + 5), ...low }]; }   // (low: the lens looks higher, the words stand under his cards)
+    if (D.step === 4) { const h = G.P[w].carry && D.cubes.find((c) => c.it === G.P[w].carry), U = D.ord[G.other(w)]; if (h) { const g = this.gate2(w), q = h.state === 'over' ? [g.x, g.z] : P2.flap[w]; return ['to' + h.it.id + h.state + U.tries, by(at(...q), 3.2)]; } const L = this.asked(D, G, w); return L.length ? ['cubes' + U.i + '.' + U.tries, p.z > P2.cubeZ - 2.6 ? null : { ...at(this.middle(L), P2.cubeZ + 3), ...low }] : []; }
+    if (D.step === 2 || D.step === 5) { const q = D.pads[w][D.step === 2 ? 0 : 1].position; return this.climbs(D, G, w) ? [] : ['gecko' + D.step, by({ x: q.x, z: q.z }, 3)]; }
+    if (D.step === 7) { const A = D.arms, l = D.lever[w].mesh.position; return A.state === 'go' ? ['rails', at(-27.8, -58)] : A.state === 'turn' && !A.hold[w] ? ['wheel', by({ x: l.x, z: l.z }, 3)] : []; }
+    return []; },
 
   // ---------- every step of the game
   update(G, dt) {
@@ -195,8 +210,8 @@ export default {
     if (D.step < 2) { const r = D.pinRows[D.step], p = P[r.w], me = solo ? G.active : r.w, press = (i) => { if (r.shut.includes(i) || G.T - (r.sent || -9) < 0.7) return; r.sent = G.T; r.call = null; G.emit('pin', { n: r.n, i }); };
       if (me === r.w) { r.call = null; if (G.moves(r.w)) r.P.forEach((q, i) => { if (p.on && p.on === q.S[SIDE[r.w]]) press(i); }); }
       // ALONE and this row is the friend's: he stands on the button he means, the friend jumps on the same one from the other side
-      else if (r.q && !G.S.redo) { const q = P[me]; if (!r.call) r.P.forEach((x, i) => { if (q.on && q.on === x.S[SIDE[me]] && !r.shut.includes(i) && G.T - (r.sent || -9) > 0.7) { r.call = { i, t: G.T }; x.jolt = 0.5; G.snd.play('tock', 2); G.say(me, `${G.WHO[r.w]} jumps!`, 1200); } }); else if (p.on && p.on === r.P[r.call.i].S[SIDE[r.w]]) press(r.call.i); else if (G.T - r.call.t > (this.climbs(D, G, r.w) ? 14 : 5)) press(r.call.i); } }
-    if (D.step === 2 || D.step === 5) { const n = D.step === 2 ? 0 : 1; for (const w of WHO) { const q = D.pads[w][n].position, p = P[w].pos; if (!D.seat[w] && (solo || G.moves(w)) && Math.hypot(p.x - q.x, p.z - q.z) < 1 && G.T - (D.sent[w] || -9) > 1) { D.sent[w] = G.T; G.emit('board', { w }); } } if (G.host && WHO.every((w) => D.seat[w] && D.seat[w].k >= 1) && this.once(D, 'go' + D.step)) G.after(0.7, () => G.emit('go', { code: D.step === 2 && !TOLD && G.mode !== 'solo' })); }
+      else if (r.q && !G.S.redo) { const q = P[me]; if (!r.call) r.P.forEach((x, i) => { if (q.on && q.on === x.S[SIDE[me]] && !r.shut.includes(i) && G.T - (r.sent || -9) > 0.7) { r.call = { i, t: G.T }; x.jolt = 0.5; G.snd.play('tock', 2); } }); else if (p.on && p.on === r.P[r.call.i].S[SIDE[r.w]]) press(r.call.i); else if (G.T - r.call.t > (this.climbs(D, G, r.w) ? 14 : 5)) press(r.call.i); } }
+    if (D.step === 2 || D.step === 5) { const n = D.step === 2 ? 0 : 1; for (const w of WHO) { const q = D.pads[w][n].position, p = P[w].pos; if (!D.seat[w] && (solo || G.moves(w)) && Math.hypot(p.x - q.x, p.z - q.z) < 1.9 && G.T - (D.sent[w] || -9) > 1) { D.sent[w] = G.T; G.emit('board', { w }); } } if (G.host && WHO.every((w) => D.seat[w] && D.seat[w].k >= 1) && this.once(D, 'go' + D.step)) G.after(0.7, () => G.emit('go', { code: D.step === 2 && !TOLD && G.mode !== 'solo' })); }
     if (D.step === 4) this.cubeStep(G, D, dt); this.crankStep(G, D, dt); this.move(G, D, dt); this.shine(G, D, dt); this.words(G, D); this.eyes(G, D, dt);
   },
   // alone: where the friend waits on his side (p4mate.js brings him there), he walks about round it
@@ -230,7 +245,7 @@ export default {
       const st = WHO.map((w) => (A.hold[w] ? G.stick(w).y : 0)), one = G.mode === 'solo' && A.hold.a && A.hold.b ? st[G.active === 'a' ? 0 : 1] : 0, ya = one || st[0], yb = one || st[1], ready2 = A.hold.a && A.hold.b, both = ready2 && ya * yb > 0.1, want = both ? Math.sign(ya) * 0.46 : 0; A.v += (want - A.v) * Math.min(1, dt * 5);
       let e = -1; P3.exits.forEach((x, i) => { if (!A.shut[i] && Math.abs(A.a - x * PI / 180) < 0.12) e = i; }); if (!both && e >= 0) { A.v *= Math.exp(-6 * dt); A.a += (P3.exits[e] * PI / 180 - A.a) * (1 - Math.exp(-5 * dt)); } A.a = cl(A.a + A.v * dt, BACK, P3.exits[2] * PI / 180 + 0.05); A.phi -= A.v * dt * 2.4; if (both && G.T - A.tick > 0.28) { A.tick = G.T; G.snd.play('tock', Math.round((A.a + 1.6) * 3)); }
       if (e !== A.at) { A.at = e; A.rest = 0; if (e >= 0) G.snd.play('switch'); } if (e >= 0 && !both && ready2) { A.rest += dt; if (A.rest > 0.85 && G.host && A.q && G.T - A.asked > 1) { A.asked = G.T; G.emit('exit', { i: e }); } } else A.rest = 0;
-      if ((ya || yb) && !both && ready2 && G.T - A.say > 3) { A.say = G.T; G.say('ab', 'Push together! Both UP or both DOWN.', 1600); }
+      if ((ya || yb) && !both && ready2 && G.T - A.say > 3) A.say = G.T;   /* (his card says it for 2.5 s) */
       if (G.host && G.mode === 'room' && G.T - A.sent > 0.4) { A.sent = G.T; G.emit('spin', { a: +A.a.toFixed(3), p: +A.phi.toFixed(3) }); } }
     T.spin = A.a; D.arm.rotation.y = A.a; W.g.rotation.y = A.phi;
     for (const [w, n] of [['a', 1], ['b', 3]]) { const g = W.grip(n), m = D.lever[w].mesh; g.updateWorldMatrix(true, false); g.getWorldPosition(_o); _d.set(0, 0, 1).applyQuaternion(g.getWorldQuaternion(_t.q)); _o.y = SIDE[w] > 0 ? 0 : -0.7; D.F.flat(SIDE[w], _o); m.position.copy(_o); m.rotation.y = Math.atan2(SIDE[w] * _d.x, _d.z); }
@@ -305,17 +320,18 @@ export default {
     const keep = (q, k, f) => { let m = D.keep.get(q); if (!m) D.keep.set(q, m = {}); return m[k] ?? (m[k] = f()); };   // (a card is written once, not in every step)
     // w has the question, o has the answers. ALONE both see it: he need not change only to read
     const ask = (w, q, tag, small) => { if (!q) return; const o = G.other(w); ear[w] = q; set(w, [keep(q, 'a' + one, () => askHtml(q, { small: one ? '' : small || `Say it to ${N[o]}!` })), tag || 'YOUR QUESTION']); if (one) set(o, [keep(q, 'o', () => askHtml(q)), says(w, `${caps(N[w])} SAYS`)]); };
-    if (D.step < 2) { const r = D.pinRows[D.step]; ask(r.o, r.q); if (!one) set(r.w, ['Which one?', `LISTEN TO ${caps(N[r.o])}`]); for (const w of one ? WHO : [r.w]) set(w, null, ['<b>JUMP</b> on the right button!']); }
-    else if (D.step === 2 || D.step === 5) { for (const w of WHO) if (!D.seat[w]) set(w, null, ['Run to the gecko!']); }
-    else if (D.step === 4) for (const w of WHO) { const O = D.ord[w], o = G.other(w), U = D.ord[o], q = O.q[O.i], u = U.q[U.i]; if (one) { if (u) { ear[o] = u; set(w, [keep(u, 'o', () => askHtml(u)), says(o, `${caps(N[o])} NEEDS`)]); } } else if (q) { ear[w] = q; set(w, [keep(q, 'c', () => askHtml(q, { small: `Say it to ${N[o]}!` })), `YOU NEED ${O.i + 1} OF 2`]); } set(w, null, U.i > 1 ? [`${N[o]} has everything. Good!`] : [`Bring ${N[o]} the right cube. Put it into the round flap.`]); }
+    if (D.step < 2) { const r = D.pinRows[D.step]; ask(r.o, r.q); if (!one) set(r.w, ['Which one?', `LISTEN TO ${caps(N[r.o])}`]); for (const w of one ? WHO : [r.w]) set(w, null, [one && r.call ? `${N[r.w]} jumps!` : '<b>JUMP</b> on the right button!']); }
+    else if (D.step === 2 || D.step === 5) { for (const w of WHO) set(w, null, [!D.seat[w] ? (D.seat[G.other(w)] ? `${N[G.other(w)]} is on. Come!` : 'Run to the gecko!') : one || D.seat[G.other(w)] ? 'Here we go!' : `Wait for ${N[G.other(w)]}.`]); }
+    else if (D.step === 4) for (const w of WHO) { const O = D.ord[w], o = G.other(w), U = D.ord[o], q = O.q[O.i], u = !U.busy && U.q[U.i]; if (one) { if (u) { ear[o] = u; set(w, [keep(u, 'o', () => askHtml(u)), says(o, `${caps(N[o])} NEEDS`)]); } } else if (q && !O.busy) { ear[w] = q; set(w, [keep(q, 'c', () => askHtml(q, { small: `Say it to ${N[o]}!` })), `YOU NEED ${O.i + 1} OF 2`]); } const h = G.P[w].carry && D.cubes.find((x) => x.it === G.P[w].carry); const go = !(h && h.state === 'home') && !(O.busy && !one) && U.i < 2 && !U.busy; set(w, null, go && !one ? ['Take the right cube: <b>GRAB</b>', `LISTEN TO ${caps(N[o])}`] : [h && h.state === 'home' ? 'Put it into the round flap.' : O.busy && !one ? (h ? 'Bring it to the gecko!' : 'Here is your cube: <b>GRAB</b>') : U.i > 1 ? `${N[o]} has everything. Good!` : U.busy ? `Good! ${N[o]} takes it to the gecko.` : `Take the right cube for ${N[o]}: <b>GRAB</b>`]); }   /* (busy = the right cube is on its way: the solved question does not come back) */
     else if (D.step === 3 && D.code > G.T) for (const w of WHO) set(w, [codeOf()]);
     else if (D.step === 3 || D.step === 6) {
       const c = D.ch.find((x) => x.state === 'ask' && x.q);
       if (c) { const u = G.other(c.r), col = keep(c.q, 'w' + c.shut, () => `<div class="ways">${[0, 1].map((i) => `<span style="display:flex;align-items:center;gap:8px;color:#1c2350;text-shadow:none;background:#fff;border:3px solid ${MARKS[c.mark[i]].css}${c.shut[i] ? ';opacity:.25' : ''}">${markSvg(c.mark[i], 32)}${chip(itemOf(c.q, i))}</span>`).join('')}</div>`); ask(c.r, c.q); if (one) for (const w of WHO) set(w, null, [col, '◀ ▶ SHINE AT THE RIGHT ONE']); else set(u, [col, u === 'b' ? SAY('a') : `LISTEN TO ${caps(N.b)}: SHINE AT THE RIGHT ONE`]); }
-      else if (one) { if (D.step === 3 || D.apart) for (const w of WHO) set(w, null, ['◀ ▶ Shine at the small lights!']); }
+      else if (D.step === 6 && !D.apart) { if (!D.joined) for (const w of WHO) set(w, null, ['Hold on!']); }
+      else if (one) { for (const w of WHO) set(w, null, ['◀ ▶ Shine at the small lights!']); }
       else if (D.step === 3) { set('a', null, ['◀ ▶ Shine at the small lights!']); set('b', null, ['▲ fast · ▼ brake. Wait at the pink bar!']); } else if (D.apart) { set('a', null, [`Wait for ${N.b}. ◀ ▶ shine!`]); set('b', null, ['▲ Catch your friends!']); } }
-    else if (D.step === 7 && (D.arms.state === 'turn' || (D.arms.state === 'go' && WHO.every((w) => !D.seat[w])))) { const A = D.arms; if (A.q) { const col = keep(A.q, 'w' + A.shut, () => `<div class="ways">${A.q.give.map((g, i) => `<span style="display:flex;align-items:center;gap:8px;color:#1c2350;text-shadow:none;background:#fff;border:3px solid #19c8b8${A.shut[i] ? ';opacity:.25' : ''}"><b style="color:#12a99b;font-size:24px">${i + 1}</b>${chip(itemOf(A.q, i))}</span>`).join('')}</div>`); ask('a', A.q); if (one) for (const w of WHO) C[w][0][0] += col; else set('b', [col, `LISTEN TO ${caps(N.a)}: SAY 1, 2 OR 3`]); }
-      if (A.state === 'turn') for (const w of WHO) set(w, null, [A.hold.a && A.hold.b ? (one ? '▲ ▼ Turn it. Let go at the right rail!' : '▲ ▼ Push together. Let go at the right rail!') : A.hold[w] ? `${N[G.other(w)]} is coming.` : 'Take the wheel: <b>GRAB</b>']); }
+    else if (D.step === 7 && (D.arms.state === 'turn' || D.arms.state === 'go')) { const A = D.arms; if (A.q) { const col = keep(A.q, 'w' + A.shut, () => `<div class="ways">${A.q.give.map((g, i) => `<span style="display:flex;align-items:center;gap:8px;color:#1c2350;text-shadow:none;background:#fff;border:3px solid #19c8b8${A.shut[i] ? ';opacity:.25' : ''}"><b style="color:#12a99b;font-size:24px">${i + 1}</b>${chip(itemOf(A.q, i))}</span>`).join('')}</div>`); ask('a', A.q); if (one) for (const w of WHO) C[w][0][0] += col; else set('b', [col, `LISTEN TO ${caps(N.a)}: SAY 1, 2 OR 3`]); }
+      for (const w of WHO) set(w, null, [A.state === 'go' ? 'Which rail: 1, 2 or 3?' : A.hold.a && A.hold.b ? (G.T - A.say < 2.5 ? 'Push together! Both ▲ or both ▼.' : one ? '▲ ▼ Turn it. Let go at the right rail!' : '▲ ▼ Push together. Let go at the right rail!') : A.hold[w] ? `${N[G.other(w)]} is coming.` : A.hold[G.other(w)] ? `${N[G.other(w)]} is at the wheel. Come: <b>GRAB</b>` : 'Take the wheel: <b>GRAB</b>']); }
     else if (D.step === 8) { set('a', null, ['▲ Hold it! Light for the jump!']); set('b', null, [one ? '▲ Hold it! Light for the jump!' : '▲ Hold it! Full speed!']); }
     if (D.step < 3) for (const w of WHO) if (this.climbs(D, G, w)) set(w, null, ['Climb up: <b>JUMP</b>!']);
     // what is to be heard: once when the question comes; a question that is ONLY to be heard comes again every seven seconds
@@ -326,11 +342,12 @@ export default {
 
   // ---------- both lenses: ahead along the rail on the ride, to what matters at the stops
   eyes(G, D, dt) {
-    const T = D.track, ride = WHO.some((w) => D.seat[w] && D.seat[w].to === 'train'), to = WHO.some((w) => D.arms.hold[w]) ? WHEEL : ride ? RIDE : D.step < 2 && innerHeight < 480 ? LYING : FOOT;   /* (a phone on its side: the boards of the pins stand under the cards, not behind them) */ for (const k of ['dist', 'high', 'pitch']) { D.vw[k] += (to[k] - D.vw[k]) * (1 - Math.exp(-2.2 * dt)); G.view[k] = D.vw[k]; }
+    const T = D.track, ride = WHO.some((w) => D.seat[w] && D.seat[w].to === 'train'), tall = upright(G), asks = D.ch.find((c) => c.state === 'ask'), to = WHO.some((w) => D.arms.hold[w]) ? (tall ? WHEELT : WHEEL) : ride ? (tall && asks ? RIDET : RIDE) : D.step === 7 && D.arms.state === 'go' ? (tall ? RAILST : RAILS) : D.step < 2 && innerHeight < 480 ? LYING : tall && D.step < 2 ? TALL : FOOT;   /* (a phone on its side: the boards of the pins stand under the cards, not behind them. Upright it sees 36 degrees: further away, so that all three answers are in the picture. The lens looks higher where big signs stand: then they are under the cards, not behind them) */ const up = small(G) && (to === RAILST || to === WHEELT) ? 0.13 : 0; for (const k of ['dist', 'high', 'pitch']) { D.vw[k] += (to[k] - (k === 'pitch' ? up : 0) - D.vw[k]) * (1 - Math.exp(-2.2 * dt)); G.view[k] = D.vw[k]; }
     for (const w of WHO) {
-      const s = D.seat[w]; if (!s || s.to === 'floor') { const p = G.P[w].pos, r = D.step < 3 && D.pinRows.find((q) => q.w !== w && p.z > q.z + 3.6 && p.z < q.z + (D.looks[w] ? 9.4 : 8.6)); if (r) { D.looks[w] = true; G.look(w, { x: p.x, z: p.z + 20, pitch: 0.88 }); continue; }   /* (just behind the ledge: the lens looks over it) */ if (D.looks[w]) { D.looks[w] = false; G.look(w, null); } continue; } D.looks[w] = true;
-      if (s.to === 'wheel') { _o.set(-27, w === 'a' ? 0 : -0.7, -58); if (w === 'b') D.F.flat(-1, _o); G.look(w, { x: _o.x, z: _o.z, pitch: WHEEL.pitch }); continue; }
-      const o = T.at((w === 'a' ? D.tr.s : D.tb.s) + 24, 0, _t, w === 'b' && D.step >= 6 ? 'b' : 'a').p; if (w === 'b') D.F.flat(-1, o); G.look(w, { x: o.x, z: o.z, pitch: RIDE.pitch }); }
+      const s = D.seat[w]; if (!s || s.to === 'floor') { const p = G.P[w].pos, r = D.step < 3 && D.pinRows.find((q) => q.w !== w && p.z > q.z + 3.6 && p.z < q.z + (D.looks[w] ? 9.4 : 8.6)); if (r) { D.looks[w] = true; G.look(w, { x: p.x, z: p.z + 20, pitch: 0.88 }); continue; }   /* (just behind the ledge: the lens looks over it) */ if (D.eye(w, ...this.sees(G, D, w))) { D.looks[w] = false; continue; } if (D.looks[w]) { D.looks[w] = false; G.look(w, null); } continue; } D.looks[w] = true;
+      if (s.to === 'wheel') { _o.set(-27, w === 'a' ? 0 : -0.7, -58); if (w === 'b') D.F.flat(-1, _o); G.look(w, { x: _o.x, z: _o.z, pitch: to.pitch - up }); continue; }
+      const o = T.at((w === 'a' ? D.tr.s : D.tb.s) + 24, 0, _t, w === 'b' && D.step >= 6 ? 'b' : 'a').p; if (asks) o.copy(asks.F[0].at).lerp(asks.F[1].at, 0.5);   /* (a question is open: both flowers are in the picture, also in a bend, and under his cards) */
+      if (w === 'b') D.F.flat(-1, o); G.look(w, { x: o.x, z: o.z, pitch: RIDE.pitch - (!asks ? 0 : small(G) ? 0.25 : G.mode !== 'split' && innerHeight < 480 ? 0.29 : 0.17) }); }
   },
 
   // ---------- every picture
@@ -339,8 +356,8 @@ export default {
     const D = G.data, T = G.T, K = D.gecko, k = 1 - Math.exp(-8 * rdt); this.look(D, rdt); D.film.tick(rdt); if (G.S.film) { D.beam3.visible = false; return; } if (G.playing && !D.teach.on) D.guide.draw(rdt); D.teach.draw(rdt); D.teach.help(rdt); noNudge(G);
     const n = D.step === 2 ? 0 : D.step === 5 ? 1 : -1; for (const w of WHO) D.pads[w].forEach((p, i) => { p.visible = i === n && !D.seat[w]; if (p.visible) p.tick(T); });
     for (const w of WHO) { const q = D.kn[w]; q.t += rdt; q.g.visible = q.t < 1.4; if (q.g.visible) { const u = (q.t % 0.7) / 0.7; q.g.scale.setScalar(0.5 + 1.7 * u); q.g.material.opacity = 0.9 * (1 - u); } }
-    for (const r of D.pinRows) { const on = !(r.done && G.P[r.w].pos.z > r.z + 1.9); for (const g of r.G) { g.visible = on && !g.off; g.face.visible = r.n <= D.step && !!r.q; } for (const g of r.H) { g.visible = !r.done && !g.off; g.face.visible = r.n <= D.step && !!r.q; } }   // (behind him they would only stand before the lens)
-    for (const c of D.cubes) { c.it.mesh.scale.setScalar(c.s); const who = c.state === 'over' ? c.of : c.w, on = D.step === 4 && !!c.item && c.it.mesh.visible && (c.state === 'home' || c.state === 'over') && (c.item.t || '').length > 7; if (on && c.said !== c.item) { c.said = c.item; c.tag.set(c.item, who); } if (on) { c.tag.near = G.P[who].near === c.it; if (c.tag.who !== who) c.tag.look(who); } if (c.tag.on !== on) c.tag.show(on); }   /* (a long word is not to be read on a cube: a label over it) */ D.tags.draw(rdt);
+    for (const r of D.pinRows) { const k = r.done ? cl((G.T - (r.t1 || 0) - 0.5) / 0.3, 0, 1) : 0; for (const g of r.G) { g.visible = k < 1 && !g.off; g.scale.setScalar(1 - k * 0.98); g.face.visible = r.n <= D.step && !!r.q; } for (const g of r.H) { g.visible = !r.done && !g.off; g.face.visible = r.n <= D.step && !!r.q; } }   // (a row that is done goes away: its old words stood before the new ones)
+    for (const c of D.cubes) { c.it.mesh.scale.setScalar(c.s); const who = c.state === 'over' ? c.of : c.w, far = c.state === 'home' && this.asked(D, G, who).includes(c) && Math.hypot(G.P[who].pos.x - c.it.pos.x, G.P[who].pos.z - c.it.pos.z) > (c.tag.on ? 5 : 6), on = D.step === 4 && !!c.item && c.it.mesh.visible && (c.state === 'home' || c.state === 'over') && (far || (c.item.t || '').length > 7); if (on && c.said !== c.item) { c.said = c.item; c.tag.set(c.item, who); } if (on) { c.tag.near = G.P[who].near === c.it; if (c.tag.who !== who) c.tag.look(who); } if (c.tag.on !== on) c.tag.show(on); }   /* (a long word is not to be read on a cube, no word from far away: a label over it) */ D.tags.draw(rdt);
     // the light of the lamp
     const m = D.beam3, to = D.beamTo, at = to && (to.at || to.p); D.beamK += ((to ? 1 : 0) - D.beamK) * (1 - Math.exp(-10 * rdt)); m.visible = D.beamK > 0.02; if (m.visible) { const N = K.N.Head_light; N.updateWorldMatrix(true, false); N.getWorldPosition(m.position); N.getWorldQuaternion(m.quaternion); m.scale.set(1.5 * D.beamK, 1.5 * D.beamK, at ? Math.min(60, at.distanceTo(m.position)) : 13); m.material.opacity = 0.5 * D.beamK; }
     { const v = Math.max(Math.abs(D.tr.v), D.apart ? Math.abs(D.tb.v) : 0), on = G.playing && D.step > 2 ? 1 : 0; G.snd.loop('chug', on * cl(v / 7), { vol: 0.32, rate: 0.75 + v / 18 }); G.snd.loop('motor', on * (D.gas > 7 ? cl((v - 5) / 5) : 0), { vol: 0.22, rate: 0.8 + v / 22 }); }
