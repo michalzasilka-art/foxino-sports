@@ -6,12 +6,13 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 import ocean_lib as B
 from ocean_lib import *
 # name here -> name in the file, colour as built. F_Colour = THE TINT of a piece, F_Matt = the ground of the planet, numbers keep their colour (things: colours: { 2: … })
-TABLE = [("tint", "F_Colour", 0xa9efc6), ("tint2", "F_Colour-2", 0xffb06a), ("deep", "F_Colour-3", 0x5a1f52), ("belly", "F_Colour-4", 0xffd9c2), ("berry", "F_Colour-5", 0xc42a68), ("eye", "F_Colour-8", 0xf6a62c), ("eye2", "F_Colour-9", 0xc4741a),
+TABLE = [("tint", "F_Colour", 0xa9efc6), ("tint2", "F_Colour-2", 0xffb06a), ("deep", "F_Colour-3", 0x5a1f52), ("belly", "F_Colour-4", 0xffd9c2), ("berry", "F_Colour-5", 0xc42a68), ("cap", "F_Colour-6", 0xe0a6c8), ("eye", "F_Colour-8", 0xf6a62c), ("eye2", "F_Colour-9", 0xc4741a),
          ("ground", "F_Matt", 0xb8407c), ("road", "F_Matt-5", 0x9fe6c0), ("cream", "F_Shell", 0xffefe2), ("dark", "F_Dark", 0x2a1c44), ("metal", "F_Metal", 0xd9dbe6),
          ("lamp", "F_Glow", 0xffe0a8), ("rose", "F_Glow-1", 0xff9ac6), ("mint", "F_Glow-2", 0xb6ffce), ("lilac", "F_Glow-3", 0xcdb0ff), ("tone", "F_Glow-7", 0xfff0c0), ("use", "F_Use", 0x19f0dc), ("glass", "F_Glass", 0xcfe8ff)]
 L.MATS[:] = [t[0] for t in TABLE]; L.FILE.clear(); L.LOOK.clear(); L.LIT = ("lamp", "rose", "mint", "lilac", "tone", "use")
 for n, f, h in TABLE: L.FILE[n] = f; L.LOOK[n] = (lin(h), 0.4, 0.0)
 N = B.N; N.clear()
+def low(name, f): N.append(Node(name + "-low", flatten(f())))      # the light form of a thing: one body without parts, only for Low, far away
 
 def poly(s, k, c=None): c = s.mean(0) if c is None else np.asarray(c, float); return c + (s - c) * k
 def plate(P, t, top, edge, under=None, line=None, bev=0.035, y=0.0, inset=None, ao=1.0):
