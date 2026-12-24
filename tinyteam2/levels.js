@@ -5,8 +5,8 @@ const P = (a, b) => ({ a: { name: a }, b: { name: b } });
 const ALL = [
   { id: 'l1', file: './levels/p1.js?v=82', name: 'SPACE DINER', first: true, need: 0, live: true, sky: true, does: 'Cook for hungry guests', powers: P('GLOVE', 'PAD') },
   { id: 'l2', file: './levels/p2.js?v=16', name: 'HOT & COLD', need: 0, live: true, first: true, sky: true, does: 'Mend the broken planet', powers: P('SUN RAY', 'FROST RAY') },   // (23 Dec 2026, Michal: "publish first 2 levels": both are open from the start; the stars count from level 3 on)
-  { id: 'l3', file: './levels/p3.js?v=10', name: 'CARGO MOON', first: true, need: 0, live: true, sky: true, does: 'Find the lost puzzle', powers: P('LAMP', 'MAGNET') },
-  { id: 'l4', file: './levels/p4.js?v=10', name: 'SKY RAIL CITY', need: 0, live: true, sky: true, does: 'Ride the gecko train', powers: P('LAMP', 'TURBO') },
+  { id: 'l3', file: './levels/p3.js?v=11', name: 'CARGO MOON', first: true, need: 0, live: true, sky: true, does: 'Find the lost puzzle', powers: P('LAMP', 'MAGNET') },
+  { id: 'l4', file: './levels/p4.js?v=11', name: 'SKY RAIL CITY', need: 0, live: true, sky: true, does: 'Ride the gecko train', powers: P('LAMP', 'TURBO') },
   { id: 'l5', file: './levels/p5.js?v=12', name: 'BUBBLE OCEAN', first: true, need: 0, live: true, sky: true, does: 'Catch words under water', powers: P('NET OF LIGHT', 'BUBBLES') },
   { id: 'l6', file: './levels/p6.js?v=12', name: "GIANT'S WORKSHOP", first: true, need: 0, live: true, sky: true, does: 'Wake up the sleepy giant', powers: P('GOO', 'FAN') },
   { id: 'l7', file: './levels/p7.js?v=10', name: 'NEON CANYON', first: true, need: 0, live: true, sky: true, does: 'Fly on a giant moth', powers: P('SING', 'SING') },

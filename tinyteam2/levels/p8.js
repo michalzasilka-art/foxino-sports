@@ -14,7 +14,7 @@ import { check } from '/shared/future/lesson.js?v=3';
 import { place, load, COL, PLACES as P0 } from './clockwork.js?v=4';
 import { makeLost, freed } from '../lost.js?v=15';
 import { kitGate, plainLight } from '/shared/future/gatekit.js?v=3';
-import { makeGuide } from '/shared/future/guide.js?v=2';
+import { makeGuide } from '/shared/future/guide.js?v=3';
 import { puffTo } from '/shared/future/mate.js?v=4';
 import { makeBips } from '/shared/future/bips.js?v=1';
 import { makeWords, tint } from './clockwords.js?v=9';
@@ -233,7 +233,7 @@ export default {
     if (S.time === 2 && !D.ph) return { x: s * P0.page.x, z: P0.page.z - 1, stop: 0.8 };   /* (right up to it: the arrow ended 30 cm before the place where GRAB lights up) */
     if (S.time != null && D.ph === 'ask') { const q = TIMES[S.time], T = D[q.at]; if (q.at === 'deck') return null; const t = G.mode !== 'solo' && w === this.reader(G) ? T.bells[w === 'a' ? 0 : 1] : T[w === 'a' ? 'h' : 'm']; return { x: t.x, z: t.z - 0.8, stop: 1.4 }; }
     if (S.roll) return { x: s * 7, z: P0.box - 3 }; if (S.hop || S.tickle) return p.z < -9 ? { x: s * 3, z: -6 } : null;
-    if (S.jelly) { const j = D.J[w === 'a' ? 0 : 1]; return j.state === 2 ? { x: j.x, z: j.z, stop: 0.6 } : null; } return null; },
+    if (S.jelly) { const j = D.J[w === 'a' ? 0 : 1]; return j.state === 2 && p.y < 4 && !D.fl[w] ? { x: j.x, z: j.z, stop: 0 } : null; } return null; },
 
   // whoever turns a wheel keeps it in both hands until he walks away
   hands(G, dt) { const D = G.data; for (const w of WHO) { const h = D.hold[w], p = G.P[w], t = D.touch[w]; if (!h) continue; const st = p.far ? 0 : Math.hypot(p.want.x, p.want.z), d = ((G.FIG[w].F || {}).hands || w) === 'a' ? 0.24 : 0.54, x = h.q.x, z = h.q.z - d, off = Math.hypot(p.pos.x - x, p.pos.z - z); if (p.out || p.pull || D.ph !== 'ask' && G.T - h.t > 0.9 || G.T - h.t > 0.35 && st > 0.3 || off > 2 || G.T - h.t > 9) { D.hold[w] = null; G.FIG[w].both(null); continue; } t.mesh.position.set(x, h.q.y + 0.8, h.q.z); t.mesh.rotation.y = 0; t.set(h.q.a); G.FIG[w].both(t); if (!p.far && p.ground) { const e = 1 - Math.exp(-14 * dt); p.pos.x += (x - p.pos.x) * e; p.pos.z += (z - p.pos.z) * e; } } },
@@ -272,7 +272,7 @@ export default {
       // on his waist nobody falls down
       if (deck && !p.pull && !D.fl[w]) { if (p.pos.y > 4) { const dx = p.pos.x, dz = p.pos.z - 6, d = Math.hypot(dx, dz); if (d > P0.deck.r) { p.pos.x = dx / d * P0.deck.r; p.pos.z = 6 + dz / d * P0.deck.r; } if (p.pos.z > 4.1) p.pos.z = 4.1; } else if (p.ground && T - D.t0 > 1.5) this.onDeck(G); }
       // the jelly
-      if (S.jelly && T - D.jt[w] > 0.6 && p.vel.y <= 0.6 && p.pos.y < 1.2) D.J.forEach((j, i) => { if (j.state === 2 && j.t > 0.3 && Math.hypot(j.x - p.pos.x, j.z - p.pos.z) < 1.25) { D.jt[w] = T; this.fly(G, w, 7.4, () => V(SIDE[w] * P0.deck.wheel, P0.deck.y, P0.deck.stand)); G.emit('boing', { j: i }); } });
+      if (S.jelly && T - D.jt[w] > 0.6 && p.vel.y <= 0.6 && p.pos.y < 4 && (p.pos.y < 1.2 || p.ground && !p.pull)) D.J.forEach((j, i) => { if (j.state === 2 && j.t > 0.3 && Math.hypot(j.x - p.pos.x, j.z - p.pos.z) < (p.pos.y < 1.2 ? 1.25 : 2.6)) {   /* (whoever lands on his foot beside the jelly gets another push) */ D.jt[w] = T; this.fly(G, w, 7.4, () => V(SIDE[w] * P0.deck.wheel, P0.deck.y, P0.deck.stand)); G.emit('boing', { j: i }); } });
       // a jump on a strike of the bells (everybody stays in the picture)
       if (S.bells && !p.pull) { p.pos.x = cl(p.pos.x, -3.4, 3.4); p.pos.z = cl(p.pos.z, -7.6, -3.6); }
       if (S.bells && D.bt) { const n = Math.round(T - D.bt) + 1; if (n >= 1 && n <= 12 && !p.ground && p.vel.y > 2 && !p.pull && Math.abs(T - D.bt + 1 - n) < 0.42 && D.fired !== w + n && !(D.fires[n] || {})[w]) { D.fired = w + n; G.emit('fire', { w, n }); const o = G.other(w); if (G.mode === 'solo' && P[o].ground && !(D.fires[n] || {})[o]) G.launch(o, 1.1, { x: 0, z: 0 }, 0); } } }
