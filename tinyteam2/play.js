@@ -1,6 +1,6 @@
 // TINY TEAM · the word gate and the side contest (Coder 2, 23 Dec 2026). Both are made through G (core.js): G.gate({ … }), G.duel({ … }).
 import * as THREE from '/penalty/lib/three.module.min.js';
-import { FACE, WHO, esc, named } from './ui.js?v=16';
+import { FACE, WHO, esc, named } from './ui.js?v=18';
 import { makeClay } from './clay.js?v=5';
 import { material } from './look.js?v=5';
 // the three doors of light: ruby, amber, sapphire (the same colours on the cards)
@@ -100,7 +100,8 @@ export function makeDuel(G, o = {}) {
   D._tick = (dt, rdt) => { t += rdt; if (D.on && G.mode === 'solo') { over(); return; } bell.rotation.z = 0.16 * Math.sin(t * 2.2) + (D.on ? 0.3 * Math.sin(t * 16) : 0);
     if (D.on && !D.run) { const was = D.left; D.left = Math.min(-0.001, was + dt); if (Math.floor(D.left) !== Math.floor(was)) { G._score(D); G.snd && G.snd.play('tock', 2); } if (D.left > -0.01) { if (G.host && !D.sent) { D.sent = true; G.emit('_du', { id, k: 'st', t: G.T }); } if ((late += rdt) > 2.5) over(); } return; }
     if (D.on) { const was = D.left; D.left = Math.max(0, was - dt); if (Math.ceil(D.left) !== Math.ceil(was)) G._score(D); if (o.update && D.left > 0) o.update(D, dt); if (G.host) give(); if (D.left <= 0) { if (G.host && !claims.size && !D.over) { D.over = true; G.emit('_du', { id, k: 'end' }); } if ((late += rdt) > 2.5) over(); } return; }
-    if (!off()) { const at = (w) => !G.P[w].out && Math.hypot(G.P[w].pos.x - o.x, G.P[w].pos.z - o.z) < 1.7 && Math.abs(G.P[w].pos.y - y) < 1.5; for (const w of ['a', 'b']) { const q = G.other(w); wait[w] = at(w) && !at(q) ? wait[w] + rdt : Math.min(0, wait[w] + rdt); if (wait[w] > 0.7) { wait[w] = -9; G.say(w, `A contest for two! Call ${WHO[q]} to the bell.`, 2600); G.say(q, `${WHO[w]} waits at the golden bell!`, 2600); } } }   // (one alone: he does not know what the bell is for)
-    vis(!off()); if (off() || !G.host) { stand = 0; return; } const near = ['a', 'b'].every((w) => Math.hypot(G.P[w].pos.x - o.x, G.P[w].pos.z - o.z) < 1.7 && Math.abs(G.P[w].pos.y - y) < 1.5); stand = near ? stand + dt * (['a', 'b'].every((w) => Math.hypot(G.P[w].vel.x, G.P[w].vel.z) < 1.5) ? 1 : 0.4) : 0; if (stand > 0.9) { stand = -9; G.emit('_du', { id, k: 'go' }); } };
+    const seen = root.visible;   // (a level may hide its bell: D.bell.visible = false. A bell nobody sees begins nothing)
+    if (!off() && seen) { const at = (w) => !G.P[w].out && Math.hypot(G.P[w].pos.x - o.x, G.P[w].pos.z - o.z) < 1.7 && Math.abs(G.P[w].pos.y - y) < 1.5; for (const w of ['a', 'b']) { const q = G.other(w); wait[w] = at(w) && !at(q) ? wait[w] + rdt : Math.min(0, wait[w] + rdt); if (wait[w] > 0.7) { wait[w] = -9; G.say(w, `A contest for two! Call ${WHO[q]} to the bell.`, 2600); G.say(q, `${WHO[w]} waits at the golden bell!`, 2600); } } }   // (one alone: he does not know what the bell is for)
+    vis(!off()); if (off() || !seen || !G.host) { stand = 0; return; } const near = ['a', 'b'].every((w) => Math.hypot(G.P[w].pos.x - o.x, G.P[w].pos.z - o.z) < 1.7 && Math.abs(G.P[w].pos.y - y) < 1.5); stand = near ? stand + dt * (['a', 'b'].every((w) => Math.hypot(G.P[w].vel.x, G.P[w].vel.z) < 1.5) ? 1 : 0.4) : 0; if (stand > 0.9) { stand = -9; G.emit('_du', { id, k: 'go' }); } };
   G._duels.push(D); return D;
 }
