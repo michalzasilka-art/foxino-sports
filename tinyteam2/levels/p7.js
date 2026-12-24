@@ -18,16 +18,20 @@ import { makeGuide } from '/shared/future/guide.js?v=1';
 import { makeBips } from '/shared/future/bips.js?v=1';
 import * as FUTURE from '/shared/future/future.js?v=1';
 import { makeLost } from '../lost.js?v=10';
+import { makeMate } from '/shared/future/mate.js?v=1';
+import { teach7 } from './p7teach.js?v=1';
 const PI = Math.PI, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), sm = (t) => { t = cl(t); return t * t * (3 - 2 * t); }, WHO = ['a', 'b'], SIDE = { a: 1, b: -1 }, svg = (d) => `<svg viewBox="0 0 24 24"><path d="${d}" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const SING = svg('M12 7v11M12 9c-2-5-8-5-8-1 0 4 5 5 8 4M12 9c2-5 8-5 8-1 0 4-5 5-8 4M12 12c-4 0-6 3-5 6 2 1 4-1 5-4M12 12c4 0 6 3 5 6-2 1-4-1-5-4M10 4l2 3 2-3');
 // D.step: 0 to the moth · 1 flight 1 · 2 stop 1 · 5 flight 2 · 6 stop 2 · 7 the last flight · 8 over
 
 export default {
   id: 'l7', name: 'NEON CANYON', room: 'space', sky: ['canyon', { turn: 180 }], area: { x: -90, z: -30, w: 180, d: 400 }, time: 540, stars: [750, 1200, 1600], how: 'A moth who loves every lamp! One steers left and right, the other one up and down. Talk!',
+  // the first visit: who you are, what you do (shared/future/firstpage.js)
+  pics: [{ face: 'me' }, { img: '/tinyteam2/pics/l7-1.jpg', say: 'Ride the moth!' }, { img: '/tinyteam2/pics/l7-2.jpg', say: 'Fly through rings!' }],
   powers: { a: { id: 'sing', name: 'SING', icon: SING }, b: { id: 'sing', name: 'SING', icon: SING } }, at: P7.start,
   load: (G) => Promise.all([ready(), load(G)]),
   build(G) {
-    const D = G.data; Object.assign(D, { P7, step: 0, sent: {}, used: [], said: {}, g: [], t: 0, at0: 0, swarm: false, heard: '', over: false, great: null, ready: false });
+    const D = G.data; Object.assign(D, { P7, step: 0, sent: {}, used: [], said: {}, g: [], t: 0, at0: 0, swarm: false, heard: '', over: false, great: null, ready: false, calm: !!G.S.fresh, calmT: 0 });
     for (const w of WHO) { const p = G.P[w]; p.held = false; p.lift = 0; G.speed(w, 1.12); G.pose(w, ''); }   // (what an ending leaves on the player)
     const low = G.E.low; G.deep = -8; G.view = { ...G.view, dist: 8.2, high: 1.8, pitch: 0.27, fov: 0 }; place(G, D); if (G.E.post && G.E.post.setGrade) G.E.post.setGrade({ glow: 0.36 });   /* (so many lamps before dark rock: less shine round each of them) */ D.fleet = fleet(G, D.H, low);
     D.S = sparks(G, low); D.wind = wind(G, low); D.moon = moon(G, D.H); D.puff = (p, o) => D.S.puff(p, o); D.trail = (p, k) => D.S.trail(p, k); D.N = northern(G, low); D.song = makeSong(() => G.snd.context, () => G.snd.fx); D.line = makeLine(); D.air = air(() => G.snd.context, () => G.snd.fx);
@@ -36,8 +40,10 @@ export default {
     D.landed = (leg) => { D.step = leg === 1 ? 2 : 6; D.at0 = G.T; G.deep = (leg === 1 ? P7.one.o.y : P7.two.o.y) - 7; cards(); }; D.great = () => this.great(G);
     // the lost Bips: on the pads, never on the way
     const o1 = P7.one.o, o2 = P7.two.o, B = D.bips = makeBips({ scene: G.root, W: G.W, low, material: (k) => FUTURE.material(k === 'matt' ? 'soft' : k, { vertexColors: true, own: 1, keep: 1 }) });
-    D.lost = makeLost(G, { places: [{ x: 7.4, y: 0, z: -9.5, yaw: -1.5 }, { x: 7.4, y: o1.y, z: o1.z + 2.6, yaw: -1.7 }, { x: o1.x - 7.4, y: o1.y, z: o1.z + 34, yaw: 1.5 }, { x: o2.x - 7.4, y: o2.y, z: o2.z - 4, yaw: 1.5 }, { x: o2.x + 7.4, y: o2.y + P7.two.up, z: o2.z + 39, yaw: -1.5 }].map((p, i) => (i === 1 ? { ...p, x: o1.x + 7.4 } : p)), words: ['lamp', 'key', 'leaf', 'bell', 'umbrella', 'drum', 'kite'], points: [40, 20], secs: 5, van: P7.van, K: D.K, when: () => D.F.mode === 'rest' && !D.busy() && D.step < 7 && G.T > 2, bip: (i) => B.figure({ size: 2, color: [0xff8f33, 0x2f9bf0, 0xff78b4, 0x47c46a, 0x8f6bff][i], top: ['phones', 'cap', 'propeller', 'lamp', 'spoon'][i], act: 'wait' }) });
+    const onBridge = () => !!(D.two && D.two.L && !D.two.full);   // (while they build the bridge there is only the sentence)
+    D.lost = makeLost(G, { places: [{ x: 7.4, y: 0, z: -9.5, yaw: -1.5 }, { x: 7.4, y: o1.y, z: o1.z + 2.6, yaw: -1.7 }, { x: o1.x - 7.4, y: o1.y, z: o1.z + 34, yaw: 1.5 }, { x: o2.x - 7.4, y: o2.y, z: o2.z - 4, yaw: 1.5 }, { x: o2.x + 7.4, y: o2.y + P7.two.up, z: o2.z + 39, yaw: -1.5 }].map((p, i) => (i === 1 ? { ...p, x: o1.x + 7.4 } : p)), points: [40, 20], secs: 5, van: P7.van, K: D.K, when: () => D.F.mode === 'rest' && !D.busy() && D.step < 7 && !D.calm && G.T > D.calmT + 2 && !onBridge(), off: () => onBridge(), bip: (i) => B.figure({ size: 2, color: [0xff8f33, 0x2f9bf0, 0xff78b4, 0x47c46a, 0x8f6bff][i], top: ['phones', 'cap', 'propeller', 'lamp', 'spoon'][i], act: 'wait' }) });
     D.busy = () => { const s = D.one, r = s.R[Math.min(1, s.n)]; return D.duel.on || (D.step === 2 && s.n < 2 && !r.done && (s.n ? s.lan.b : s.dark && s.lan.a)); };
+    if (D.lost.show && D.calm) D.lost.show(false); D.teach = teach7(G, D, (w) => this.goal(G, w)); D.mate = makeMate(G, { goal: (w) => (D.step === 0 || D.ready ? this.goal(G, w) : null), off: () => D.F.mode !== 'rest' || D.duel.on });
     makeFilm(G, D); this.duel(G); D.guide = makeGuide(G, { area: () => 'c', links: {}, goal: (w) => this.goal(G, w) }); D.K.done(); D.H.done(); G.wide(null); G.split({ tilt: 3, now: true });   /* (the leaning line is drawn once behind the card, so its first bend does not make the picture wait) */
   },
 
@@ -49,14 +55,15 @@ export default {
     q.got.bug = ({ i, w, no, at: t }) => { const l = L[i]; if (l.no !== no || !q.on) return; l.no++; l.on = t; q.add(w); D.song.pipe([0, 4, 7, 12][l.no % 4], { secs: 0.2 }); D.puff(X.position.set(l.x, o.y + 1, l.z), { n: 8, color: 0xffe08a }); sit(l, 31 + i * 7 + l.no * 101); };
     D.duel = q; D.bugs = { L, m, tick() { if (!m.count) return; L.forEach((l, i) => { X.position.set(l.x, o.y + 0.9 + 0.15 * Math.sin(G.T * 4 + i * 2), l.z); X.scale.setScalar(sm((G.T - l.on) / 0.25)); X.updateMatrix(); m.setMatrixAt(i, X.matrix); }); m.instanceMatrix.needsUpdate = true; } }; },
 
-  start(G) { G.split({ now: true }); },
+  start(G) { G.split({ now: true }); G.data.teach.start(); },
   // the button while they fly: she sings with them. Both at the same moment: she turns once round
   power(G, who, on) { const D = G.data; if (on && G.mine(who)) D.ride.sing(who); },
   grab(G) { return G.data.F.mode !== 'rest'; },
   fell(G, w) { const p = G.P[w].pos; G.data.puff(V(p.x, p.y + 1, p.z), { n: 12, color: 0xffb3cf }); },
 
   update(G, dt) {
-    const D = G.data, T = G.T, P = G.P, F = D.F; D.back.solid.solid = F.mode === 'rest'; D.ride.update(dt); D.stops.update(dt);
+    const D = G.data, T = G.T, P = G.P, F = D.F; D.mate(); if (D.calm) { G.S.left += dt; if (D.step > 1 || (F.leg === 0 && D.eaten() >= 6) || T > 200) { D.calm = false; D.calmT = T; if (D.lost.show) D.lost.show(true); } } else if (D.lost.off && D.lost.show) D.lost.show(true);   /* (the first visit: calm until she has eaten six rings) */
+    D.back.solid.solid = F.mode === 'rest'; D.ride.update(dt); D.stops.update(dt);
     if (F.mode !== 'rest' && D.step !== 7) D.step = [1, 5, 7][F.leg]; if (D.over) D.step = 8;
     // both beside her: all aboard
     if (G.host && F.mode === 'rest' && D.ready && !D.duel.on && D.step < 7) { const l = P7.legs3[F.leg], v = at(l.from, 0, -P7.legs, V()), near = WHO.every((w) => !P[w].out && !P[w].pull && Math.hypot(P[w].pos.x - v.x, P[w].pos.z - v.z) < 3.9 && Math.abs(P[w].pos.y - v.y) < 2.6); D.stand = near ? (D.stand || 0) + dt : 0; if (D.stand > 0.35 && D.sent['b' + F.leg] == null) { D.sent['b' + F.leg] = T; G.emit('board', { leg: F.leg }); } }
@@ -74,7 +81,7 @@ export default {
 
   draw(G, rdt) {
     const D = G.data; if (!D.ride || !D.stops) return; D.t += rdt; D.ride.draw(rdt, D.t); this.swarm(G, D.t); D.stops.draw(rdt, D.t); D.bugs.tick(); D.S.update(rdt); D.N.tick(rdt); D.moon.tick(D.F, D.t, rdt); D.N.great(D.swarmAt ? sm((G.T - D.swarmAt - 5) / 6) : 0); D.N.soft(D.moon.near); D.wind.tick(D.F.s, D.F.mode === 'fly' ? D.F.v : 0, rdt); D.air.set(D.F.mode === 'fly' || D.F.mode === 'land' ? D.F.v : 0, 0.5 + 0.5 * Math.sin(D.moth.S.beat));
-    const cams = window.TT.view().map((v) => v.cam); D.fleet.draw(rdt, D.t, cams); D.H.update(rdt, [], cams); D.K.update(rdt, [G.P.a.pos, G.P.b.pos], cams); D.lost.draw(rdt); D.bips.update(rdt, { t: G.T, people: [G.P.a, G.P.b], cams }); D.guide.draw(rdt); },
+    const cams = window.TT.view().map((v) => v.cam); D.fleet.draw(rdt, D.t, cams); D.H.update(rdt, [], cams); D.K.update(rdt, [G.P.a.pos, G.P.b.pos], cams); if (!D.lost.off) D.lost.draw(rdt); D.teach.draw(rdt); D.bips.update(rdt, { t: G.T, people: [G.P.a, G.P.b], cams }); D.guide.draw(rdt); },
   // whoever is on her back when it ends stays there (the film takes them off, or the next level); only her light is not before the lens any more
-  end(G) { const D = G.data; G.quiet = false; G.view.fov = 0; if (D.moon) D.moon.calm(1); if (D.line) D.line.close(); if (D.air) D.air.close(); for (const w of WHO) { const p = G.P[w], r = G.FIG[w].root, up = p.held && D.F && D.F.mode !== 'rest'; if (!up) { r.rotation.set(0, r.rotation.y, 0); p.held = false; } G.pose(w, ''); G.speed(w, 1); p.lift = 0; G.card(w, 'gate', null); G.look(w, null); } },
+  end(G) { const D = G.data; if (D.teach) D.teach.stop(); G.quiet = false; G.view.fov = 0; if (D.moon) D.moon.calm(1); if (D.line) D.line.close(); if (D.air) D.air.close(); for (const w of WHO) { const p = G.P[w], r = G.FIG[w].root, up = p.held && D.F && D.F.mode !== 'rest'; if (!up) { r.rotation.set(0, r.rotation.y, 0); p.held = false; } G.pose(w, ''); G.speed(w, 1); p.lift = 0; G.card(w, 'gate', null); G.look(w, null); } },
 };
