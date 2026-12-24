@@ -3,7 +3,7 @@
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { loadPlanets } from '../planets.js?v=4';
 import { makeEnd, friends } from '../ends.js?v=13';
-import { PLACES as P0 } from './clockwork.js?v=3';
+import { PLACES as P0 } from './clockwork.js?v=4';
 import { HUG } from '/shared/future/figs.js?v=5';
 const PI = Math.PI, cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), sm = (t) => { t = cl(t); return t * t * (3 - 2 * t); }, FAST = /[?&]fast=1/.test(location.search), FILM = /[?&]film/.test(location.search), WHO = ['a', 'b'], SIDE = { a: 1, b: -1 };
 let SEEN = false, SPACE = null;

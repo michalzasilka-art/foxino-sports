@@ -9,7 +9,7 @@ import * as FUTURE from '/shared/future/future.js?v=1';
 import { loadKit, makeKit } from '/shared/future/kit.js?v=2';
 import { makeFold } from '/shared/future/fold.js?v=2';
 import { grump } from '/shared/future/grump.js?v=1';
-import { makeSide } from './clockside.js?v=1';
+import { makeSide } from './clockside.js?v=2';
 import { makeFireworks } from '/shared/future/fireworks.js?v=1';
 const PI = Math.PI, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), sm = (t) => { t = cl(t); return t * t * (3 - 2 * t); }, mix = (a, b, k) => a + (b - a) * k, here = (f) => new URL(f, import.meta.url).href, no = { mesh: false, cam: false };
 export const RED = 0xe0342a, BLUE = 0x2f62e0, GOLD = 0xf2b632, PEARL = 0xf4efe4, NIGHT = 0x26308f;
