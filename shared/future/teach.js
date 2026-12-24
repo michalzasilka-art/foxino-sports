@@ -13,7 +13,7 @@
 //   show   'stick' | 'jump' | 'power' | 'grab' | 'swap': the hand shows it, that button glows, all others are pale. On a computer the key as a picture.   hold: true = he must keep it down (the hand goes down and stays)
 //   at     where to go: a place, a thing (with .pos) or a function. An arrow of light runs there from his feet, a big one jumps over the place, and when it is out of the picture one at the edge points to it.   spot: true = a ring and a column of light on the floor
 //   mark: true = the big arrow stays over the place while the button glows
-//   near   so close is "there" (2 m).   ready: () => true = he can press now (instead of near).   way: [[x, z], …] = points one passes on the way (doors)
+//   near   so close is "there" (2 m; a function too).   ready: () => true = he can press now (instead of near).   way: [[x, z], …] = points one passes on the way (doors)
 //   done   () => true. Without it: he has walked 1.5 m (stick), he is there (at), he is the other one (swap), secs are over
 //   back   () => true = he lost it: the step before comes again      skip: () => true = not needed any more      after = so many seconds of quiet before it (a big word is up)
 //   from   'a' | 'b' = this one says it (face and name, until he is there)     read: true = a mouth, he reads it to the other one     listen: true = an ear     pic = a small picture (html)
@@ -104,7 +104,7 @@ export function makeTeacher(G, o = {}) {
     const v = Math.hypot(p.vel.x, p.vel.z), moving = v > 0.6 && !p.pull; l.t += rdt; l.idle += rdt; if (moving) { l.run += v * rdt; l.tried = true; }
     if (l.ok) { if ((l.ok -= rdt) <= 0) { l.ok = 0; if (s.swap && s !== l.steps[l.i]) { l.s = null; l.t = 0; } else next(l); } return { l, s, w, p, ok: true }; }
     if (s.back && s.back()) { next(l, -1); return { l, s, w, p, quiet: true }; }
-    const a = placeOf(s.at), d = a ? Math.hypot(a.x - p.pos.x, a.z - p.pos.z) + Math.max(0, Math.abs(a.y - p.pos.y) - 1.5) : 0, there = !!(s.ready ? s.ready() : !a || d < (s.near || 2)), ready = there || l.stay > 0; l.stay = there ? 0.35 : Math.max(0, (l.stay || 0) - rdt);   /* (he runs past it: the button does not flicker) */ if (d < l.best - 0.5) { l.best = d; l.idle = 0; } if (ready !== l.was) { l.was = ready; l.idle = 0; }
+    const a = placeOf(s.at), d = a ? Math.hypot(a.x - p.pos.x, a.z - p.pos.z) + Math.max(0, Math.abs(a.y - p.pos.y) - 1.5) : 0, there = !!(s.ready ? s.ready() : !a || d < ((typeof s.near === 'function' ? s.near() : s.near) || 2)), ready = there || l.stay > 0; l.stay = there ? 0.35 : Math.max(0, (l.stay || 0) - rdt);   /* (he runs past it: the button does not flicker) */ if (d < l.best - 0.5) { l.best = d; l.idle = 0; } if (ready !== l.was) { l.was = ready; l.idle = 0; }
     const done = s.done ? s.done() : s.secs ? l.t > s.secs + (s.after || 0) : s.show === 'stick' ? l.run > 1.5 : s.show === 'swap' ? G.active !== l.from : a ? ready : false; if (s.show === 'swap' && l.from == null) l.from = w;
     if (done && (l.t > (s.min || 0))) { l.from = null; if (s.secs || l.t < 0.1) next(l); else { l.ok = 0.5; sound('found', l.i); } return { l, s, w, p, ok: true, a }; }
     return { l, s, w, p, a, ready, moving, quiet: l.t < (s.after || 0) };

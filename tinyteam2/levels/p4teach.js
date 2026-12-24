@@ -12,12 +12,14 @@ export function teach4(G, D) {
   const WALK = (w) => ({ say: 'Drag to walk', keys: 'Walk to the light', show: 'stick', at: light[w], spot: true, near: 1.5, done: () => near(w, light[w], 1.5) || A.done, skip: () => A.done });
   const JUMP = (r, o) => ({ at: button(r), near: 2.7, then: 'Jump on it!', show: 'jump', mark: true, done: () => r.done, skip: () => r.done, ...o });
   // the button the partner jumped down is a step here: up on it, and from there over the edge
-  const over = (w, r) => G.P[w].pos.z > r.z + 3.9, CLIMB = (w, r) => ({ say: 'Climb up here', at: () => (G.P[w].pos.y > 0.4 && G.P[w].pos.z > r.z - 1 ? flat(w, P1.pins[r.right], r.z + 4.6, 1.4) : flat(w, P1.pins[r.right], r.z, 0.7)), near: 3, then: 'Jump up!', show: 'jump', mark: true, done: () => over(w, r), skip: () => over(w, r) });
+  const over = (w, r) => G.P[w].pos.z > r.z + 3.9, up = (w, r) => G.P[w].pos.y > 0.4 && G.P[w].pos.z > r.z - 1.3, CLIMB = (w, r) => ({ climb: r, say: 'Climb up here', at: () => (up(w, r) ? flat(w, P1.pins[r.right], r.z + 4.6, 1.4) : flat(w, P1.pins[r.right], r.z, 0.7)), near: () => (up(w, r) ? 7 : 3), then: 'Jump up!', show: 'jump', mark: true, done: () => over(w, r), skip: () => over(w, r) });
   const END = { say: 'That is the game!', secs: 2, after: 1.2 };
   const go = () => {
     const end = () => { G._pause(false); T.learned(); };
     if (G.mode === 'solo') { T.teach('solo', [WALK('a'), JUMP(A, { ask: ask(A), from: 'b', late: 2.5 }), { ...CLIMB('b', A), who: 'b' }, { ...JUMP(B, { ask: ask(B), from: 'a', late: 2.5 }), who: 'b' }, { ...END, who: 'b' }], end); return; }
     T.teach('a', [WALK('a'), JUMP(A, { say: 'Which one?', listen: true, late: 8 }), { ask: ask(B), read: true, done: () => B.done, skip: () => B.done }, END], end);
     T.teach('b', [WALK('b'), { ask: ask(A), read: true, done: () => A.done, skip: () => A.done }, CLIMB('b', A), JUMP(B, { say: 'Which one?', listen: true, late: 8 }), END], end); };
+  // who jumps straight up on that step is carried over the edge: on the first visit one finger is enough
+  T.help = (dt) => { if (T.on) for (const l of T.lanes) { const w = l.w === 'solo' ? G.active : l.w, r = l.s && l.s.climb, p = r && G.P[w]; if (p && !p.far && !p.ground && up(w, r) && p.pos.y > 1.1 && p.pos.z < r.z + 3.4) p.pos.z += 6 * dt; } };
   return T;
 }
