@@ -1,7 +1,7 @@
 <!doctype html><meta charset=utf8><title>giant sheet</title><style>body{margin:0;background:#223;color:#fff;font:14px sans-serif}canvas{display:block}</style><script type=module>
 // Planet 6, GIANT'S WORKSHOP: the picture sheet of two ideas (Blender C). Served by planet3/server.cjs. When window.READY: sheets() makes the pictures. Rough pieces: rough6.glb of rough.py
 import * as THREE from '/penalty/lib/three.module.min.js'; import { GLTFLoader } from '/penalty/lib/GLTFLoader.js'; import { MeshoptDecoder } from '/adventures/lib/meshopt_decoder.module.js';
-import { makeDay, fit, dress, LIGHT, PLANETS } from '/tinyteam2/future.js?v=2'; import { makeKit } from '/tinyteam2/kit.js?v=3'; import { makeFigures } from '/tinyteam2/figs.js?v=6'; import { makeScenes } from './scenes.js';
+import { makeDay, fit, dress, LIGHT, PLANETS } from '/shared/future/future.js?v=1'; import { makeKit } from '/shared/future/kit.js?v=1'; import { makeFigures } from '/shared/future/figs.js?v=1'; import { makeScenes } from './scenes.js';
 const PI = Math.PI, V3 = (...a) => new THREE.Vector3(...a);
 const R = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.toneMapping = THREE.NoToneMapping; R.info.autoReset = false; R.autoClear = false; document.body.append(R.domElement);
 const S = new THREE.Scene(), sun = new THREE.DirectionalLight(0xfff2dc, 1.55); sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); S.add(sun, sun.target); S.fog = new THREE.Fog(0xffffff, 60, 400);
@@ -10,7 +10,7 @@ const sky = { ...PLANETS.diner2, big: null, moons: [[-30, 34, 2.4, 0xfff0d0], [2
 PLANETS.giant = { ...sky, sky: [0x2c49b8, 0x5f95ec, 0xffdf9a, 0xfff0c8], sun: [0xffecc8, 2.35, 150, 50], shade: [0xa9b4f6, 0xffd9a4], ground: 0xe2b777 };        // he sleeps: calm golden morning
 PLANETS.awake = { ...sky, sky: [0x3f63dc, 0x7db4ff, 0xffeab0, 0xfff6d8], sun: [0xfff3d0, 2.75, 160, 36], shade: [0xb9c4ff, 0xffe6b4], ground: 0xe8c080 };       // his lamp is on
 PLANETS.within = { ...sky, sky: [0x3a2030, 0x5a3444, 0x8a5a58, 0x8a5a58], sun: [0xfff0d8, 2.5, 160, 40], shade: [0xe8c4d0, 0xffe0b4], stars: 0, ground: 0x7d5a68 };      // inside him
-const T0 = performance.now(), [G6, KG, VG] = await Promise.all([load('/rough6.glb?' + T0), load('/blender/tf-c/out/kit.glb'), load('/tinyteam2/models/van.glb')]);
+const T0 = performance.now(), [G6, KG, VG] = await Promise.all([load('/rough6.glb?' + T0), load('/blender/tf-c/out/kit.glb'), load('/shared/future/models/van.glb')]);
 const FIG = await makeFigures({ E, low: false }); for (const w of ['a', 'b']) { dress(FIG[w].root, { keep: 1 }); S.add(FIG[w].root); }
 { const one = () => ({ pos: V3(), vel: V3(), carry: null, out: 0, pull: null, hover: 0, twirl: 0, slide: null, yaw: 0, on: null }); window.TT = { S: { phase: 'play', n: 1, level: { sky: 'giant' } }, P: { a: one(), b: one() }, FIG, G: { data: {}, _gates: [], on() {} }, W: { floor: () => null }, view: () => [1, 1] }; }
 const P = { a: { x: 2.6, y: 0, z: 0, yaw: 0, v: 0, c: 0 }, b: { x: -2.6, y: 0, z: 0, yaw: 0, v: 0, c: 0 } };

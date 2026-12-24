@@ -1,12 +1,14 @@
 // TINY TEAM 2 · the days of its planets (Coder 3, 24 Dec 2026): their names and numbers for the light of shared/future/future.js. Every level says sky: ['name', { turn: 180, … }].
 // light = 1 clear morning, 2 high noon, 3 rose afternoon; strong = the planet's strong colour, ground = the tone of its ground; everything else that is given here is different from that light (all numbers: future.js, LIGHTS)
-import { addDays } from '/shared/future/future.js?v=1';
+import { addDays, LIGHTS } from '/shared/future/future.js?v=1';
 const RED = 0xe8402c;
 addDays({
   // 1 SPACE DINER (diner1 is the one that is used)
   diner1: { light: 1, strong: RED, ground: 0xe9d9cf }, diner2: { light: 2, strong: RED, ground: 0xe4dbd8 }, diner3: { light: 3, strong: RED, ground: 0xf0d6c8 },
   // 2 HOT & COLD: no giant, but two suns, and a light of its own on each half
   hotcold: { light: 1, sun: [0xfff4e4, 2.5, 128, 47], shade: [0xa3b6ff, 0xeed8d0], strong: 0xe8622e, ground: 0xe6dcd8, big: null, moons: [], suns: [[-20, 17, 3.5, 0xffd68c, 0xff9646], [22, 19, 2.25, 0xf4fbff, 0xbee1ff]], side: [0xff9a5c, 0x9fdcff], duo: { left: [[1.13, 0.95, 0.74], [1.10, 0.97, 0.88]], right: [[0.76, 0.95, 1.16], [0.88, 1.0, 1.10]], soft: 1.8 } },
+  // 5 BUBBLE OCEAN: under water (Blender A): the haze is near and blue, the sun is warm, no planet in the sky
+  sea: { light: 3, sky: [0xeaf8ff, 0x8fc4ff, 0x4f8ff0, 0x3a6fd8], stars: 0, sun: [0xffe9cc, 2.35, 150, 62], shade: [0xb49cff, 0xffc0a8], fog: [20, 96], strong: 0xff8a76, ground: 0xf0b478, moons: [], big: { ...LIGHTS[3].big, at: [0, -80], r: 0.5 } },
   // 3 CARGO MOON: high noon, no giant and no moons: only the home planet hangs over the cardboard (cargo.js)
   cargo: { light: 2, sun: [0xfffaf0, 2.4, 166, 56], shade: [0xb4bcff, 0xffe2c0], strong: 0xffd21c, ground: 0xdcae7c, big: null, moons: [] },
   // 6 GIANT'S WORKSHOP: late afternoon in a warm workshop, deep blue above; awake = the lamp is on; within = his lungs, rose and warm (workshop.js)

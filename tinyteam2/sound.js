@@ -1,5 +1,5 @@
 // TINY TEAM · the player of the music and the sounds (23 Dec 2026, Coder 3). The numbers come from tunes.js, worked out in a worker, so no picture waits for them.
-//   import { makeSound } from './sound.js?v=3';
+//   import { makeSound } from './sound.js?v=4';
 //   const snd = makeSound();                          at once; it begins to sound with the first tap or key
 //   snd.music('map' | 'l1' … 'l8' | null, { fade })   glides over to that tune (null = silence)
 //   snd.mood({ beat: 0 .. 1, quiet: 0 .. 1 })         more drums (the last thirty seconds) · quieter (somebody reads a card)
@@ -29,7 +29,7 @@ export function makeSound(o = {}) {
     g.gain.setTargetAtTime(1, t, 0.25); now = { id: want, g, P, src, fade: 0.9 }; for (const id of T.keys()) if (T.size > 2 && id !== want) { T.delete(id); break; } }
   const M = {
     early() { make(); if (A && !tapped) A.suspend().catch(() => {}); },   // (some browsers would let it sound at once: it still waits for the first tap)
-    get context() { return A; }, get ready() { return !!S; }, get playing() { return now ? now.id : null; }, open,
+    get context() { return A; }, get fx() { return fx; }, get ready() { return !!S; }, get playing() { return now ? now.id : null; }, open,
     music(id, q = {}) { want = id === 'test' ? 'map' : id || null; id = want; if (now) now.fade = q.fade ?? 0.9; if (id && !T.has(id) && !wait.has(id)) { wait.add(id); ask({ id }); } begin(); },
     load(id) { if (!T.has(id) && !wait.has(id)) { wait.add(id); ask({ id }); } },
     mood(q) { if ((q.beat ?? beat) === beat && (q.quiet ?? quiet) === quiet) return; beat = q.beat ?? beat; quiet = q.quiet ?? quiet; if (!A) return; to(mus.gain, (o.music ?? 0.5) * (1 - 0.6 * quiet), 0.2); if (now) to(now.P.beat.gain, MIX.beat * beat, 0.6); },
