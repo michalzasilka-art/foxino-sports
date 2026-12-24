@@ -10,11 +10,11 @@ import * as THREE from '/penalty/lib/three.module.min.js';
 import { askHtml, askStep, sayAsk, showRight, rightIndex, makeTags } from '/shared/future/tasktags.js?v=1';
 import { show } from '/shared/future/show.js?v=1';
 import { makeTeacher } from '/shared/future/teach.js?v=1';
-import { SAVE, store } from '../save.js?v=1';
+import { SAVE, store } from '../save.js?v=2';
 import { says } from './calm.js?v=1';
 import { FACE } from '../ui.js?v=14';
-import { load, place, STAR, MOON, P1, P2, P3, MARKS, markSvg, pin, sign, flower, perch, pad, flap, wheel, bar, cube, ledge, buds, FU, noCast, V, cl, sm, PI, USE, WAY } from './railland.js?v=4';
-import { makeFilms } from './railfilm.js?v=4';
+import { load, place, STAR, MOON, P1, P2, P3, MARKS, markSvg, pin, sign, flower, perch, pad, flap, wheel, bar, cube, ledge, buds, FU, noCast, V, cl, sm, PI, USE, WAY } from './railland.js?v=5';
+import { makeFilms } from './railfilm.js?v=5';
 import { makeGuide } from '/shared/future/guide.js?v=1';
 
 const WHO = ['a', 'b'], SIDE = { a: 1, b: -1 }, LEN = 3.42, TAIL = 2 * LEN, BACK = -PI / 2, Z0 = { x: 0, y: 0 }, _o = V(), _d = V(), _t = { p: V(), q: new THREE.Quaternion() };
