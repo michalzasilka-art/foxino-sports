@@ -12,7 +12,7 @@ import { plainLight } from '/shared/future/gatekit.js?v=2';
 import { makeGuide } from '/shared/future/guide.js?v=1';
 import { makeBips } from '/shared/future/bips.js?v=1';
 import { makeTeacher } from '/shared/future/teach.js?v=1';
-import { SAVE, store } from '../save.js?v=1';
+import { SAVE, store } from '../save.js?v=2';
 import { says, small, faceKey } from './calm.js?v=1';
 import { makeFilms, loadFilms } from './workshopfilm.js?v=4';
 import { makeWords, LACE, BUTTON, LAMP } from './workshopwords.js?v=5';
@@ -27,6 +27,7 @@ const nth = (f) => STEPS.findIndex(f), K0 = { climb: nth((s) => s.climb), lace: 
 
 export default {
   id: 'l6', name: "GIANT'S WORKSHOP", room: 'space', sky: ['giant', { turn: 180 }], area: { x: -24, z: -92, w: 48, d: 200 }, time: 390, stars: [600, 1000, 1300], how: 'A giant sleeps here. Climb up to the cord of his lamp and wake him up. He talks in his sleep: do what he says!',
+  pics: [{ face: 'me' }, { img: '/tinyteam2/pics/l6-1.webp', say: 'Wake the giant up!' }, { img: '/tinyteam2/pics/l6-2.webp', say: 'Goo + air = jump!' }],   // (the page before the first visit: shared/future/firstpage.js)
   joke: { a: 'yawn', b: 'psst' },   // (what he does while he waits: shared/future/jokes.js)
   powers: { a: { id: 'glue', name: 'GOO', icon: GOO }, b: { id: 'wind', name: 'FAN', icon: FAN } }, at: P0.start, steps: STEPS,
   load: (G) => Promise.all([ready(), load(G), loadFilms(G)]),

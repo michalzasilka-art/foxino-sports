@@ -7,13 +7,13 @@ import * as THREE from '/penalty/lib/three.module.min.js';
 import { part, sizeOf } from '../parts.js?v=8';
 import { say, listing, pic, ready, word } from '../words.js?v=8';
 import * as FUTURE from '/shared/future/future.js?v=1';
-import { place, live, hide, load, redress, food, capsule, pad, PLACES as P0 } from './diner.js?v=19';
+import { place, live, hide, load, redress, food, capsule, pad, PLACES as P0 } from './diner.js?v=20';
 import { makeLost } from '../lost.js?v=10';
 import { kitGate, plainLight } from '/shared/future/gatekit.js?v=2';
 import { makeGuide } from '/shared/future/guide.js?v=1';
 import { makeBips } from '/shared/future/bips.js?v=1';
 import * as ends from '../ends.js?v=13';
-import { furnish, load as loadAlive } from './dineralive.js?v=48';
+import { furnish, load as loadAlive } from './dineralive.js?v=49';
 import { teach1 } from './p1teach.js?v=1';
 import { says, faceKey } from './calm.js?v=1';
 const GLOVE = '<svg viewBox="0 0 24 24"><path d="M7 12V6.5a1.5 1.5 0 0 1 3 0V11V4.5a1.5 1.5 0 0 1 3 0V11V5.5a1.5 1.5 0 0 1 3 0V12V8.5a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1-6 6h-1.5a6 6 0 0 1-4.6-2.2L3.6 14.6a1.6 1.6 0 0 1 2.4-2.1L7 13.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>', PAD = '<svg viewBox="0 0 24 24"><path d="M4 15h16M6 15l-2 5M18 15l2 5M12 11V3M8.5 6.5L12 3l3.5 3.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -29,6 +29,7 @@ const FIRST = [['apple'], ['cup', 'egg'], ['toast', 'spoon'], 'b', 'r'], ALONE =
 export default {
   id: 'l1', name: 'SPACE DINER', room: 'space', sky: ['diner1', { turn: 180 }], area: { x: -32, z: -24, w: 64, d: 64 }, time: 240, stars: [250, 550, 850], how: 'Food has no weight here! One reads the order, the other one sees the food. Throw it to the tray!',
   joke: { a: 'juggle', b: 'pancake' },   // (what he does while he waits: shared/future/jokes.js)
+  pics: [{ face: 'me' }, { img: '/tinyteam2/pics/l1-1.webp', say: '{b} says: an apple!', b: { say: 'Read it to {a}!' } }, { img: '/tinyteam2/pics/l1-2.webp', say: 'Throw it here!' }],   // (the page before the first visit: shared/future/firstpage.js)
   powers: { a: { id: 'glove', name: 'GLOVE', icon: GLOVE }, b: { id: 'pad', name: 'PAD', icon: PAD } }, at: P0.start,
   load: (G) => Promise.all([ready(), load(G), loadAlive(G, FUTURE)]),
   build(G) {
