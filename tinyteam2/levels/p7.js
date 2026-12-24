@@ -43,7 +43,7 @@ export default {
     const onBridge = () => !!(D.two && D.two.L && !D.two.full);   // (while they build the bridge there is only the sentence)
     D.lost = makeLost(G, { places: [{ x: 7.4, y: 0, z: -9.5, yaw: -1.5 }, { x: 7.4, y: o1.y, z: o1.z + 2.6, yaw: -1.7 }, { x: o1.x - 7.4, y: o1.y, z: o1.z + 34, yaw: 1.5 }, { x: o2.x - 7.4, y: o2.y, z: o2.z - 4, yaw: 1.5 }, { x: o2.x + 7.4, y: o2.y + P7.two.up, z: o2.z + 39, yaw: -1.5 }].map((p, i) => (i === 1 ? { ...p, x: o1.x + 7.4 } : p)), points: [40, 20], secs: 5, van: P7.van, K: D.K, when: () => D.F.mode === 'rest' && !D.busy() && D.step < 7 && !D.calm && G.T > D.calmT + 2 && !onBridge(), off: () => onBridge(), bip: (i) => B.figure({ size: 2, color: [0xff8f33, 0x2f9bf0, 0xff78b4, 0x47c46a, 0x8f6bff][i], top: ['phones', 'cap', 'propeller', 'lamp', 'spoon'][i], act: 'wait' }) });
     D.busy = () => { const s = D.one, r = s.R[Math.min(1, s.n)]; return D.duel.on || (D.step === 2 && s.n < 2 && !r.done && (s.n ? s.lan.b : s.dark && s.lan.a)); };
-    if (D.lost.show && D.calm) D.lost.show(false); D.teach = teach7(G, D, (w) => this.goal(G, w)); D.mate = makeMate(G, { goal: (w) => (D.step === 0 || D.ready ? this.goal(G, w) : null), off: () => D.F.mode !== 'rest' || D.duel.on });
+    if (D.lost.show && D.calm) D.lost.show(false); D.teach = teach7(G, D); D.mate = makeMate(G, { goal: (w) => (D.step === 0 || D.ready ? this.goal(G, w) : null), off: () => D.F.mode !== 'rest' || D.duel.on });
     makeFilm(G, D); this.duel(G); D.guide = makeGuide(G, { area: () => 'c', links: {}, goal: (w) => this.goal(G, w) }); D.K.done(); D.H.done(); G.wide(null); G.split({ tilt: 3, now: true });   /* (the leaning line is drawn once behind the card, so its first bend does not make the picture wait) */
   },
 
@@ -66,12 +66,12 @@ export default {
     D.back.solid.solid = F.mode === 'rest'; D.ride.update(dt); D.stops.update(dt);
     if (F.mode !== 'rest' && D.step !== 7) D.step = [1, 5, 7][F.leg]; if (D.over) D.step = 8;
     // both beside her: all aboard
-    if (G.host && F.mode === 'rest' && D.ready && !D.duel.on && D.step < 7) { const l = P7.legs3[F.leg], v = at(l.from, 0, -P7.legs, V()), near = WHO.every((w) => !P[w].out && !P[w].pull && Math.hypot(P[w].pos.x - v.x, P[w].pos.z - v.z) < 3.9 && Math.abs(P[w].pos.y - v.y) < 2.6); D.stand = near ? (D.stand || 0) + dt : 0; if (D.stand > 0.35 && D.sent['b' + F.leg] == null) { D.sent['b' + F.leg] = T; G.emit('board', { leg: F.leg }); } }
+    if (G.host && F.mode === 'rest' && D.ready && !D.duel.on && D.step < 7) { const l = P7.legs3[F.leg], v = at(l.from, 0, -P7.legs, V()), m = D.moth.root.position, far = (p) => Math.min(Math.hypot(p.x - v.x, p.z - v.z), Math.hypot(p.x - m.x, p.z - m.z)), near = WHO.every((w) => !P[w].out && !P[w].pull && far(P[w].pos) < 3.9 && Math.abs(P[w].pos.y - v.y) < 2.6); D.stand = near ? (D.stand || 0) + dt : 0; if (D.stand > 0.35 && D.sent['b' + F.leg] == null) { D.sent['b' + F.leg] = T; G.emit('board', { leg: F.leg }); } }
     D.lost.tick(dt); this.words(G);
   },
   words(G) {
     const D = G.data, F = D.F, key0 = [D.step, F.mode, D.duel.on ? 1 : 0, D.ready ? 1 : 0].join('|'), L = {}, steer = F.mode === 'fly' && F.leg < 2 && G.T - F.t > 1.8 && G.T - F.t < 8.5; for (const w of WHO) L[w] = steer ? (G.mode === 'solo' ? 'Steer the <b>moth</b>!' : w === F.xw ? 'You steer: ◀ ▶' : 'You steer: ▲ ▼') : D.duel.on || F.mode !== 'rest' || D.step > 6 ? null : D.step === 0 ? (G.T > 0.5 ? 'Go to the <b>moth</b>!' : null) : D.stops.say(w); const key = key0 + L.a + '|' + L.b; if (key === D.said.key) return; D.said.key = key; for (const w of WHO) G.tell(w, L[w], { tag: L[w] && L.a === L.b ? 'BOTH TOGETHER' : '' }); },
-  goal(G, w) { const D = G.data; if (D.F.mode !== 'rest' || D.duel.on) return null; if (D.step === 0) return { x: SIDE[w] * 1.8, z: P7.legs3[0].from - 1, in: 'c', stop: 0.8 }; return D.stops.goal(w); },
+  goal(G, w) { const D = G.data; if (D.F.mode !== 'rest' || D.duel.on) return null; if (D.step === 0) { const m = D.moth.root.position; return { x: m.x + SIDE[w] * 1.7, z: m.z - 1.6, in: 'c', stop: 0.8 }; } return D.stops.goal(w); },
 
   // the great moment: the canyon ends, the northern lights hang down to the ground, the line is gone, and everybody who was in the way today flies behind them
   great(G) {

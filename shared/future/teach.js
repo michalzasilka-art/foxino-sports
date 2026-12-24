@@ -21,6 +21,7 @@
 // T.teach('a' | 'b', steps, end)  one list for each of two players          T.teach('solo', steps, end)  one list for both heroes, ALONE
 // T.need('b')  ALONE, later in the game: show him how to be the other one, only the first time in his life (null = no longer)      T.on = he teaches just now       T.stop()
 // After 6 s without a step forward the hand shows it again. While he teaches, the cards, the words over the half and the bar with the time step back (class "tc"); the level keeps its clock still by itself.
+// over: () => true = he also speaks while the level holds the lens (G.wide, G.quiet), for example in a flight
 // side: { group: (w) => Object3D, world: (w, v) => v, flat: (w, v) => v } for a floor with two sides (flip.js): the places of the steps are flat ones, the arrows belong to that side
 // What he needs from the page: ui[w] = { el, jump, power, grab, swap (the buttons), key: { jump, power, grab, walk } } and the stick (#ttStick); ui = G.HUD.V if nothing else is given.
 import * as THREE from '/penalty/lib/three.module.min.js';
@@ -116,9 +117,9 @@ export function makeTeacher(G, o = {}) {
     need(w) { if (!w) { const i = lanes.findIndex((l) => l.need); if (i >= 0) lanes.splice(i, 1); return; } if (G.mode !== 'solo' || G.active === w || known().swap || Q.get('fast') === '1' || lanes.length) return; T.teach('solo', [{ ...SWAP(w), who: G.active }], () => know('swap')); lanes[lanes.length - 1].need = true; },
     learned() { know(o.id || 'game'); }, isNew,
     draw(rdt) {
-      const S = G.S, show = G.playing && !S.film && !S.wide && !G.quiet, seen = { a: null, b: null }, V2 = show && lanes.length ? views() : []; if (show) for (const l of [...lanes]) { if (l.w !== 'solo' && !G.moves(l.w)) continue; const q = lane(l, Math.min(rdt, 0.1)); if (q) seen[q.w] = q; }
+      const S = G.S, over = !!(o.over && o.over()), show = G.playing && !S.film && (over || (!S.wide && !G.quiet)), seen = { a: null, b: null }, V2 = show && lanes.length ? views() : []; if (show) for (const l of [...lanes]) { if (l.w !== 'solo' && !G.moves(l.w)) continue; const q = lane(l, Math.min(rdt, 0.1)); if (q) seen[q.w] = q; }
       T.on = lanes.length > 0; set('a', 'body', T.on && show, (v) => document.body.classList.toggle('tc-on', v)); let litStick = false;
-      for (const w of ['a', 'b']) { const q = seen[w], h = H[w], view = V2.find((x) => x.who === w); if (!q || !view) { off(w); continue; }
+      for (const w of ['a', 'b']) { const q = seen[w], h = H[w], view = V2.find((x) => x.who === w) || (over && V2[0]); if (!q || !view) { off(w); continue; }
         const { l, s, a, ready, moving } = q, U = ui()[w], box = U.el, on = touch(); set(w, 'on', true, () => { h.el.classList.add('on'); U.el.classList.add('tc'); }); const B = `${box.offsetLeft},${box.offsetTop},${box.offsetWidth},${box.offsetHeight}`; set(w, 'box', B, () => Object.assign(h.el.style, { left: `${box.offsetLeft}px`, top: `${box.offsetTop}px`, width: `${box.offsetWidth}px`, height: `${box.offsetHeight}px` }));
         const text = q.quiet ? '' : q.ok ? h.last.html0 || '' : html(s, ready, w); if (!q.ok) h.last.html0 = text; set(w, 'html', q.ok && !s.secs ? 'ok' + text : text, () => { h.line.hidden = !text; h.line.innerHTML = q.ok && !s.secs ? text.replace(/<span class="(caps|one) go[^"]*">.*<\/span>$/, '') + TICK : text; h.line.classList.toggle('ok', !!q.ok && !s.secs); if (text && !q.ok) { h.line.classList.remove('new'); void h.line.offsetWidth; h.line.classList.add('new'); } });
         // the hand: on the stick until he walks, on the button as soon as he can press it, and again after 6 s without a step forward
