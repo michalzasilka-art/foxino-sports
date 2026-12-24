@@ -6,7 +6,7 @@
 import { makeAlive, loadParts } from '/shared/future/alive.js?v=2';
 import { loadPieces } from '/shared/future/pieces.js?v=1';   // (the same number and the same address as in diner.js: the file is read once)
 import { makeWide, skyOf } from '/shared/future/wide.js?v=1';
-import { PLACES as P, F1, F2 } from './diner.js?v=19';
+import { PLACES as P, F1, F2 } from './diner.js?v=20';
 const PI = Math.PI;
 // the fine models of Blender B (cook, stools, shaker, glasses, loose food); without them everything is drawn from the simple shapes of alive.js
 let FINE = null, DINER = null; export async function load(G, F) { if (!/[?&]grey=1/.test(location.search)) DINER = await loadPieces(new URL('../models/diner.glb?v=3', import.meta.url).href, { low: G.E.low, colour: 0xe8402c }).catch(() => null); try { FINE = await loadParts(null, F, G.E.low); } catch (e) { FINE = null; console.warn('alive.glb', e); } }
@@ -42,10 +42,10 @@ export function furnish(G, D, o = {}) {
   A.steam({ x: 4.6, y: F1 + 1, z: 20.2, every: 3 });
   // ---------- the roof: twelve leaves that open one after the other; the star dust that comes in; the wide lens
   if (kit) D.roofA = { set() {} }; else { D.roof.forEach(hide); D.roofA = A.roof({ ...P.roof, n: 12 }); } D.dust = A.specks({ x: P.hall.x, y: 0, z: P.hall.z, w: 17, h: 9, d: 14, n: 70 });
-  D.wide = makeWide(G, { x: P.hall.x, z: P.hall.z, r: 7.6, y0: 0, y1: P.roof.y, ...(D.day ? skyOf(D.day) : { sky: [D.planet].filter(Boolean) }), also: () => { const S = D.fin, l = []; if (!S || !S.on || S.over) return l; for (const it of G.items) if (!it.data.off && it.weight < 2 && S.list[S.round] && S.list[S.round].includes(it.data.n) && !S.got.includes(it.data.n)) l.push(it.pos); return l; } });
+  D.wide = makeWide(G, { x: P.hall.x, z: P.hall.z, r: 7.6, y0: 0, y1: P.roof.y, ...(D.day ? skyOf(D.day) : { sky: [D.planet].filter(Boolean) }), also: () => { const S = D.fin, l = []; if (!S || !S.on || S.over) return l; for (const it of G.items) if (!it.data.off && !it.data.idle && S.list[S.round] && S.list[S.round][S.got.length] === it.data.n) l.push(it.pos); return l; } });
   A.done();
   // ---------- what they answer to
-  let fin = false, over = false, kick = D.kickT; G.on('_pt', ({ n }) => { if (n >= 15) A.cheer(); }); G.on('_ls', () => A.oops(P.tray.x, P.tray.z)); G.on('order', (d) => { A.wanted(d.list.map(([n]) => n)); }); G.on('space', () => { A.wanted([]); });
+  let fin = false, over = false, kick = D.kickT; G.on('_pt', ({ n }) => { if (n >= 15) A.cheer(); }); G.on('_ls', () => A.oops(P.tray.x, P.tray.z)); G.on('order', (d) => { A.wanted((d.q.give || d.q.parts || []).map((g) => g.t)); });   /* (a loose thing with the name of an answer is away) */ G.on('space', () => { A.wanted([]); });
   // the word things that still float fall down too: worked out from the time alone, so both devices see the same
   const drop = () => { for (const it of G.items) { if (it.weight > 1 || it.data.off || !it.data.way) continue; const f = G.W.floor(it.pos.x, it.pos.y + 0.2, it.pos.z, 0.2), x = it.pos.x, z = it.pos.z, y = it.pos.y, h = Math.max(0, y - (f ? f.y : 0)), t0 = G.T, g = 13, a = Math.sqrt(2 * h / g); let n = 0; it.data.way = (t) => { let s = t - t0, v = g * a, k = 0; if (s < a) return { x, y: y - g * s * s / 2, z }; s -= a; while (k < 3) { v *= 0.42; const d = 2 * v / g; k++; if (k > n) { n = k; G.snd.play('tock', 1 + k, { vol: 0.5 / k }); } if (s < d) return { x, y: y - h + v * s - g * s * s / 2, z }; s -= d; } return { x, y: y - h, z }; }; } };
   const step = A.step, draw = A.draw;

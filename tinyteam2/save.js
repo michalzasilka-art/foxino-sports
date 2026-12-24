@@ -8,11 +8,15 @@ export const SAVE = {
   best: 'tt2-best',     // { l1: points }
   ends: 'tt2-ends',     // { l1: 1 } = its film has been seen
   wins: 'tt2-wins',     // { a, b }: side contests
+  taught: 'tt2-taught', // { l1: 1, swap: 1 } = what the teacher has shown already (shared/future/teach.js)
   bips: 'tt2-bips',     // the lost Bips that are free (lost.js)
   roads: 'tt3-roads',   // how many roads of the map have been seen unfolding (map.js)
   name: 'tt2-name',     // the player's name in a room
   room: 'tt2-room',     // this visit only: the room to go back to after a reload
   own: 'tt2-own',       // this visit only: the game alone or on one computer, after a reload
+  lesson: 'tt2-lesson', // MY WORDS: { on, text } (shared/future/lessonbook.js)
+  lists: 'tt2-lists',   // the lists typed before
+  learn: 'tt2-learn',   // what is known of each lesson
   packs: 'tiny-packs',  // SHARED with the first game: the chosen words (sound on or off is shared too: penalty/sound.js; the graphics choice: perf.js)
 };
 export const store = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* private window */ } } };
