@@ -41,6 +41,7 @@ export const tipGate = (G, L) => { const g = L.find((q) => q.state === 'ask' && 
 //      ask()     { x, z } = the place of the question that is open now (by itself: the word gate that asks). Then he stands at the side, never between the player and the answers
 //      stay(m)   true = he is needed where he stands (a plate, a handle): he stays there, and waves and looks about      home(m)  { x, z, r } = he waits there and walks about only so far from it (his own side of a wall), null = he goes with the player
 //      twin(p, m) his ground is not the player's (the other side of a floor, a mirror): the place p of the player as it is on the ground of m
+//      things(w) [{ x, y, z }] what the player has to see now besides the boxes (G.items): he does not stand before it
 //      off(m)    true = not now (a ride, a seat, a flight)            free(x, z, m)  false = he must not go there (a hole in the ice, the player's own lane)
 //      puff      false (or a function) = never brings him over with a small puff (each of them has a side of his own)            side: 2.1, front: 0.4   where he runs: metres to the side, metres before the player
 //    The jobs of friend(G, m, still), of helps() and every G.bot(m, …) go first: he waits until they are done.
@@ -61,10 +62,10 @@ export function makeAlive(G, o = {}) {
   const inDoor = (x, z) => G._gates.some((g) => { const c = Math.cos(g.yaw || 0), s = Math.sin(g.yaw || 0), dx = x - g.x, dz = z - g.z; return Math.abs(dx * s + dz * c) < 1.5 && Math.abs(dx * c - dz * s) < 4; });
   const covers = (x, z, q, A) => { if (!A) return false; const vx = A.x - q.x, vz = A.z - q.z, d = len2(vx, vz), u = ((x - q.x) * vx + (z - q.z) * vz) / d, e = Math.abs((x - q.x) * vz - (z - q.z) * vx) / d; return u > -0.4 && u < d + 2 && e < 1.3 + 2.1 * Math.max(0, Math.min(1, u / d)); };
   // the lens itself (it may stand nearer or further to the side than the direction of the look says): on the line from it to the player or to a box he can read he covers what the child has to see
-  let E0 = null, E1 = [], Et = -1; const eye = (w) => { if (Et === G.T) return E0; Et = G.T; E0 = null; const q = P[w].pos, v = !o.twin && T && T.view && T.view()[0], c = v && v.who === w && v.cam.position, X = X0(w); if (c) { const dx = q.x - c.x, dz = q.z - c.z, d = len2(dx, dz); if (d > 1.5 && d < 18 && (dx * X.fx + dz * X.fz) / d > 0.7) E0 = { x: c.x, z: c.z }; } E1 = (G.items || []).filter((i) => i.pos && !i.held && i.mesh && i.mesh.visible && Math.abs(i.pos.y - q.y) < 2.5 && len2(i.pos.x - q.x, i.pos.z - q.z) < 7 && (i.pos.x - q.x) * X.fx + (i.pos.z - q.z) * X.fz > 0); return E0; };
+  let E0 = null, E1 = [], Et = -1; const eye = (w) => { if (Et === G.T) return E0; Et = G.T; E0 = null; const q = P[w].pos, v = !o.twin && T && T.view && T.view()[0], c = v && v.who === w && v.cam.position, X = X0(w); if (c) { const dx = q.x - c.x, dz = q.z - c.z, d = len2(dx, dz); if (d > 1.5 && d < 18 && (dx * X.fx + dz * X.fz) / d > 0.7) E0 = { x: c.x, z: c.z }; } E1 = [...(G.items || []).filter((i) => i.pos && !i.held && i.mesh && i.mesh.visible).map((i) => i.pos), ...((o.things && o.things(w)) || [])].filter((v) => Math.abs((v.y ?? q.y) - q.y) < 4 && len2(v.x - q.x, v.z - q.z) < 9 && (v.x - q.x) * X.fx + (v.z - q.z) * X.fz > 0); return E0; };
   const between = (x, z, e, v, wide) => { const vx = v.x - e.x, vz = v.z - e.z, d = len2(vx, vz) || 1, u = ((x - e.x) * vx + (z - e.z) * vz) / d; return u > 0 && u < d + 0.3 && Math.abs((x - e.x) * vz - (z - e.z) * vx) / d < wide; };
   const lensed = (x, z, q, X) => { const dx = x - q.x, dz = z - q.z, e = eye(G.active); return (dx * X.fx + dz * X.fz < 0.4 && Math.abs(dx * X.rx + dz * X.rz) < 1.3) || (!!e && between(x, z, e, q, 1.25)); };
-  const hides = (x, z) => { const e = eye(G.active); let n = 0; if (e) for (const i of E1) if (between(x, z, e, i.pos, 0.85)) n++; return n; };
+  const hides = (x, z) => { const e = eye(G.active); let n = 0; if (e) for (const v of E1) if (between(x, z, e, v, 0.85)) n++; return n; };
   const can = (x, z, q, X, A, m) => len2(x - q.x, z - q.z) > 1.6 && !lensed(x, z, q, X) && !covers(x, z, q, A) && !inDoor(x, z) && !(o.free && !o.free(x, z, m)) && !!firm(x, z, q.y);
   // ---------- the footsteps of the player: { s: the moving ground they lie on, x, y, z, gap: he jumped there, cut: nobody can walk there }
   const at = (c) => (c.s ? W.world(c.s, c, { x: 0, y: 0, z: 0 }) : c);
@@ -86,7 +87,11 @@ export function makeAlive(G, o = {}) {
     if (f < -1.4 && Math.abs(l) < 1.35) { k = l * side > -0.3 ? side : -side; to = f + 1.6; }   /* (behind him: out to the side) */
     else { const u = -(dx * gx + dz * gz) / gd; if (u > 0 && u < gd) { const cx = dx + gx / gd * u, cz = dz + gz / gd * u; if (len2(cx, cz) < 1.3) { const c = cx * X.rx + cz * X.rz; k = Math.abs(c) > 0.15 ? Math.sign(c) : side; to = 0; } } }   /* (he is in the way: round him) */
     if (!k) return v; for (const s of [k, -k]) { const x = b.x + X.rx * 1.85 * s + X.fx * to, z = b.z + X.rz * 1.85 * s + X.fz * to; if (ok(x, z)) return { x, z }; } return v; };
-  const walk = (m, to, q = {}) => { const c = { seen: -1, leap: !!q.leap, ...q }; cur = c; act = null; G.bot(m, [{ near: q.near ?? 0.3, max: q.max ?? 2.5, hover: !!q.leap && !q.hop, hop: !!q.hop, wait: 0.05, to() { c.seen = G.T; return typeof to === 'function' ? to() : to; } }]); };
+  // a leap: in the air he brakes in good time, so he comes down on the stone and not behind it
+  const aim = (m, to) => () => { const p = P[m], v = typeof to === 'function' ? to() : to, e = len2(v.x - p.pos.x, v.z - p.pos.z); if (p.ground) return e < 0.6 ? p.pos : v; return { x: v.x - p.vel.x * 0.32, z: v.z - p.vel.z * 0.32 }; };
+  // a way with one corner to a place he cannot reach straight
+  const corner = (a, H, m) => { let b = null; for (let i = 0; i < 36; i++) { const u = i * Math.PI / 6 + (i / 12 | 0) * 0.26, r = [2, 3.6, 5.4][i / 12 | 0], x = a.x + Math.sin(u) * r, z = a.z + Math.cos(u) * r, l = r + len2(H.x - x, H.z - z); if ((b && l >= b.l) || !may({ x, z }, m) || !firm(x, z, a.y) || !straight(a, x, z) || !straight({ x, y: near(x, z, a.y).y, z }, H.x, H.z)) continue; b = { l, x, z }; } return b; };
+  const walk = (m, to, q = {}) => { if (q.leap) { to = aim(m, to); q = { ...q, near: 0.12 }; } const c = { seen: -1, leap: !!q.leap, ...q }; cur = c; act = null; G.bot(m, [{ near: q.near ?? 0.3, max: q.max ?? 2.5, hover: !!q.leap && !q.hop, hop: !!q.hop, wait: 0.05, to() { c.seen = G.T; return typeof to === 'function' ? to() : to; } }]); };
   const stop = (m) => { if (cur) { cur = null; G.bot(m, []); } };
   // a place on the way of the arrows, s metres before the player and a little beside it
   const before = (R, len, s0, a, b, m) => { for (let s = Math.min(len, s0); s > 1.8; s -= 0.8) { const i = Math.min(R.length - 2, Math.round(s / 0.4)), u = R[i], v = R[i + 1], e = len2(v[0] - u[0], v[2] - u[2]); for (const k of [side, -side]) { const x = u[0] + (v[2] - u[2]) / e * 0.95 * k, z = u[2] - (v[0] - u[0]) / e * 0.95 * k; if (len2(x - b.x, z - b.z) < 1.7 || inDoor(x, z) || hides(x, z) || (o.free && !o.free(x, z, m)) || !firm(x, z, u[1]) || !straight(a, x, z)) continue; return { x, z }; } } return null; };
@@ -97,7 +102,7 @@ export function makeAlive(G, o = {}) {
   const ring = (p, q, X, A, m, H = null) => { let b = null; if (!H) for (const [ux, uz] of [[0, 1], [1, 0]]) for (const k of [5, 3, 1.6]) { const x = p.x + ux * Math.max(-k, Math.min(k, q.x - p.x)), z = p.z + uz * Math.max(-k, Math.min(k, q.z - p.z)); if (len2(x - p.x, z - p.z) < 1 || len2(x - q.x, z - q.z) < 1.5 || inDoor(x, z) || covers(x, z, q, A) || !may({ x, z }, m) || !firm(x, z, p.y) || !straight(p, x, z)) continue; return { x, z }; }   /* (beside him, each on his own side) */ for (let i = 0; i < 15; i++) { const a = i * 2.4 + n, r = [2.4, 1.4, 0.9][i % 3], x = p.x + Math.sin(a) * r, z = p.z + Math.cos(a) * r; if (len2(x - q.x, z - q.z) < 1.6 || inDoor(x, z) || lensed(x, z, q, X) && len2(x - q.x, z - q.z) < 6 || covers(x, z, q, A) || !may({ x, z }, m) || (H && len2(x - H.x, z - H.z) > H.r) || !firm(x, z, p.y) || !straight(p, x, z)) continue; const c = (H ? 0 : len2(x - q.x, z - q.z)) + 1.6 * Math.random() + 2 * hides(x, z); if (!b || c < b.c) b = { c, x, z }; } return b; };
   const puff = (m, q, X, A) => { const v = P[G.other(m)].ground && pick([[SIDE, -0.4], [1.6, -1.2], [SIDE, 1], [1.5, 0.6], [1.3, 1.6]], P[m].pos, q, X, A, m, { from: q }) || null; if (v && puffTo(G, m, { x: v.x, z: v.z, y: near(v.x, v.z, q.y).y })) { was = { x: v.x, z: v.z, t: G.T }; falls = []; return true; } return false; };
   const gate = () => G._gates.find((g) => g.state === 'ask' && !g.away);
-  return () => {
+  const step = () => {
     if (G.mode !== 'solo' || !G.playing || G.S.film) { cur = null; who = ''; return; }
     const w = G.active, m = G.other(w), p = P[m], q = P[w], t = G.T, a = p.pos, b = his(w); if (who !== w) { if (who) { G.bot(w, []); P[w].speed = P[m].speed; } who = w; cur = act = face = null; there = false; next = plan = t + 0.3; ran = -9; was = { x: a.x, z: a.z, t }; ok = G.S.ok; }
     crumb(q, b); const busy = G.busy(m), mine = !!cur && (cur.seen === t || cur.seen < 0);
@@ -132,10 +137,12 @@ export function makeAlive(G, o = {}) {
       else if (cur) { /* on his way */ }
       else if (there) { there = false; if (quiet) stand(2.2 + Math.random(), QUIET[n % 4], n % 4 === 1 ? 'him' : A || 'ahead'); else if (len > 3) stand(1.6 + 0.8 * Math.random(), n % 3 ? 'come' : 'hop', 'him'); else stand(1.2 + 1.2 * Math.random(), IDLE[n % 6], n % 2 ? 'him' : 'look'); }
       else if (t >= next) { n++; let g = null;   // the player stands. A way to go: he runs ahead, waves, comes back a little, runs ahead again; a question: at the side; else he looks about
-        if (H) { g = len2(a.x - H.x, a.z - H.z) > H.r + 0.6 && straight(a, H.x, H.z) ? H : ring(a, b, X, A, m, H); } else if (len > 3) g = before(R, len, n % 2 ? 5 : 2.8, a, b, m);
+        if (H) { const e = len2(a.x - H.x, a.z - H.z) > H.r + 0.6; g = e ? (straight(a, H.x, H.z) ? H : corner(a, H, m)) : ring(a, b, X, A, m, H); if (e && !g && t - was.t > 2.5 && puffs()) { const f = near(H.x, H.z, a.y); was.t = t; if (f && puffTo(G, m, { x: H.x, z: H.z, y: f.y })) return; } } else if (len > 3) g = before(R, len, n % 2 ? 5 : 2.8, a, b, m);
         if (!g && !H) g = pick(mix(quiet ? [[SIDE, -0.4], [SIDE + 0.5, 0.5], [1.7, -1.3], [SIDE + 0.9, -0.6], [1.5, -0.8]] : [[SIDE, 1.4], [SIDE + 0.5, 0], [1.7, 2.6], [SIDE + 1.2, 1.9], [1.8, -0.9], [0.9, 3.4]]), a, b, X, A, m, { min: 0.75, calm: true }) || ring(a, b, X, A, m);
         if (g && len2(g.x - a.x, g.z - a.z) > 0.5) walk(m, () => round(g, m)); else { there = true; if (p.ground) p.jump = true; } }
     }
     if (!cur && p.ground) { const f = face === 'him' ? b : face && face.x != null ? face : null, y = f ? Math.atan2(f.x - a.x, f.z - a.z) : face === 'ahead' ? Math.atan2(X.fx, X.fz) : null; if (y != null) p.yaw += Math.max(-0.16, Math.min(0.16, turnTo(p.yaw, y))); if (act && t >= act.t) { if (!(act.soft && G.FIG[m].q)) G.act(m, act.n); act = null; } }
   };
+  step.seen = () => (eye(G.active), E1);   // (for tests)
+  return step;
 }

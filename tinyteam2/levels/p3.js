@@ -76,7 +76,7 @@ export default {
     for (const q of D.lost.list) { const s = sg(q.p.x); for (const o of [q.root, ...q.plates.map((p) => p.m)]) half(o, s); if (q.ask.parent === G.root) half(q.ask, s); }
     this.duel(G, half);
     // alone the friend is alive (mate.js). The box is folded: he stays on his half
-    { const to = (m) => !!G.P[m].carry || G.items.some((i) => i.fly && i.fly.w === m); D.pal = makeAlive(G, { off: (m) => this.moving(G) || !!D.hold[m] || D.over, stay: to, puff: () => !D.up, free: (x, z, m) => !D.up || x * sg(G.P[m].pos.x) > 0.7, ask: (w) => { const j = D.k >= 0 && this.role(G, w).d; return j ? (j.how === 'pass' ? { x: P0.scan.x, z: P0.scan.z } : { x: j.side * 7, z: j.mid }) : null; } }); }
+    { const to = (m) => !!G.P[m].carry || G.items.some((i) => i.fly && i.fly.w === m); D.pal = makeAlive(G, { off: (m) => this.moving(G) || !!D.hold[m] || D.over, stay: to, puff: () => !D.up, things: (w) => { const j = !D.up && D.k >= 0 && this.role(G, w).d; return j ? j.P.filter((q, n) => q.has && !q.it && !j.tried.has(n)) : null; }, free: (x, z, m) => !D.up || x * sg(G.P[m].pos.x) > 0.7, ask: (w) => { const j = D.k >= 0 && this.role(G, w).d; return j ? (j.how === 'pass' ? { x: P0.scan.x, z: P0.scan.z } : { x: j.side * 7, z: j.mid }) : null; } }); }
     const room = (p) => 'r' + P0.gates.filter((z) => p.z > z).length; D.guide = makeGuide(G, { area: room, links: D.links, solids: true, goal: (w) => { const g = this.goal(G, w); return g && { stop: 1.4, ...g, in: room(g) }; } });
     D.life = dress(G, D); D.film = makeFilms(G, D); G.film(D.film.end); D.K.done(); D.K2.done(); G.add(D.K.root); G.add(D.K2.root); if (G.fold) G.fold(F);
   },
