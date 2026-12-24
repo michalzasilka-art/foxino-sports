@@ -9,8 +9,8 @@ import { place as say3, ready } from '../words.js?v=8';
 import * as FUTURE from '/shared/future/future.js?v=1';
 import { place, load, COL, PLACES as P0 } from './cargo.js?v=2';
 import { dress } from './cargodress.js?v=2';
-import { makeFilms, loadFilms } from './cargofilm.js?v=2';
-import { makeLost } from '../lost.js?v=7';
+import { makeFilms, loadFilms } from './cargofilm.js?v=3';
+import { makeLost } from '../lost.js?v=8';
 import { kitGate, plainLight } from '/shared/future/gatekit.js?v=2';
 import { makeGuide } from '/shared/future/guide.js?v=1';
 import { makeBips } from '/shared/future/bips.js?v=1';
@@ -23,6 +23,7 @@ const text = (q) => say3(q.prep, q.name, q.c), rest = (q) => 'the ' + (q.c ? q.c
 
 export default {
   id: 'l3', name: 'CARGO MOON', room: 'space', sky: ['cargo', { turn: 180 }], area: { x: -20, z: -14, w: 40, d: 140 }, time: 330, stars: [450, 800, 1050], how: 'Seven puzzle pieces are lost in the parcels. One knows where, the other one has the tool. Talk!',
+  joke: { a: 'sticky', b: 'boxhead' },   // (what he does while he waits: shared/future/jokes.js)
   powers: { a: { id: 'scan', name: 'LAMP', icon: LAMP }, b: { id: 'magnet', name: 'MAGNET', icon: MAGNET } }, at: P0.start, steps: STEPS,
   load: (G) => Promise.all([ready(), load(G), loadFilms(G)]),
   build(G) {
@@ -149,6 +150,7 @@ export default {
     if (D.pass.state === 'on') for (const q of D.pass.P) if (!q.it.held && !q.it.fly && (q.it.pos.y < -0.5 || Math.abs(q.it.pos.x) > 13.6)) q.it.back(); },
 
   draw(G, rdt) {
+    G.data.film.tick(rdt);   /* (first of all: when the first film ends in this picture, everything below already chooses its near and far forms for the two lenses) */
     const D = G.data, F = D.F, T = G.T, cams = D.cams = window.TT.view().map((v) => v.cam); if (!G.fold) F.update(rdt); D.life.draw(rdt);   /* (the core moves the sheet) */
     this.far(G, rdt);
     // folded: the lens stands higher and looks straight ahead, not down: the wall is the picture
@@ -163,6 +165,6 @@ export default {
     D.scan.getObjectByName('scan-gate-bar') && (D.scan.getObjectByName('scan-gate-bar').position.y = 1.6 + 1.2 * Math.sin(T * (T - (D.scanT || -9) < 0.8 ? 14 : 1.6)));
     for (const c of D.catch) { c.g.visible = c.on && G.T > c.from; if (c.g.visible) { c.g.rotation.y += rdt * 2; c.g.position.y = 0.25 * Math.abs(Math.sin(T * 4)); } }
     for (const w of WHO) { const g = D.guide.list.find((l) => l.w === w), s = sg(G.P[w].pos.x); if (k > 0.01 ? g.m.parent !== F.group(s) : g.m.parent !== G.root) (k > 0.01 ? F.group(s) : G.root).add(g.m); }
-    D.guide.draw(rdt); D.lost.draw(rdt); for (const g of D.gk) g.tick(rdt); const at = [G.P.a.pos, G.P.b.pos]; D.K.update(rdt, at, cams); D.K2.update(rdt, at, cams); D.film.tick(rdt); D.bips.update(rdt, { t: T, people: [G.P.a, G.P.b], cams }); },
+    D.guide.draw(rdt); D.lost.draw(rdt); for (const g of D.gk) g.tick(rdt); const at = [G.P.a.pos, G.P.b.pos]; D.K.update(rdt, at, cams); D.K2.update(rdt, at, cams); D.bips.update(rdt, { t: T, people: [G.P.a, G.P.b], cams }); },
   end(G) { if (G.data.film) G.data.film.stop(); },
 };

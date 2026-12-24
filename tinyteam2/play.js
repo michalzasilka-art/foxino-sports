@@ -1,6 +1,6 @@
 // TINY TEAM · the word gate and the side contest (Coder 2, 23 Dec 2026). Both are made through G (core.js): G.gate({ … }), G.duel({ … }).
 import * as THREE from '/penalty/lib/three.module.min.js';
-import { FACE, WHO, esc, named } from './ui.js?v=11';
+import { FACE, WHO, esc, named } from './ui.js?v=12';
 import { makeClay } from './clay.js?v=5';
 import { material } from './look.js?v=5';
 // the three doors of light: ruby, amber, sapphire (the same colours on the cards)
@@ -59,7 +59,7 @@ export function makeGate(G, o = {}) {
     if (d.k === 'free') { T.open = true; for (const x of D) { x.down = 0.01; G.free(x.m); } done(true); return; }
     if (d.k === 'ask') { T.q = d.q; T.reader = d.r; T.state = 'ask'; paintDoors(!!o.neutral || plain(d.q)); D.forEach((x, i) => { for (const y of x.S) y.say((d.q.words[i] || { text: '' }).text); x.m.visible = !!d.q.words[i] || true; }); see(); cards(); G.sfx.pop && G.sfx.pop(); return; }
     if (d.k === 'go' && T.state === 'ask') { const ok = d.d === T.q.correct, p = at(0, 2, 0); G._answer(T.q, ok, T.reader); if (ok) { T.state = 'open'; T.open = true; D[d.d].down = 0.01; G.free(D[d.d].m); if (M) { const q = D[d.d].m.position; M.lamp({ x: q.x, z: q.z, r: 6, k: 1.1 }); for (const y of [0.5, 1.2, 1.9]) M.puff({ x: q.x, y: q.y + y, z: q.z }, { n: 9, color: T.plain ? 0xffe0a8 : [0xff9a8a, 0xffd27a, 0x9accff][d.d], size: 0.9, up: 1.6, out: 1.4, secs: 1.2 }); } G.points(T.tries ? (o.points || [100, 40])[1] : (o.points || [100, 40])[0], D[d.d].m.position); G.fx.confetti(new THREE.Vector3(p.x, p.y + 0.6, p.z), 0.8, 20); G.sfx.star && G.sfx.star(1); G.card('a', 'gate', null); G.card('b', 'gate', null); see(); for (const w of ['a', 'b']) G.say(w, `${T.q.right || T.q.words[T.q.correct].text}!`, 1200); done(T.tries === 0); }
-      else { T.tries++; T.last = d.d;   /* (which door was wrong: gatelife.js shakes its head there) */ D[d.d].no = 1; T.state = 'no'; G.lose(5, D[d.d].m.position); G.card('a', 'gate', null); G.card('b', 'gate', null); see(); G.sfx.aww && G.sfx.aww(); if (o.once) { T.open = true; done(false); } else if (G.host) G.after(1.3, () => T.ask()); } } };
+      else { T.tries++; T.last = d.d;   /* (which door was wrong: gatelife.js shakes its head there) */ D[d.d].no = 1; T.state = 'no'; G.lose(5, D[d.d].m.position); G.card('a', 'gate', null); G.card('b', 'gate', null); see(); G.sfx.aww && G.sfx.aww(); if (o.once) { T.open = true; done(false); } else G.hostAfter(1.3, () => T.ask()); } } };
   const by = (r) => ['a', 'b'].some((w) => Math.hypot(G.P[w].pos.x - o.x, G.P[w].pos.z - o.z) < r && Math.abs(G.P[w].pos.y - (o.y || 0)) < 3);
   let wait = 0; T._tick = (dt, rdt) => { const busy = G._duels.some((d) => d.on); if (busy) wait = 1;   // (a contest runs: who runs into a door did not choose it)
     if (!busy && !T.open && !T.asked && G.host && by(o.near || 7) && !G._gates.some((g) => g !== T && g.state === 'ask' && !g.away)) T.ask();   // (one gate at a time)

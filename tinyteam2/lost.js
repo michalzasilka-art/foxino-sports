@@ -7,15 +7,21 @@
 //   K = the kit (kit.js): then the Bip sits in Blender C's bubble, which pops, and the plates are real buttons
 //   bip(i) = the figure: act('wait' | 'show' | 'no' | 'free' | 'home') is called at the right moments (Coder 5's bips.js; without it a grey bean stands there)
 //   D.lost.free = [false, …] who is free; D.lost.count = how many
+//   Who is free stays free: every device remembers it planet by planet (SAVE.bips in save.js), freed() = how many on all planets together (planet 8 counts them at the end)
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { part, sizeOf } from './parts.js?v=8';
 import { word, pic } from './words.js?v=8';
-import { makeSign } from './play.js?v=14';
-import { esc } from './ui.js?v=11';
+import { makeSign } from './play.js?v=15';
+import { esc } from './ui.js?v=12';
+import { SAVE, store } from './save.js?v=1';
 import { thingLife } from '/shared/future/gatelife.js?v=1';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), sm = (t) => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); }, HUE = [0xe0503e, 0xf0a020, 0x3a78d8], CSS = ['#a8322a', '#a8650c', '#235f9e'], NEAR = 3.4, AWAY = 6;
 
 const bean = (G, i) => { const g = new THREE.Group(), c = [0xf07a5a, 0x9a7ae8, 0x7ac86a, 0xe87ab4, 0x5aa0e8][i % 5], b = new THREE.Mesh(G.paint(new THREE.CapsuleGeometry(0.24, 0.26, 6, 14).translate(0, 0.5, 0), c), G.mat('matt', { vertexColors: true })), e = new THREE.Mesh(G.paint(new THREE.SphereGeometry(0.13, 12, 10).translate(0, 0.62, 0.17), 0x2a2438), G.mat('matt', { vertexColors: true })); g.add(b, e); let t = 9, n = ''; return { root: g, act(a) { n = a; t = 0; }, tick(dt) { t += dt; const up = n === 'free' ? Math.abs(Math.sin(t * 9)) * 0.5 * Math.max(0, 1 - t) : 0; b.position.y = e.position.y = up; g.rotation.z = n === 'no' ? 0.3 * Math.sin(t * 22) * Math.max(0, 1 - t * 1.4) : 0.05 * Math.sin(t * 3 + i); } }; };
+
+const FREED = () => store.get(SAVE.bips, {}) || {};
+const keep = (id, i) => { if (!/^l\d$/.test(id)) return; const f = FREED(), L = f[id] || []; if (L.includes(i)) return; f[id] = [...L, i]; store.set(SAVE.bips, f); };
+export const freed = (id) => { const f = FREED(); return (id ? [f[id] || []] : Object.values(f)).reduce((n, L) => n + L.length, 0); };
 
 export function makeLost(G, o) {
   const words = G.shuffle(o.words), L = { free: [], count: 0, at: null }, list = o.places.map((p, i) => {
@@ -33,7 +39,7 @@ export function makeLost(G, o) {
   const cards = (D) => { if (!gate()) for (const w of ['a', 'b']) G.card(w, 'gate', null); if (!D || D.state !== 'ask' || D.away) { G.quiet = false; return; } G.quiet = true; const r = D.r, d = G.other(r); G.card(r, 'gate', `<span class="l1">${pic(D.right, { s: 54 })}</span>`, `TELL ${G.WHO[d].toUpperCase()} WHAT IT IS`); G.card(d, 'gate', `<div class="ways">${D.names.map((n, j) => `<span style="background:${CSS[j]}">${esc(word(n).word)}</span>`).join('')}</div>`, `ASK ${G.WHO[r].toUpperCase()} AND STEP ON THE WORD`); };
   for (const D of list) see(D);
   G.on('lost', (e) => { const D = list[e.i]; if (e.k === 'ask' && D.state === 'idle') { if (L.at) { L.at.state = 'idle'; see(L.at); } D.state = 'ask'; D.r = e.r; D.away = false; D.no.a = D.no.b = false; D.wait = 0.5; L.at = D; D.B.act('show'); G.snd.play('found', 1); see(D); cards(D); return; }
-    if (e.k === 'go' && D.state === 'ask') { const q = D.plates[e.d]; q.down = 1; if (q.n === D.right) { D.state = 'free'; D.t = 0; L.free[D.i] = true; L.count++; L.at = null; see(D); cards(null); D.B.act('free'); G.points(D.tries ? (o.points || [40, 20])[1] : (o.points || [40, 20])[0], D.at); if (o.secs) G.lose(-o.secs); G.snd.play('win'); G.sfx.cheer && G.sfx.cheer(); G.big(`${word(D.right).word.toUpperCase()}!`, `Bip number ${L.count} is free`, 1300); G.fx.confetti(V(D.p.x, D.p.y + 1.6, D.p.z), 0.8, 22); if (o.done) o.done(D.i, L.count); }
+    if (e.k === 'go' && D.state === 'ask') { const q = D.plates[e.d]; q.down = 1; if (q.n === D.right) { D.state = 'free'; D.t = 0; L.free[D.i] = true; L.count++; keep(G.S.at, D.i); L.at = null; see(D); cards(null); D.B.act('free'); G.points(D.tries ? (o.points || [40, 20])[1] : (o.points || [40, 20])[0], D.at); if (o.secs) G.lose(-o.secs); G.snd.play('win'); G.sfx.cheer && G.sfx.cheer(); G.big(`${word(D.right).word.toUpperCase()}!`, `Bip number ${L.count} is free`, 1300); G.fx.confetti(V(D.p.x, D.p.y + 1.6, D.p.z), 0.8, 22); if (o.done) o.done(D.i, L.count); }
       else { D.tries++; D.wait = 1.2; D.B.act('no'); G.snd.play('no'); G.say(G.other(D.r), 'No! Ask again.', 1300); } } });
   const dist = (D, w) => { const p = G.P[w].pos; return G.P[w].out || Math.abs(p.y - D.p.y) > 1.6 ? 99 : Math.hypot(p.x - D.front.x, p.z - D.front.z); };
   L.tick = (dt) => { const A = L.at; if (A) { const far = Math.min(dist(A, 'a'), dist(A, 'b')) > (A.away ? NEAR : AWAY) || gate() || !!(o.off && o.off()); if (far !== !!A.away) { A.away = far; cards(A); } A.wait -= dt;

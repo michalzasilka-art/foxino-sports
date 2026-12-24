@@ -8,12 +8,12 @@ import * as THREE from '/penalty/lib/three.module.min.js';
 import * as FUTURE from '/shared/future/future.js?v=1';
 import { timeText, clockPic, ready } from '../words.js?v=8';
 import { place, load, COL, PLACES as P0 } from './clockwork.js?v=1';
-import { makeLost } from '../lost.js?v=7';
+import { makeLost, freed } from '../lost.js?v=8';
 import { kitGate, plainLight } from '/shared/future/gatekit.js?v=2';
 import { makeGuide } from '/shared/future/guide.js?v=1';
 import { makeBips } from '/shared/future/bips.js?v=1';
-import { makeWords } from './clockwords.js?v=1';
-import { makeFilms, loadFilms } from './clockfilm.js?v=1';
+import { makeWords } from './clockwords.js?v=2';
+import { makeFilms, loadFilms } from './clockfilm.js?v=2';
 import { makeLight } from './clocklight.js?v=1';
 const GOO = '<svg viewBox="0 0 24 24"><path d="M12 2.500c3.200 4.600 5.500 7.700 5.500 11a5.500 5.500 0 0 1-11 0c0-3.300 2.300-6.400 5.500-11z" fill="currentColor"/><path d="M3 21.500c2-2 4 0 6-1s3 1 5 .5 4.500-1 7 .5" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"/></svg>', FAN = '<svg viewBox="0 0 24 24"><path d="M2 9h12a3 3 0 1 0-3-3M2 13h17a3 3 0 1 1-3 3M2 17h8a2.500 2.500 0 1 1-2.500 2.500" fill="none" stroke="currentColor" stroke-width="2.300" stroke-linecap="round"/></svg>';
 const POW = { a: { id: 'glue', name: 'GOO', icon: GOO }, b: { id: 'wind', name: 'FAN', icon: FAN } };
@@ -29,7 +29,7 @@ const STEPS = [{ way: 1 }, { words: 0 }, { wake: 1 }, { pillow: 1 }, { float: 1 
 const K0 = { gate: nth((s) => s.words === 0), wake: nth((s) => s.wake), pillow: nth((s) => s.pillow), float: nth((s) => s.float), t0: nth((s) => s.time === 0), shake: nth((s) => s.shake), roll: nth((s) => s.roll), box: nth((s) => s.words === 1), t2: nth((s) => s.time === 2), flat: nth((s) => s.flat), hop: nth((s) => s.hop), bird: nth((s) => s.words === 2), tickle: nth((s) => s.tickle), jelly: nth((s) => s.jelly), t4: nth((s) => s.time === 4), t5: nth((s) => s.time === 5), bells: nth((s) => s.bells) };
 
 export default {
-  id: 'l8', name: 'THE GRUMPY CLOCKWORK', room: 'space', sky: ['clock', { turn: 180 }], area: { x: -30, z: -84, w: 60, d: 162 }, time: 480, stars: [700, 1200, 1700], how: 'The big clock is grumpy: time runs the wrong way round! One of you knows the time, the other one turns the hands.', last: 'Thank you for playing together!',
+  id: 'l8', name: 'THE GRUMPY CLOCKWORK', room: 'space', sky: ['clock', { turn: 180 }], area: { x: -30, z: -84, w: 60, d: 162 }, time: 480, stars: [700, 1200, 1700], how: 'The big clock is grumpy: time runs the wrong way round! One of you knows the time, the other one turns the hands.', get last() { const n = freed(); return `${n ? `You freed ${n} ${n > 1 ? 'Bips' : 'Bip'}. ` : ''}Thank you for playing together!`; },
   powers: POW, at: P0.start, steps: STEPS, times: TIMES, K0,
   load: (G) => Promise.all([ready(), load(G), loadFilms(G)]),
   build(G) {
@@ -80,7 +80,7 @@ export default {
     D.lost = makeLost(G, { places: P0.bips, words: ['key', 'cup', 'book', 'shoe', 'ball', 'lamp', 'umbrella'], points: [40, 20], secs: 5, van: P0.van, K: D.K2, when: () => G.T > 4 && !this.moving(G) && !D.over && !D.up && bipOK(), off: () => !bipOK(), bip: (i) => B.figure({ size: 2, color: [0xff8f33, 0x2f9bf0, 0xff78b4, 0x47c46a, 0x8f6bff][i], top: ['lamp', 'cap', 'propeller', 'phones', 'spoon'][i], act: 'wait' }) });
     for (const q of D.lost.list) if (q.p.z > P0.z0) { const s = q.p.x < 0 ? -1 : 1; for (const o of [q.root, ...q.plates.flatMap((p) => [p.m, p.S])]) half(o, s); if (q.ask.parent === G.root) half(q.ask, s); }
     this.duel(G); D.guide = makeGuide(G, { area: () => 'r', links: {}, goal: (w) => { const g = this.goal(G, w); return g && { stop: 1.4, ...g, in: 'r' }; } });
-    D.film = makeFilms(G, D); G.film(D.film.end); D.K.done(); D.K2.done(); G.add(D.K.root); G.add(D.K2.root); G.fold(F); F.calm(D.sky);
+    D.film = makeFilms(G, D); G.film(D.film.end); D.K.done(); D.K2.done(); G.add(D.K.root); G.add(D.K2.root); G.fold(F); F.calm(D.sky); D.bips.update(1 / 60, { t: 0, people: [G.P.a, G.P.b], cams: window.TT.view().map((v) => v.cam) });   /* (the shapes of the Bips go to the graphics chip behind the card, not with the first picture of the game) */
   },
   // the side contest on the platform: golden nuts pop up everywhere
   duel(G) {
@@ -102,7 +102,7 @@ export default {
 
   // a new step: on both devices
   enter(G, k) {
-    const D = G.data, S = STEPS[k], him = D.him, R4 = () => Math.floor(G.rnd(0, 3.999)), R3 = () => 1 + Math.floor(G.rnd(0, 2.999)); if (!S || D.k >= k) return; D.k = k; D.t0 = G.T; D.ph = ''; for (const w of WHO) { D.aid[w] = false; D.miss[w] = D.knock[w] = 0; D.hitT[w] = G.T; } this.still(G);
+    const D = G.data, S = STEPS[k], him = D.him, R4 = () => Math.floor(G.rnd(0, 3.999)), R3 = () => 1 + Math.floor(G.rnd(0, 2.999)); if (!S || D.k >= k) return; if (k) { G.E.soon = 0.6; G.E.full = true; }   /* (with every step new things come while the old ones are still there: the first picture is a light one) */ D.k = k; D.t0 = G.T; D.ph = ''; for (const w of WHO) { D.aid[w] = false; D.miss[w] = D.knock[w] = 0; D.hitT[w] = G.T; } this.still(G);
     if (S.words === 0) D.gate.T.asked = false;
     if (S.wake) { him.mood = 'sleepy'; for (const w of WHO) if (!G.P[w].far) G.pull(w, { x: SIDE[w] * 1.3, y: 0.05, z: -6.4 }, { speed: 11 }); G.after(0.5, () => him.act('stamp')); G.after(1.2, () => { G.E.shakeA = 0.9; G.snd.play('slap', 0, { rate: 0.4 }); him.mood = 'scary'; him.rate = 9; him.bow = 1; D.light.dim(1); G.big('WHO IS THERE?', '', 2000); G.snd.play('horn', 0, { rate: 0.5 }); for (const w of WHO) G.act(w, 'bump'); }); G.after(5.1, () => { him.mood = 'silly'; him.bow = 0; D.light.dim(0); G.big('HIC!', '', 900); G.snd.play('boing'); }); G.after(6.9, () => { him.mood = 'grumpy'; him.rate = 6; }); D.film.look('wake'); }
     if (S.pillow) { const n = R4(); D.want = { a: n, b: (n + R3()) % 4 }; D.nx = G.T + 1; D.sx = G.T + 5; him.mood = 'grumpy'; G.big('PILLOW FIGHT!', 'Throw them back!', 1500); }
@@ -220,6 +220,7 @@ export default {
   lostAt: (D, w, T) => { const a = LOST[D.spot[w]].at; return [a[0] + 0.4 * Math.sin(T * 0.8), a[1] + 0.35 * Math.sin(T * 1.1), a[2] + 0.3 * Math.cos(T * 0.7)]; },
 
   draw(G, rdt) {
+    G.data.film.tick(rdt);   /* (first of all: when the first film ends in this picture, everything below already chooses its near and far forms for the two lenses) */
     const D = G.data, T = G.T, him = D.him, S = STEPS[D.k] || {}, cams = D.cams = window.TT.view().map((v) => v.cam); him.far(cams); /* two wrong times, or nobody finds it for a long while: the figures glow on his face */ { const on = S.time != null && D.ph === 'ask' && (D.tries > 1 || T - D.tq > 50); if (on && !him.hinted) { him.hint([says(D.t.h, D.t.m), D.t.m]); G.snd.play('glow'); G.say('ab', 'Look at his face!', 1700); } else if (!on && him.hinted) him.hint(null); him.glow(rdt, T); } him.update(rdt, T); D.light.update(rdt);
     for (const w of WHO) { const to = this.eye(G, w); if (to || D.eye[w]) G.look(w, to); D.eye[w] = !!to; } const k = D.F.k, v = G.view, v0 = D.view, d = S.time != null && TIMES[S.time].at === 'deck'; /* before him the lens is low and near: he towers over them */ D.near += cl((D.k > K0.gate || D.k === K0.gate && D.gate.T.open ? 1 : 0) - D.near, -rdt / 1.2, rdt / 1.2); const nr = sm(D.near), sw = S.float ? 1 : 0; v.dist = mix(d ? 12 : mix(v0.dist, sw ? 9 : 7, nr), S.time != null ? 12.6 : 8.6, k); v.high = mix(d ? 3.2 : mix(v0.high, sw ? 2.2 : 3, nr), S.time != null ? 3.6 : 3.1, k);
     // cushions, rings, wheels
@@ -238,7 +239,7 @@ export default {
     for (const c of D.catch) { c.g.visible = c.on && T > c.from; if (c.g.visible) c.g.rotation.y += rdt * 3; }
     // the sky: backwards, and forward for one turn after a right time
     { const f = D.skyT != null && T - D.skyT < 2.2 || S.bells || D.over; D.skyV += ((f ? 2.4 : -0.1 - 0.05 * Math.max(0, 3 - (S.time || 0))) - D.skyV) * (1 - Math.exp(-3 * rdt)); D.skyA -= D.skyV * rdt; D.skyRun.rotation.z = D.skyA; }
-    D.gate.root.visible = D.k <= K0.wake; D.K2.root.visible = D.F.k < 0.02; D.wordDraw(rdt); this.line(G); D.film.tick(rdt); D.guide.draw(rdt); D.lost.draw(rdt); D.gate.tick(rdt); const at = [G.P.a.pos, G.P.b.pos]; D.side.draw(rdt, T, cams, { way: D.k <= K0.wake, far: D.k < K0.gate || D.k === K0.gate && cams.every((c) => c.position.z < -50) }); D.K.update(rdt, at, cams); D.K2.update(rdt, at, cams); D.bips.update(rdt, { t: T, people: [G.P.a, G.P.b], cams }); },
+    D.gate.root.visible = D.k <= K0.wake; D.K2.root.visible = D.F.k < 0.02; D.wordDraw(rdt); this.line(G); D.guide.draw(rdt); D.lost.draw(rdt); D.gate.tick(rdt); const at = [G.P.a.pos, G.P.b.pos]; D.side.draw(rdt, T, cams, { way: D.k <= K0.wake, far: D.k < K0.gate || D.k === K0.gate && cams.every((c) => c.position.z < -50) }); D.K.update(rdt, at, cams); D.K2.update(rdt, at, cams); D.bips.update(rdt, { t: T, people: [G.P.a, G.P.b], cams }); },
   // the lens: him in the picture whenever he plays
   eye(G, w) { const D = G.data, S = STEPS[D.k] || {}, p = G.P[w].pos; if (D.k < K0.gate || D.k === K0.gate && !(D.gate.T.open && p.z > P0.gate + 0.6)) return null; if (S.float) return { x: 0, z: 6, pitch: 0.04, low: 0.1 }; if (S.time != null && TIMES[S.time].at === 'deck') return { x: -p.x * 0.3, z: 12, pitch: -0.07, low: 0.12 }; if (D.F.k > 0.001 || D.up) return { x: p.x, z: p.z + 10, pitch: S.time != null ? -0.07 : -0.09, low: S.time != null ? 0.17 : 0.1 }; return { x: p.x * 0.4, z: 7, pitch: mix(-0.13, -0.24, sm((p.z + 17) / 13)), low: 0.1 }; },
   // the line between the two pictures is his pendulum: 2.4 % to each side

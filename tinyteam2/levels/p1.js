@@ -7,13 +7,13 @@ import * as THREE from '/penalty/lib/three.module.min.js';
 import { part, sizeOf } from '../parts.js?v=8';
 import { say, listing, pic, ready, word } from '../words.js?v=8';
 import * as FUTURE from '/shared/future/future.js?v=1';
-import { place, live, hide, load, redress, food, capsule, pad, PLACES as P0 } from './diner.js?v=17';
-import { makeLost } from '../lost.js?v=7';
+import { place, live, hide, load, redress, food, capsule, pad, PLACES as P0 } from './diner.js?v=18';
+import { makeLost } from '../lost.js?v=8';
 import { kitGate, plainLight } from '/shared/future/gatekit.js?v=2';
 import { makeGuide } from '/shared/future/guide.js?v=1';
 import { makeBips } from '/shared/future/bips.js?v=1';
-import * as ends from '../ends.js?v=11';
-import { furnish, load as loadAlive } from './dineralive.js?v=46';
+import * as ends from '../ends.js?v=12';
+import { furnish, load as loadAlive } from './dineralive.js?v=47';
 const GLOVE = '<svg viewBox="0 0 24 24"><path d="M7 12V6.5a1.5 1.5 0 0 1 3 0V11V4.5a1.5 1.5 0 0 1 3 0V11V5.5a1.5 1.5 0 0 1 3 0V12V8.5a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1-6 6h-1.5a6 6 0 0 1-4.6-2.2L3.6 14.6a1.6 1.6 0 0 1 2.4-2.1L7 13.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>', PAD = '<svg viewBox="0 0 24 24"><path d="M4 15h16M6 15l-2 5M18 15l2 5M12 11V3M8.5 6.5L12 3l3.5 3.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const PI = Math.PI, TRAY = P0.tray, REACH = 12, THROW = 14, UP = 3.9, SECS = 26, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), sm = (t) => { t = cl(t); return t * t * (3 - 2 * t); }, r2 = (v) => Math.round(v * 100) / 100;
 // how big a thing is to be carried: its longest side in metres
@@ -23,6 +23,7 @@ const THINGS = { c: ['cup', 'spoon', 'egg', 'egg', 'toast', 'apple'], l: ['plate
 
 export default {
   id: 'l1', name: 'SPACE DINER', room: 'space', sky: ['diner1', { turn: 180 }], area: { x: -32, z: -24, w: 64, d: 64 }, time: 240, stars: [250, 550, 850], how: 'Food has no weight here! One reads the order, the other one sees the food. Throw it to the tray!',
+  joke: { a: 'juggle', b: 'pancake' },   // (what he does while he waits: shared/future/jokes.js)
   powers: { a: { id: 'glove', name: 'GLOVE', icon: GLOVE }, b: { id: 'pad', name: 'PAD', icon: PAD } }, at: P0.start,
   load: (G) => Promise.all([ready(), load(G), loadAlive(G, FUTURE)]),
   build(G) {
@@ -107,7 +108,7 @@ export default {
     const D = G.data; if (it.data.off || !D.need || D.fin || D.busy) return; const q = D.need.find((x) => x.n === it.data.n && x.got < x.c);
     if (!q) { it.lock(true); G.say('ab', 'No, thank you!'); G.snd.play('no'); D.shake = 1; if (D.guest) D.guest.f.act('no'); G.lose(3, it); G.after(0.5, () => { if (D.fin) return; it.lock(false); const h = it.data.way0 ? it.data.way0(G.T + 1) : it.data.f0; it.to(V(h.x, h.y, h.z), 1, 3, () => this.home(it)); }); return; }
     const k = D.need.reduce((s, x) => s + x.got, 0); q.got++; it.data.off = G.T + 0.01; it.fly = null; it.lock(true); it.pos.set(TRAY.x + (k - 1) * 1.3, TRAY.y + 0.3, TRAY.z); this.show(G, null, it); it.data.l.visible = false; it.wordFor = null; G.points(20, it); G.snd.play('found', q.got); D.jump = 1; D.guest.f.act('yes'); this.cards(G);
-    if (D.need.every((x) => x.got >= x.c)) { D.busy = true; const t = G.T - D.t0, fast = Math.max(0, Math.round((50 + 8 * D.need.length - t) / 2)) * 2; G.after(0.35, () => { G.points(40 + Math.min(30, fast), D.guest.g); G.big('YUMMY!', '', 900); G.fx.confetti(V(-1, 3.4, 6.4), 0.9, 26); G.snd.play('win'); D.jump = 3; D.guest.f.act('happy'); D.bips.tell('right', TRAY); }); if (G.host) G.after(1.9, () => { if (!D.fin) this.next(G, D.k + 1); }); }
+    if (D.need.every((x) => x.got >= x.c)) { D.busy = true; const t = G.T - D.t0, fast = Math.max(0, Math.round((50 + 8 * D.need.length - t) / 2)) * 2; G.after(0.35, () => { G.points(40 + Math.min(30, fast), D.guest.g); G.big('YUMMY!', '', 900); G.fx.confetti(V(-1, 3.4, 6.4), 0.9, 26); G.snd.play('win'); D.jump = 3; D.guest.f.act('happy'); D.bips.tell('right', TRAY); }); G.hostAfter(1.9, () => { if (!D.fin) this.next(G, D.k + 1); }); }
   },
 
   // ---------- hands: grab picks up (the core does it), grab again THROWS

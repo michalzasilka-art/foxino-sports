@@ -3,7 +3,7 @@
 //   one player here:      both sets of keys, the thumbs or the first gamepad       Tab = swap (ALONE)       mouse pressed and moved, or the right thumb = the lens
 const cl = (v, a, b) => (v < a ? a : v > b ? b : v);
 const SETS = [{ l: ['KeyA'], r: ['KeyD'], u: ['KeyW'], d: ['KeyS'], jump: ['Space'], power: ['KeyE'], grab: ['KeyQ'] }, { l: ['ArrowLeft'], r: ['ArrowRight'], u: ['ArrowUp'], d: ['ArrowDown'], jump: ['Enter', 'ControlRight', 'NumpadEnter'], power: ['Period', 'NumpadDecimal'], grab: ['Comma'] }];
-export const KEYS = { a: { jump: 'SPACE', power: 'E', grab: 'Q' }, b: { jump: 'ENTER', power: '.', grab: ',' } };
+export const KEYS = { a: { jump: 'SPACE', power: 'E', grab: 'Q', walk: 'WASD' }, b: { jump: 'ENTER', power: '.', grab: ',', walk: '\u2191\u2190\u2193\u2192' } };
 const zero = () => ({ x: 0, y: 0, jump: false, power: false, grab: false, cx: 0, cy: 0 });
 
 export function makeInput(el) {
