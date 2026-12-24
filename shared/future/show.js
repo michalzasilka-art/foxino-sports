@@ -15,9 +15,9 @@
 // PICTURE   show.pic('ice cream') -> '🍦', an address, or null (pics.js) · hasPic(word) = is it in the list (the same answer on every device)      show.can = { pic: hasPic, sound } for makeCourse
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { isMuted } from '/penalty/sound.js';
-import { picOf as rawPic, samePic, usePics, isAddress, isPic } from './pics.js?v=1';
+import { picOf as rawPic, hasPic, samePic, usePics, isAddress, isPic } from './pics.js?v=1';
 import { sheet, INK, GLASS } from './glass.js?v=1';
-export { samePic, usePics };
+export { hasPic, samePic, usePics };
 
 // Fredoka has no ř, č, ě, ő, ж: a text with one of them is written in Nunito as a whole, so its letters look alike
 const EMO = '"Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji"', LETTERS = `Fredoka, Nunito, "Segoe UI", system-ui, sans-serif`, OTHER = `Nunito, "Segoe UI", system-ui, sans-serif`, foreign = (t) => /[\u0100-\u0151\u0154-\u015f\u0162-\u017c\u0180-\u1fff]/.test(t), cl = (v, a, b) => Math.max(a, Math.min(b, v)), PI = Math.PI;
@@ -25,7 +25,6 @@ const EMO = '"Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji"', LETTERS
 let probe = null, fresh = null; const DRAWS = new Map();   // (two of the newest are asked first: a device that knows them knows all of our list)
 function draws(e) { if (fresh === null) { fresh = false; fresh = test('🧇') && test('🥱'); } return fresh || test(e); }
 function test(e) { if (DRAWS.has(e)) return DRAWS.get(e); let ok = true; try { if (!probe) { const c = document.createElement('canvas'); c.width = c.height = 24; probe = c.getContext('2d', { willReadFrequently: true }); probe.textBaseline = 'top'; probe.font = `16px ${EMO}, sans-serif`; probe.one = probe.measureText('😀').width; } ok = probe.measureText(e).width < probe.one * 1.45; if (ok) { probe.clearRect(0, 0, 24, 24); probe.fillStyle = '#000'; probe.fillText(e, 0, 2); const d = probe.getImageData(0, 0, 24, 24).data; let col = 0; for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 40 && Math.max(d[i], d[i + 1], d[i + 2]) > 60) col++; ok = col > 6; } } catch (x) { ok = true; } DRAWS.set(e, ok); return ok; }
-export const hasPic = (w) => !!rawPic(w);
 export const picOf = (w) => { const p = isPic(w) ? String(w).trim() : rawPic(w); return !p || isAddress(p) || /^\d+$/.test(p) || draws(p) ? p : null; };
 
 // ---------- the voice: British first, voices of the device first
