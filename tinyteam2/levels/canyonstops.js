@@ -5,7 +5,7 @@
 //           its boards stand upright; every player has some of its words, and only in the right order they fold down
 //   D.stops = makeStops(G, D, cards)   .update(dt)  .draw(rdt, t)  .rest() = where the moth is while nobody flies  .cards()  .say(w) = the hint  .goal(w)
 import * as THREE from '/penalty/lib/three.module.min.js';
-import { WHO as NAMES } from '../ui.js?v=13';
+import { WHO as NAMES } from '../ui.js?v=14';
 import { rng } from '../words.js?v=8';
 import { halves, pieces } from './skywords.js?v=1';
 import * as FUTURE from '/shared/future/future.js?v=1';
