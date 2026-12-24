@@ -8,7 +8,7 @@
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { makeStage } from '/sports/toy/toystage.js?v=2'; import { makeBlobs } from '/sports/toy/toykit.js?v=4';
 import * as FUTURE from './future.js?v=1'; import { makeClay } from './forms.js?v=1'; import { loadKit, makeKit } from './kit.js?v=1'; import { thingLife } from './gatelife.js?v=1'; import { kitGate } from './gatekit.js?v=1';
-import { makeFigures } from './figs.js?v=1'; import { PAIR } from './heroes.js?v=1'; import { makeBips, COLOURS } from './bips.js?v=1'; import { makeAlive, loadParts } from './alive.js?v=1'; import { makeWide, skyOf } from './wide.js?v=1';
+import { makeFigures } from './figs.js?v=2'; import { PAIR } from './heroes.js?v=1'; import { makeBips, COLOURS } from './bips.js?v=1'; import { makeAlive, loadParts } from './alive.js?v=1'; import { makeWide, skyOf } from './wide.js?v=1';
 import { makeScatter } from './scatter.js?v=1'; import { makeZip } from './zip.js?v=1'; import { makeFold } from './fold.js?v=1'; import { makeDrift } from './drift.js?v=1'; import { makeJets } from './jets.js?v=1'; import { makeGuide } from './guide.js?v=1'; import { loadSpace, loadModel } from './space.js?v=1';
 import { icon, ICONS } from './icons.js?v=1'; import * as PAGE from './glass.js?v=1'; import { makeStand } from './stand.js?v=2';
 const { makeDay, addDays, makeTiles, material, USE, WAY, CARE, PEARL, STEEL, LIGHTS } = FUTURE, DARK = FUTURE.SMOKE, Q = new URLSearchParams(location.search), PI = Math.PI, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), $ = (s) => document.querySelector(s), err = [];

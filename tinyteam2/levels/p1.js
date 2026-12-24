@@ -12,7 +12,7 @@ import { makeLost } from '../lost.js?v=6';
 import { kitGate, plainLight } from '/shared/future/gatekit.js?v=1';
 import { makeGuide } from '/shared/future/guide.js?v=1';
 import { makeBips } from '/shared/future/bips.js?v=1';
-import * as ends from '../ends.js?v=9';
+import * as ends from '../ends.js?v=10';
 import { furnish, load as loadAlive } from './dineralive.js?v=45';
 const GLOVE = '<svg viewBox="0 0 24 24"><path d="M7 12V6.5a1.5 1.5 0 0 1 3 0V11V4.5a1.5 1.5 0 0 1 3 0V11V5.5a1.5 1.5 0 0 1 3 0V12V8.5a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1-6 6h-1.5a6 6 0 0 1-4.6-2.2L3.6 14.6a1.6 1.6 0 0 1 2.4-2.1L7 13.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>', PAD = '<svg viewBox="0 0 24 24"><path d="M4 15h16M6 15l-2 5M18 15l2 5M12 11V3M8.5 6.5L12 3l3.5 3.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const PI = Math.PI, TRAY = P0.tray, REACH = 12, THROW = 14, UP = 3.9, SECS = 26, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), sm = (t) => { t = cl(t); return t * t * (3 - 2 * t); }, r2 = (v) => Math.round(v * 100) / 100;
@@ -111,6 +111,8 @@ export default {
   // ---------- hands: grab picks up (the core does it), grab again THROWS
   grab(G, who) { const it = G.P[who].carry; if (!it || it.weight > 1) return false; const t = this.throwTo(G, who); G.emit('toss', { id: it.id, w: who, to: t.to, x: r2(t.x), y: r2(t.y), z: r2(t.z) }); return true; },
   took(G, who, it) { it.data.way = null; },
+  // what is still missing on the order wins: the hands and the glove prefer it
+  useful: (G, w, it) => !!G.data.need && !it.data.off && G.data.need.some((q) => q.n === it.data.n && q.got < q.c),
   dropped(G, who, it) { if (it.data.off || it.fly) return; const f = G.W.floor(it.pos.x, it.pos.y + 0.6, it.pos.z, 0.2); it.data.f = { x: it.pos.x, y: (f ? f.y : it.pos.y - 0.5) + 0.55, z: it.pos.z }; },
   // where would it fly? The tray, the partner's empty hands or the start of a belt when he looks there and nothing is in between; else 5 m straight on
   throwTo(G, who) {
@@ -128,7 +130,7 @@ export default {
   target(G) {
     const D = G.data, p = G.P.a, fx = Math.sin(p.yaw), fz = Math.cos(p.yaw); let b = null, bs = 1e9; if (p.out || D.busy || D.fin) return null;
     const look = (q, r, more = 0) => { const dx = q.x - p.pos.x, dy = q.y - p.pos.y, dz = q.z - p.pos.z, d = Math.hypot(dx, dz), up = r.h != null && d < 2.2; if ((d < 1.4 && !up) || d > REACH) return; const c = up ? 1 : (dx * fx + dz * fz) / d; if (c < 0.74) return; const s = d * 0.45 + Math.acos(Math.min(1, c)) * 9 + more; if (s >= bs) return; const L = Math.hypot(dx, dy, dz); if (G.W.ray({ x: p.pos.x, y: p.pos.y + 1.1, z: p.pos.z }, { x: dx / L, y: (dy - 0.6) / L, z: dz / L }, L, 0.02) < L - 1.3) return; bs = s; b = { ...r, pos: q }; };
-    if (!p.carry) for (const it of G.items) if (!it.locked && !it.held && !it.fly && !it.data.off && it.mesh.visible && it.pos.y > -0.5) look(it.pos, { it });
+    if (!p.carry) for (const it of G.items) if (!it.locked && !it.held && !it.fly && !it.data.off && it.mesh.visible && it.pos.y > -0.5) look(it.pos, { it }, this.useful(G, 'a', it) ? -3 : 0);
     D.handles.forEach((h, i) => { if (h.to[1] > p.pos.y + 1 || (Math.abs(h.to[1] - p.pos.y) < 1 && Math.hypot(h.x - p.pos.x, h.z - p.pos.z) > 5)) look(h.pos, { h: i }, 1); }); if (p.pos.y > 1 && p.pos.y - G.P.b.pos.y > 1) look(G.P.b.pos, { w: 'b' }, 4); return b;
   },
 

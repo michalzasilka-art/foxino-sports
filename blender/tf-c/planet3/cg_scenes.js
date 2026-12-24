@@ -1,0 +1,49 @@
+// THE PARCEL KIT put together (Blender C, 24 Dec 2026): a piece of the folding sheet as an example for the level, the first picture (the giant parcel from the van) and the last one (it opens, all parcels fly home). Used by page.html
+// Everything is placed flat. l = the left half (x > 0), r = the right half: the same words are true on both
+const PI = Math.PI, rnd = (i) => { const x = Math.sin(i * 127.1 + 3.7) * 43758.5; return x - Math.floor(x); }, sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+export const CARD = 0xdc9c5f, TINTS = [0xe2a869, 0xd39355, 0xe9b87f, 0xc98a50, 0xd8a06a], STRONG = { green: 0x2fae62, orange: 0xff8a1e, violet: 0x7d55e0, lemon: 0xffd21c };
+const tint = (i) => TINTS[Math.floor(rnd(i) * TINTS.length)];
+
+// ---------- an example of 96 m (z -8 .. 88). K2 = the platform kit (kit.glb). Gives back what moves
+export function layout({ F, K, K2, low = false }) {
+  const A = { marks: [], bits: [] }, R = (side, L) => { for (const [n, x, z, yaw = 0, o = {}] of L) A[o.name || n + (side > 0 ? 'L' : 'R') + z] = F.add(n, { x: side * x, z, yaw: side > 0 ? yaw : PI - yaw, side, color: tint(z * 3.1 + x + side), ...o }); };
+  const belt = (side, x, a, b) => { for (let z = a; z < b; z += 4) F.add('belt', { x: side * x, z: z + 2, side }); F.add('belt-end', { x: side * x, z: a, side }); F.add('belt-end', { x: side * x, z: b, yaw: PI, side }); for (let i = 0; i < (b - a) / 2; i++) A.marks.push([F.add('belt-mark', { x: side * x, z: a, side }), a, b, i * 2]); };
+  // room 0: the start
+  R(1, [['heap-1', 10.6, 3, 0.2], ['block-low', 7.8, -3], ['parcel-tall', 6.6, 6.4, 0.5], ['parcel-flat', 10.2, -5.4, 1.2]]); R(-1, [['heap-2', 10.6, -2, 0.3], ['open-box', 7.6, 4.2, 0], ['parcel', 9.8, 6.6, 0.4]]);
+  // room 1: a belt with the gate of light, and the crane on its rail
+  belt(1, 8.2, 10, 22); R(1, [['parcel-m', 8.2, 12.4, 0, { y: 0.92, color: STRONG.green, name: 'ride' }], ['parcel', 8.2, 19.6, 0.2, { y: 0.92 }], ['heap-3', 11.6, 16, 0]]); for (const z of [12, 20]) F.add('rail', { x: -10.4, z, side: -1 }); R(-1, [['block', 7.0, 11.4, 0], ['parcel', 6.8, 10.8, 0.6, { y: 2.4 }], ['heap-2', 10.4, 22.4, 1.2]]);
+  // room 2: the word gate stands here when the sheet is flat. (The gate is the heaviest thing: no platforms near it)
+  R(1, [['shelf', 8.4, 33, -PI / 2 + 0.2], ['parcel-flat', 11.6, 30, 0.2], ['heap-2', 10.8, 40, 1.4]]); R(-1, [['table', 8.2, 34, PI / 2], ['parcel-s', 8.2, 34, 0.3, { y: 1.71, color: STRONG.orange }], ['parcel-tall', 10.8, 30, 0.3], ['block-low', 10.6, 41, 0]]);
+  if (K2) for (const sd of [1, -1]) { F.add('tile-2', { x: sd * 3.4, y: 1.2, z: 73.4, side: sd, way: 3 }, K2); F.add('tile-2', { x: sd * 5.4, y: 2.2, z: 76.2, side: sd, way: 4 }, K2); F.add('round-2', { x: sd * 3.6, y: 1.2, z: 79.4, side: sd, way: 5 }, K2); }
+  // room 3: the places for the words
+  R(1, [['buggy', 7.8, 48, 0.25, { color: STRONG.lemon }], ['parcel-l', 11, 45, 0.1], ['block-low', 8.4, 54.6, 0], ['parcel', 8.4, 54.6, 0.2, { y: 1.2, color: STRONG.violet }]]); R(-1, [['open-box', 7.6, 47, 0], ['block', 8.2, 53.4, 0], ['heap-1', 11.2, 44.6, 0.7], ['parcel', 8.0, 57, 0.4]]);
+  // room 4: the stamp
+  belt(-1, 8.2, 60, 72); R(-1, [['parcel-l', 8.2, 63, 0, { y: 0.92 }], ['parcel', 8.2, 70, 0, { y: 0.92, color: STRONG.green }], ['heap-3', 11.8, 65, 0]]); R(1, [['block', 7.4, 62, 0], ['block-low', 7.4, 66.2, 0], ['heap-2', 11, 69, 0.4], ['parcel-tall', 6.4, 71, 0.2]]);
+  // room 5: the end. Platforms of the platform kit float over the road, they turn with their half
+  R(1, [['heap-1', 10.4, 81, 0.6], ['crater-1', 8.0, 76, 0], ['parcel-flat', 6.8, 80, 0.7]]); R(-1, [['heap-1', 10.4, 78, 1.1], ['crater-2', 7.2, 83, 0], ['parcel', 7.0, 75.4, 0.3]]);
+  for (let z = 2; z < 88; z += 16) for (const sd of [1, -1]) F.add('post', { x: sd * 5.8, z, side: sd });
+  for (const [k, x, z] of [['arrow', 9.6, 24.6], ['star', 9, 74], ['heart', 9.6, 58]]) for (const sd of [1, -1]) F.add('print-' + k, { x: sd * x, z, yaw: sd > 0 ? 0 : PI, side: sd, color: 0xf7b210 });
+  // the small ones: at the edge while it is flat, in the fold when it is folded (they slide there by themselves)
+  for (const sd of [1, -1]) for (let i = 0; i < 48; i += low ? 2 : 1) { const n = i + (sd > 0 ? 0 : 300), z = -6 + i * 1.92 + rnd(n), s = 0.36 + 0.26 * rnd(n + 9), goes = rnd(n + 40) < 0.42, x = goes ? 5.9 + 0.8 * rnd(n + 5) : 9 + 4.2 * rnd(n + 5); A.bits.push(F.add('bit', { x: sd * x, z, yaw: rnd(n + 2) * 6, s, sy: s, side: sd, color: tint(n), slide: goes ? { x: sd * (0.95 + 0.5 * rnd(n + 7)), tilt: 0, late: rnd(n + 8) } : null })); }
+  return A; }
+
+// ---------- the home planet: blue, green, clouds; painted once, not a real map. az = degrees to the right of +z, el = degrees high, r = its radius in degrees
+export function makeHome(THREE, az = 0, el = 5, r = 6.5, turn = 2.2, low = false) {
+  const k = document.createElement('canvas'); k.width = 1024; k.height = 512; const x = k.getContext('2d'), g = x.createLinearGradient(0, 0, 0, 512); [[0, '#eaf6ff'], [0.10, '#6db7ff'], [0.5, '#2f7cf0'], [0.9, '#6db7ff'], [1, '#eaf6ff']].forEach(([a, c]) => g.addColorStop(a, c)); x.fillStyle = g; x.fillRect(0, 0, 1024, 512);
+  const blob = (cx, cy, q, c, s, n = 16) => { x.fillStyle = c; for (let i = 0; i < n; i++) { const a = rnd(s + i) * 6.28, d = q * Math.sqrt(rnd(s + i + 50)), w = q * (0.28 + 0.3 * rnd(s + i + 90)); for (const o of [-1024, 0, 1024]) { x.beginPath(); x.ellipse(cx + Math.cos(a) * d * 1.3 + o, cy + Math.sin(a) * d * 0.8, w * 1.25, w, 0, 0, 7); x.fill(); } } };
+  for (const [cx, cy, q, s] of [[180, 210, 92, 1], [250, 350, 60, 20], [470, 180, 76, 40], [560, 320, 88, 60], [790, 220, 104, 80], [900, 380, 54, 100]]) { blob(cx, cy, q * 1.10, '#f6e6b0', s); blob(cx, cy, q, '#5fc46a', s); blob(cx + 14, cy - 8, q * 0.52, '#8edc78', s + 7, 9); }
+  x.globalAlpha = 0.92; for (let i = 0; i < 15; i++) blob(rnd(i + 300) * 1024, 70 + rnd(i + 330) * 370, 20 + 24 * rnd(i + 360), '#ffffff', i * 13 + 500, 8); const t = new THREE.CanvasTexture(k); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping;
+  const mat = new THREE.ShaderMaterial({ uniforms: { t: { value: t }, l: { value: new THREE.Vector3(-0.55, 0.62, -0.55).normalize() } }, vertexShader: 'varying vec2 u; varying vec3 n, v; void main(){ u = uv; n = normalize(mat3(modelMatrix) * normal); vec4 w = modelMatrix * vec4(position, 1.0); v = normalize(cameraPosition - w.xyz); gl_Position = projectionMatrix * viewMatrix * w; }', fragmentShader: 'uniform sampler2D t; uniform vec3 l; varying vec2 u; varying vec3 n, v; void main(){ vec3 c = texture2D(t, u).rgb; float d = smoothstep(-0.55, 0.75, dot(n, l)), f = pow(1.0 - max(0.0, dot(n, v)), 2.6); c *= mix(vec3(0.38, 0.45, 0.80), vec3(1.10, 1.06, 1.0), d); c = mix(c, vec3(0.72, 0.90, 1.0), f * 0.85); gl_FragColor = vec4(c, 1.0);\n#include <colorspace_fragment>\n}' });
+  const h = document.createElement('canvas'); h.width = h.height = 256; const y = h.getContext('2d'), a = y.createRadialGradient(128, 128, 78, 128, 128, 128); a.addColorStop(0, 'rgba(170,220,255,0.75)'); a.addColorStop(0.35, 'rgba(150,205,255,0.28)'); a.addColorStop(1, 'rgba(150,205,255,0)'); y.fillStyle = a; y.fillRect(0, 0, 256, 256); const ht = new THREE.CanvasTexture(h); ht.colorSpace = THREE.SRGBColorSpace;
+  const o = new THREE.Group(), A = az * PI / 180, E = el * PI / 180, d = 420, R = d * Math.tan(r * PI / 180), m = new THREE.Mesh(new THREE.SphereGeometry(R, low ? 18 : 28, low ? 11 : 16), mat), s = new THREE.Sprite(new THREE.SpriteMaterial({ map: ht, transparent: true, depthWrite: false, fog: false })); m.position.set(-Math.sin(A) * Math.cos(E) * d, Math.sin(E) * d, Math.cos(A) * Math.cos(E) * d); m.rotation.set(0.35, turn, 0.2); s.position.copy(m.position).multiplyScalar(1.02); s.scale.setScalar(R * 3.24); s.renderOrder = -4; o.name = 'home'; o.add(s, m); o.at = m.position; return o; }
+
+// ---------- the first and the last picture: the giant parcel. open(k) = the lids, fly(t) = its parcels: t 0 = all inside, 1 = all on their way home. n = how many (Low: 400)
+export function makeGiant({ THREE, K, home, n = 1200, tints = TINTS }) {
+  const T = K.thing('giant', {}), L = [], base = tints.concat([0xf2c78e, 0xcac7df, 0xffd21c]);
+  for (let i = 0; i < n; i++) L.push({ h: K.add('bit', { x: 0, y: 8, z: 0, color: base[Math.floor(rnd(i + 77) * base.length)] }), a: rnd(i) * 6.283, r: Math.sqrt(rnd(i + 1300)) * 9.6, d: rnd(i + 2600), s: 0.7 + 1.1 * rnd(i + 3900) ** 2, w: [rnd(i + 11) * 4 - 2, rnd(i + 12) * 4 - 2, rnd(i + 13) * 4 - 2], u: rnd(i + 14) * 6.28, q: 3 + 20 * rnd(i + 15) });
+  const q = new THREE.Quaternion(), e = new THREE.Euler(), p = new THREE.Vector3(), s = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), to = home || new THREE.Vector3(0, 100, 400);
+  const S = { giant: T, bits: L, open(k) { const f = (i, ax, v) => { const o = T.getObjectByName('giant-lid-' + i); if (o) o.rotation[ax] = v; }, l = sm(0, 0.8, k), i = sm(0.25, 1, k); f(1, 'z', -1.9 * l); f(2, 'z', 1.9 * l); f(3, 'x', 1.9 * i); f(4, 'x', -1.9 * i); return S; },
+    fly(t) { for (const o of L) { const h = o.h, v = Math.max(0, t * 1.9 - o.d * 0.95), u = Math.min(1, v), w = 1 - u, x = o.r * 0.9 + o.q * 0.5, far = 4 * u * w; a.set(Math.cos(o.a) * o.r, 10.2 + o.d * 1.9, Math.sin(o.a) * o.r); b.set(Math.cos(o.a) * x, 34 + 22 * o.d, Math.sin(o.a) * x); c.copy(to).multiplyScalar(0.86);
+        p.copy(a).multiplyScalar(w * w).addScaledVector(b, 2 * u * w).addScaledVector(c, u * u); p.x += Math.cos(o.a * 3) * o.q * 0.7 * far; p.y += Math.sin(o.a * 5) * o.q * 0.45 * far;
+        h.m.compose(p, q.setFromEuler(e.set(o.u + o.w[0] * v * 5, o.u * 2 + o.w[1] * v * 5, o.w[2] * v * 5)), s.setScalar(o.s)); h.x = p.x; h.y = p.y; h.z = p.z; h.sx = h.sz = o.s; for (const [m, i] of h.in) { m.setMatrixAt(i, h.m); m.instanceMatrix.needsUpdate = true; } } return S; } };
+  return S.open(0).fly(0); }

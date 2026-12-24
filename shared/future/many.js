@@ -1,0 +1,27 @@
+// FUTURE KIT · many pieces of a model as few drawings (Coder 5, 24 Dec 2026): posts, tiles, fences, signs out of one GLB, also upside down on the underside of a floor (flip.js)
+//   const lib = {}; fit(gltf.scene, { one: true }); for (const c of [...gltf.scene.children]) lib[c.name] = c;      const M = makeMany(lib, { low });
+//   const h = M.add('Holder', { x, y, z, yaw })    or  M.add('Holder', { p: Vector3, q: Quaternion })      far = how many metres off it takes the form 'Holder_far' (30), see = how far it is drawn at all (170), s = its size, shy = not drawn when the lens is nearer than that (a ring one flies through);  h.show(true | false), h.move({ x, y, z, yaw })
+//   scene.add(M.root);   M.done();                 in every picture, when the lenses stand:  M.update(dt, [lens] or [lens of a, lens of b])
+// In split screen every half has its own drawings (layers 1 and 2), so nobody pays for what only the partner sees; what no lens sees is left out. Nothing is made during the game.
+import * as THREE from '/penalty/lib/three.module.min.js';
+import { mergeGeometries } from '/penalty/lib/BufferGeometryUtils.js?v=2';
+import { full } from './future.js?v=1';
+export function makeMany(lib, { low = false, cast = false } = {}) {
+  const root = new THREE.Group(), K = new Map(), fr = new THREE.Frustum(), pm = new THREE.Matrix4(), ball = new THREE.Sphere(), Y = new THREE.Vector3(0, 1, 0), v = new THREE.Vector3(), q = new THREE.Quaternion(), s = new THREE.Vector3(), eye = [new THREE.Vector3(1e9), new THREE.Vector3(1e9)]; root.name = 'many'; let wait = 0, was = 0, ready = false;
+  // all meshes of a piece as one shape, its glass (if it has some) as a second one
+  const shapes = (name) => { const n = lib[name]; if (!n) return null; n.updateMatrixWorld(true); const inv = n.matrixWorld.clone().invert(), by = new Map(); n.traverse((m) => { if (!m.isMesh) return; const g = m.geometry.clone().applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, m.matrixWorld)); if (!by.has(m.material)) by.set(m.material, []); by.get(m.material).push(g); });
+    return [...by].map(([mat, L]) => { const g = L.length > 1 ? mergeGeometries(L) : L[0]; g.computeBoundingSphere(); return { g, mat }; }); };
+  const kind = (name) => { if (K.has(name)) return K.get(name); const near = shapes(name); if (!near) throw new Error('many: no piece ' + name); const k = { name, near, light: shapes(name + '_far'), L: [], S: [], key: ['', ''], r: Math.max(...near.map((x) => x.g.boundingSphere.center.length() + x.g.boundingSphere.radius)) }; K.set(name, k); return k; };
+  const set = (L, n, b, far) => L.map(({ g, mat }) => { const m = new THREE.InstancedMesh(g, mat, n); m.frustumCulled = false; m.castShadow = cast && !far && !mat.transparent; m.receiveShadow = !mat.transparent; m.userData.sh = 1; if (!m.castShadow) m.userData.noCast = true; m.count = 1; m.setMatrixAt(0, pm.makeScale(0, 0, 0)); m.name = 'many'; m.layers.set(b); root.add(m); return m; });
+  const place = (h, o) => { if (o.p) { h.m.compose(o.p, o.q || q.identity(), s.setScalar(h.s)); } else h.m.compose(v.set(o.x || 0, o.y || 0, o.z || 0), q.setFromAxisAngle(Y, o.yaw || 0), s.setScalar(h.s)); h.at.setFromMatrixPosition(h.m); wait = 0; for (const x of h.k.key.keys()) h.k.key[x] = ''; };
+  const M = { root, kinds: K,
+    add(name, o = {}) { const k = kind(name), h = { k, m: new THREE.Matrix4(), at: new THREE.Vector3(), s: o.s || 1, far: o.far ?? 30, see: o.see ?? 170, shy: o.shy || 0, seen: o.show !== false, was: [false, false], show(on = true) { if (h.seen !== on) { h.seen = on; wait = 0; } return h; }, move(p) { place(h, p); return h; } }; k.L.push(h); place(h, o); return h; },
+    done() { for (const k of K.values()) k.S = [0, 1].map((b) => [set(k.near, k.L.length, b, false), k.light ? set(k.light, k.L.length, b, true) : null]); ready = true; wait = 0; return root; },
+    update(dt, cams) { if (!ready) return; const two = cams.length > 1; if (two !== (was === 2)) { was = two ? 2 : 1; wait = 0; for (const k of K.values()) { k.key[0] = k.key[1] = ''; k.S.forEach((P, b) => { for (const L of P) if (L) for (const m of L) { m.layers.set(two ? b + 1 : 0); m.visible = two || !b; } }); } }
+      cams.forEach((c, i) => { if (eye[i].distanceToSquared(c.position) > 9) wait = 0; }); if ((wait -= dt) > 0) return; wait = 0.12; const fu = full() ? 0.6 : 1;
+      cams.forEach((c, i) => { eye[i].copy(c.position); c.updateMatrixWorld(); fr.setFromProjectionMatrix(pm.multiplyMatrices(c.projectionMatrix, pm.copy(c.matrixWorld).invert()));
+        for (const k of K.values()) { const A = [], B = []; let key = ''; k.L.forEach((h, j) => { if (!h.seen) return; const d = h.at.distanceTo(c.position), r = k.r * h.s; if (d - r > h.see || d < h.shy) return; ball.center.copy(h.at); ball.radius = r + 3; if (d > r + 4 && !fr.intersectsSphere(ball)) return; const far = !!k.light && d > h.far * fu * (low ? 0.6 : 1) + (h.was[i] ? -1.5 : 0); h.was[i] = far; (far ? B : A).push(h); key += (far ? 'f' : 'n') + j; });
+          if (key === k.key[i]) continue; k.key[i] = key; [[k.S[i][0], A], [k.S[i][1], B]].forEach(([L, H]) => { if (L) for (const m of L) { H.forEach((h, j) => m.setMatrixAt(j, h.m)); m.count = H.length; m.instanceMatrix.needsUpdate = true; } }); } }); },
+    dispose() { for (const k of K.values()) for (const P of k.S) for (const L of P) if (L) for (const m of L) m.dispose(); root.removeFromParent(); } };
+  return M;
+}
