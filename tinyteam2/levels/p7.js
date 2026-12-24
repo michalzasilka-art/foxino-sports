@@ -10,13 +10,14 @@ import { load, place, P7, TINT, at, frame } from './canyonland.js?v=1';
 import { fleet } from './canyoncars.js?v=1';
 import { makeRide } from './mothride.js?v=1';
 import { makeStops } from './canyonstops.js?v=1';
+import { makeFilm } from './canyonfilm.js?v=1';
 import { northern, makeLine, sparks, wind, moon, air } from './canyonlight.js?v=1';
 import { makeSong } from '/shared/future/song.js?v=1';
-import { plainLight } from '/shared/future/gatekit.js?v=1';
+import { plainLight } from '/shared/future/gatekit.js?v=2';
 import { makeGuide } from '/shared/future/guide.js?v=1';
 import { makeBips } from '/shared/future/bips.js?v=1';
 import * as FUTURE from '/shared/future/future.js?v=1';
-import { makeLost } from '../lost.js?v=6';
+import { makeLost } from '../lost.js?v=7';
 const PI = Math.PI, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), sm = (t) => { t = cl(t); return t * t * (3 - 2 * t); }, WHO = ['a', 'b'], SIDE = { a: 1, b: -1 }, svg = (d) => `<svg viewBox="0 0 24 24"><path d="${d}" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const SING = svg('M12 7v11M12 9c-2-5-8-5-8-1 0 4 5 5 8 4M12 9c2-5 8-5 8-1 0 4-5 5-8 4M12 12c-4 0-6 3-5 6 2 1 4-1 5-4M12 12c4 0 6 3 5 6-2 1-4-1-5-4M10 4l2 3 2-3');
 // D.step: 0 to the moth · 1 flight 1 · 2 stop 1 · 5 flight 2 · 6 stop 2 · 7 the last flight · 8 over
@@ -37,7 +38,7 @@ export default {
     const o1 = P7.one.o, o2 = P7.two.o, B = D.bips = makeBips({ scene: G.root, W: G.W, low, material: (k) => FUTURE.material(k === 'matt' ? 'soft' : k, { vertexColors: true, own: 1, keep: 1 }) });
     D.lost = makeLost(G, { places: [{ x: 7.4, y: 0, z: -9.5, yaw: -1.5 }, { x: 7.4, y: o1.y, z: o1.z + 2.6, yaw: -1.7 }, { x: o1.x - 7.4, y: o1.y, z: o1.z + 34, yaw: 1.5 }, { x: o2.x - 7.4, y: o2.y, z: o2.z - 4, yaw: 1.5 }, { x: o2.x + 7.4, y: o2.y + P7.two.up, z: o2.z + 39, yaw: -1.5 }].map((p, i) => (i === 1 ? { ...p, x: o1.x + 7.4 } : p)), words: ['lamp', 'key', 'leaf', 'bell', 'umbrella', 'drum', 'kite'], points: [40, 20], secs: 5, van: P7.van, K: D.K, when: () => D.F.mode === 'rest' && !D.busy() && D.step < 7 && G.T > 2, bip: (i) => B.figure({ size: 2, color: [0xff8f33, 0x2f9bf0, 0xff78b4, 0x47c46a, 0x8f6bff][i], top: ['phones', 'cap', 'propeller', 'lamp', 'spoon'][i], act: 'wait' }) });
     D.busy = () => { const s = D.one, r = s.R[Math.min(1, s.n)]; return D.duel.on || (D.step === 2 && s.n < 2 && !r.done && (s.n ? s.lan.b : s.dark && s.lan.a)); };
-    this.duel(G); D.guide = makeGuide(G, { area: () => 'c', links: {}, goal: (w) => this.goal(G, w) }); D.K.done(); D.H.done(); G.wide(null); G.split({ tilt: 3, now: true });   /* (the leaning line is drawn once behind the card, so its first bend does not make the picture wait) */
+    makeFilm(G, D); this.duel(G); D.guide = makeGuide(G, { area: () => 'c', links: {}, goal: (w) => this.goal(G, w) }); D.K.done(); D.H.done(); G.wide(null); G.split({ tilt: 3, now: true });   /* (the leaning line is drawn once behind the card, so its first bend does not make the picture wait) */
   },
 
   // the side contest: little lights that sit down on the second pad of stop 1
@@ -69,10 +70,11 @@ export default {
   great(G) {
     const D = G.data, F = D.F, c = V(), look = V(), o = V(); D.N.near.visible = true; D.swarmAt = G.T; D.F.mirror = 1; D.moon.g.visible = true; let e = null;
     G.wide({ at: D.moth.root.position, come: 1.5, go: 0.8, play: (t, dt, cam, as) => { F.wcam = cam; const tall = cl((1.2 - as) / 0.6), k = cl(1.3 / as, 1, 1.6), f = frame(F.s), u = sm((t - 7) / 4), n = sm((t - 14) / 3.6), a = f.h + PI - 0.35 - (PI - 0.85) * u - (PI + 0.15) * n, r = (13 - 1.5 * u + 0.5 * n) * k, m = D.moth.root.position; F.mirror = -Math.cos(a - f.h); F.clear = r * Math.max(0, -Math.cos(a - f.h)) + 6; c.set(m.x + Math.sin(a) * r, m.y + 4.2 - 2.4 * u - 1.6 * n + Math.sin(f.up) * r * Math.cos(a - f.h), m.z + Math.cos(a) * r); if (!e) { e = true; o.copy(c); } o.lerp(c, 1 - Math.exp(-9 * dt)); at(F.s + (10 - 15 * u + 40 * n ** 4 /* (late: until then the lens looks at her, not past her) */) * (1 - 0.62 * tall * (1 - 0.3 * n)), F.x * 0.5 * n, 0.8 + 5 * n, look); cam.position.copy(o); cam.up.set(0, 1, 0); cam.lookAt(look); const v = 54 + 5 * u - 3 * n + 20 * tall; if (Math.abs(cam.fov - v) > 0.05) { cam.fov = v; cam.updateProjectionMatrix(); } } }); },
-  swarm(G, t) { const D = G.data, F = D.F; if (!D.swarmAt) return; const all = [...D.ride.CARS.flat().filter((c) => c.kind !== 'snail'), ...D.ride.STREAM, ...D.ride.CARS.flat().filter((c) => c.kind === 'snail')]; D.swarm = true; const T = G.T - D.swarmAt; all.forEach((c, i) => { const n = i / all.length, a = i * 2.4 + 0.25 * t, r = 5 + 7.5 * ((i * 0.618) % 1), back = Math.max(15, F.clear || 0) + 62 * n + 70 * (1 - sm((T - 1 - 2 * n) / 5)); c.v.room = 0.6; D.ride.car({ v: c.v, k: 1 }, F.s - back, Math.cos(a) * r * 1.25, 1 + Math.sin(a) * r * 0.62, 0.12 * Math.sin(t * 2 + i)); }); },
+  swarm(G, t) { const D = G.data, F = D.F; if (!D.swarmAt || D.show) return; const all = [...D.ride.CARS.flat().filter((c) => c.kind !== 'snail'), ...D.ride.STREAM, ...D.ride.CARS.flat().filter((c) => c.kind === 'snail')]; D.swarm = true; const T = G.T - D.swarmAt; all.forEach((c, i) => { const n = i / all.length, a = i * 2.4 + 0.25 * t, r = 5 + 7.5 * ((i * 0.618) % 1), back = Math.max(15, F.clear || 0) + 62 * n + 70 * (1 - sm((T - 1 - 2 * n) / 5)); c.v.room = 0.6; D.ride.car({ v: c.v, k: 1 }, F.s - back, Math.cos(a) * r * 1.25, 1 + Math.sin(a) * r * 0.62, 0.12 * Math.sin(t * 2 + i)); }); },
 
   draw(G, rdt) {
     const D = G.data; if (!D.ride || !D.stops) return; D.t += rdt; D.ride.draw(rdt, D.t); this.swarm(G, D.t); D.stops.draw(rdt, D.t); D.bugs.tick(); D.S.update(rdt); D.N.tick(rdt); D.moon.tick(D.F, D.t, rdt); D.N.great(D.swarmAt ? sm((G.T - D.swarmAt - 5) / 6) : 0); D.wind.tick(D.F.s, D.F.mode === 'fly' ? D.F.v : 0, rdt); D.air.set(D.F.mode === 'fly' || D.F.mode === 'land' ? D.F.v : 0, 0.5 + 0.5 * Math.sin(D.moth.S.beat));
     const cams = window.TT.view().map((v) => v.cam); D.fleet.draw(rdt, D.t, cams); D.H.update(rdt, [], cams); D.K.update(rdt, [G.P.a.pos, G.P.b.pos], cams); D.lost.draw(rdt); D.bips.update(rdt, { t: G.T, people: [G.P.a, G.P.b], cams }); D.guide.draw(rdt); },
-  end(G) { const D = G.data; G.quiet = false; if (D.away) D.away(); G.view.fov = 0; if (D.line) D.line.close(); if (D.air) D.air.close(); for (const w of WHO) { const p = G.P[w], r = G.FIG[w].root; r.rotation.set(0, r.rotation.y, 0); G.pose(w, ''); G.speed(w, 1); p.lift = 0; p.held = false; G.card(w, 'gate', null); G.look(w, null); } },
+  // whoever is on her back when it ends stays there (the film takes them off, or the next level); only her light is not before the lens any more
+  end(G) { const D = G.data; G.quiet = false; G.view.fov = 0; if (D.moon) D.moon.calm(1); if (D.line) D.line.close(); if (D.air) D.air.close(); for (const w of WHO) { const p = G.P[w], r = G.FIG[w].root, up = p.held && D.F && D.F.mode !== 'rest'; if (!up) { r.rotation.set(0, r.rotation.y, 0); p.held = false; } G.pose(w, ''); G.speed(w, 1); p.lift = 0; G.card(w, 'gate', null); G.look(w, null); } },
 };

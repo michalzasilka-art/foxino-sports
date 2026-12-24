@@ -1,4 +1,4 @@
-// A CITY out of the towers of rails.glb. No imports; copy it into the game (Blender D). lib = the nodes of rails.glb by name, after F.fit(scene, { one: true })
+// FUTURE KIT · A CITY out of the towers of models/rails.glb. No imports (Blender D). lib = the nodes of rails.glb by name, after F.fit(scene, { one: true })
 //   const A = city(THREE, lib, { seed: 3, n: 14, free: (x, z) => Math.abs(x) > 16 });  A.group.position.y = -38;      // free = where a tower may stand (metres from the middle of the island); keep the way of the rail free
 //   the hanging city: A.group.rotation.z = Math.PI and position.y = +38
 //   A.aim(x, z)       the near forms go to the `near` towers next to this place (metres in the island); now and then is enough, e.g. every half second

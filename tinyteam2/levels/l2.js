@@ -2,13 +2,13 @@
 // Words: opposites (words.js). The way runs along +z: board, water, sponge with glass 1, steam up, red box with a word gate, frozen tap water as stairs, blue box with glass 2 and the bubbles, slide,
 // soap with a gate, water with a hot pan and an ice wall, last sponge with a gate and glass 3.
 // The look (MAGIC.md): night in the kitchen, the sink glows turquoise from below, golden lanterns on every piece of ground, steam in the moonlight; the powers are a fire spirit and an ice spirit (spirits.js).
-import { put, batch, puffs, water, drops, station, sections, flat, lampion, rug, windows, ease } from '../things.js?v=13';
+import { put, batch, puffs, water, drops, station, sections, flat, lampion, rug, windows, ease } from '../things.js?v=14';
 import { rng } from '../words.js?v=8';
 import { LOOK, KIND } from '../tones.js?v=4';
 import { candle, string, floorMaterial } from '../look.js?v=5';
 import { makeClay } from '../clay.js?v=5';
 import { spirit } from '../spirits.js?v=6';
-import * as ends from '../ends.js?v=10';
+import * as ends from '../ends.js?v=11';
 const HOT = '<svg viewBox="0 0 24 24"><path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-4 2-7 2 1 3 2 3 4 1-2 2-5 1-9z" fill="currentColor"/></svg>', COLD = '<svg viewBox="0 0 24 24"><path d="M12 2v20M3.3 7l17.4 10M3.3 17L20.700 7M9 3.5l3 3 3-3M9 20.5l3-3 3 3M3 11l4-1-1-4M21 13l-4 1 1 4M3 13l4 1-1 4M21 11l-4-1 1-4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const WY = -0.6, C = 2.2, TOP = 3.6, ROOF = 7.1, ICE = LOOK.ice, H = LOOK.sink, cl = (v, a, b) => Math.max(a, Math.min(b, v));
 // the fields of water {b} can freeze: z of each row, and which of the three lanes there are
