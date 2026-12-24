@@ -81,7 +81,7 @@ One metre in the game is one centimetre of the house: a player is 1.5 m high, a 
 - `G.zone({ x, y, z, w, d, h, yaw } or { x, y, z, r, h }, (who) => {})` a player came in. With `what: 'item'`: `(item) => {}` a thing was put there. Both on both devices
 
 **Words**
-- `G.tell(who, html, { tag, warn })` his private card, `null` = away. `<b>` = the important word
+- `G.tell(who, html, { tag, warn, with })` his private card, `null` = away. `<b>` = the important word
 - `const g = G.gate({ x, y, z, yaw, wall: 22 })` the word gate: 5.5 m wide, 3.2 m high, you come from its -z side; `wall` = the whole width it closes, or `[from, to]` in the gate's own x when the gate is not in the middle. Only one gate asks at a time; when both walk away the cards wait. The core asks, changes the roles, shows both cards and gives the points. `g.then((first) => {})`, first = right at the first try. Also `g.open`, `near: 7`, `points: [100, 40]`, `reader: 'a'`, `once: true` (one try, then true or false), `q: { before, after, right, words: [{ text }, …3], correct: 1 }` your own sentence
 - `G.sign({ text, w, h, color, back })` a mesh with a word on it, `sign.say('new')`. It looks to +z
 - `G.only('b', object)` only this player sees it (`null` = both): in split screen only in his half
@@ -89,7 +89,7 @@ One metre in the game is one centimetre of the house: a player is 1.5 m high, a 
 - `G.card(who, slot, html, tag, cls)` a card in one of three places, one under the other: 'gate' (the word gates use it), 'tell' (G.tell uses it), 'more' (yours)
 - **ONE QUESTION AT A TIME** (notes CLEAR-AND-ALIVE.md). You call G.tell / G.card / G.say / G.big whenever you like, the card layer decides what may be seen now:
   - the green sentence (`G.show.full(task)`) stands alone for 1.2 s, then the next card comes by itself. No waiting time of your own
-  - a 'gate' card is the question of the moment, 'tell' and 'more' step aside until it is gone. What belongs to that question (its answers, "JUMP on the right button!") gets the class 'with' and stays: `G.card(w, 'tell', html, tag, 'with')`
+  - a 'gate' card is the question of the moment, 'tell' and 'more' step aside until it is gone. What belongs to that question (its answers, "JUMP on the right button!") gets the class 'with' and stays: `G.tell(w, html, { with: true })` or `G.card(w, 'tell', html, tag, 'with')`
   - while a question is open on his half, a word over it waits 2.5 s and a big word 3 s for the end, then they stay away; points only grow at the top. The answer to what he has just done comes at once (the core knows it for 0.8 s after a button or a wrong answer, and by its first word: No, Not, Yes, Oh, Oops, Ouch). If you know better: `G.say(who, text, ms, { now: true })`, `G.big(text, small, ms, { now: true })` = it must be seen (GO!, a change of the controls), the question steps aside for it
   - yellow arrows (guide.js) and no card for a second: "Follow the arrows!" comes by itself and goes when you say something. For every other way (a flight, a ride, a wait) give one line of your own, verb first
   - `G.asks(who)` = a question is open on his half now: put your "?" away, let Bips and jokes wait
