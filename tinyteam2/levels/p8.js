@@ -45,7 +45,7 @@ const K0 = { gate: nth((s) => s.words === 0), wake: nth((s) => s.wake), pillow: 
 let G0 = null;
 export default {
   id: 'l8', name: 'THE GRUMPY CLOCKWORK', room: 'space', sky: ['clock', { turn: 180 }], area: { x: -30, z: -84, w: 60, d: 162 }, time: 480, stars: [700, 1200, 1700], how: 'The big clock is grumpy: time runs the wrong way round! Every right answer moves his hands one hour on. Make it twelve!', get last() { const n = freed(); return `${n ? `You freed ${n} ${n > 1 ? 'Bips' : 'Bip'}. ` : ''}Thank you for playing together!`; },
-  pics: [{ face: 'me' }, { img: '/tinyteam2/pics/l8-1.webp', say: 'He is so grumpy!' }, { img: '/tinyteam2/pics/l8-2.webp', say: 'Make it twelve!' }],   // (the page before the first visit: shared/future/firstpage.js)
+  pics: [{ face: 'me' }, { img: '/tinyteam2/pics/l8-1.jpg', say: 'He is so grumpy!' }, { img: '/tinyteam2/pics/l8-2.jpg', say: 'Make it twelve!' }],   // (the page before the first visit: shared/future/firstpage.js)
   powers: POW, at: P0.start, steps: STEPS, times: TIMES, K0,
   load: (G) => Promise.all([ready(), load(G), loadFilms(G)]),
   build(G) {

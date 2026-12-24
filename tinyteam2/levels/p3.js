@@ -27,7 +27,7 @@ const STEPS = [{ jobs: [0] }, { fold: 1 }, { jobs: [1] }, { rope: 0, to: 0 }, { 
 
 export default {
   id: 'l3', name: 'CARGO MOON', room: 'space', sky: ['cargo', { turn: 180 }], area: { x: -20, z: -14, w: 40, d: 140 }, time: 330, stars: [450, 800, 1050], how: 'Seven puzzle pieces are lost in the parcels. One has the question, the other one has the tool. Talk!',
-  pics: [{ face: 'me' }, { img: '/tinyteam2/pics/l3-1.webp', say: 'Find seven pieces!' }, { img: '/tinyteam2/pics/l3-2.webp', say: 'Look at the wall!' }],   // (the page before the first visit: shared/future/firstpage.js)
+  pics: [{ face: 'me' }, { img: '/tinyteam2/pics/l3-1.jpg', say: 'Find seven pieces!' }, { img: '/tinyteam2/pics/l3-2.jpg', say: 'Look at the wall!' }],   // (the page before the first visit: shared/future/firstpage.js)
   joke: { a: 'sticky', b: 'boxhead' },   // (what he does while he waits: shared/future/jokes.js)
   powers: { a: { id: 'scan', name: 'LAMP', icon: LAMP }, b: { id: 'magnet', name: 'MAGNET', icon: MAGNET } }, at: P0.start, steps: STEPS,
   load: (G) => Promise.all([ready(), load(G), loadFilms(G)]),
