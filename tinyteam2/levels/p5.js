@@ -93,7 +93,7 @@ export default {
   words(G) {
     const D = G.data, q = D.q, A = D.ride.ask, bub = D.L.some((f) => f.st === 'bub'), key = [D.step, q ? q.no : '-', bub ? 1 : 0, D.on ? 1 : 0, A.state, D.duel.on ? 1 : 0, D.words].join('|'); if (key === D.said.key) return; D.said.key = key; const say = (a, b, tag = '') => { G.tell('a', a, { tag }); G.tell('b', b, { tag }); };
     if (D.duel.on || D.step >= 8) return say(null, null);
-    if (q) { if (D.words < 2) return bub ? say('Throw the <b>net</b>!', '{a} needs the <b>net</b> now.') : say('First {b} blows a <b>bubble</b>.', 'Blow a <b>bubble</b> at the right letter!'); return say(null, null); }
+    if (q) { if (D.words < 1 || (D.words < 2 && !q.got.some(Boolean))) return bub ? say('Throw the <b>net</b>!', null) : say(null, 'Blow a <b>bubble</b> at it!'); return say(null, null);   /* (only the one whose turn it is gets a hint: on a phone two cards beside each other are too much) */ }
     if (D.step === 2) return D.on ? say(null, null) : say('Go to <b>PUFF</b>, the boat!', 'Go to <b>PUFF</b>, the boat!', 'BOTH TOGETHER'); if (D.step === 3) return A.state === 'ask' ? say(null, null) : say('You steer: <b>left and right</b>', 'You blow: <b>up and down</b>', 'THROUGH THE RINGS');
     if (D.step === 7) return say('Go to the <b>whale</b>!', 'Go to the <b>whale</b>!', 'BOTH TOGETHER'); return say(null, null);
   },
