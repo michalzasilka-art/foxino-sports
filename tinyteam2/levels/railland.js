@@ -46,7 +46,7 @@ export function makeTrack() {
 
 // ---------- the models, once for all plays of an evening
 let RAW = null, SHEET = null; const LIB = {};
-export async function load(G) { if (RAW) return; const L = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), u = (n) => new URL(`../models/${n}.glb?v=1`, import.meta.url).href, [g, r] = await Promise.all([L.loadAsync(u('gecko')), L.loadAsync(u('rails'))]);
+export async function load(G) { if (RAW) return; const L = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), u = (a) => new URL(a, import.meta.url).href, [g, r] = await Promise.all([L.loadAsync(u('../models/gecko.glb?v=1')), L.loadAsync(u('../models/rails.glb?v=1'))]);   // (whole addresses: ttbump.cjs must find their numbers)
   const F0 = r.scene.children.find((c) => c.name === 'Flower'); LIB.flowers = MARKS.map((m) => { const f = new THREE.Group(); f.add(F0.clone(true)); return FU.fit(f, { one: true, colours: { 1: m.color } }).children[0]; });
   FU.fit(r.scene, { one: true }); for (const c of [...r.scene.children]) LIB[c.name] = c; FU.fit(g.scene, { one: true }); LIB.gecko = g.scene; LIB.Floor4_hole_far = LIB.Floor4;   /* (from 18 m on one does not see the edge of a hole with a pin in it) */ SHEET = new Image(); SHEET.src = sheetUrl; try { await SHEET.decode(); } catch { /* (it is drawn when it is there) */ } RAW = [g, r]; }
 const piece = (n, side, x, y, z, yaw = 0) => { const c = LIB[n].clone(true); c.position.set(x, y, z); c.rotation.y = yaw; side.add(c); return c; };
