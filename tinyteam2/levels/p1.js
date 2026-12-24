@@ -59,11 +59,12 @@ export default {
     // ---------- what happens (on both devices, in the same order)
     G.on('order', (d) => { D.k = d.k; D.r = d.r; D.t0 = D.tq = G.T; D.busy = D.help = false; this.lay(G, d.q, d.at); if (D.guest) D.guest.out = true; D.guest = D.guests[d.k % D.guests.length]; D.guest.out = false; D.guest.s = D.guest.s || 0; D.guest.f.act('order'); if (D.first) this.more(G, d.k); this.cards(G); sayAsk(d.q); G.snd.play('bell'); });
     G.on('pad', ({ x, y, z }) => { const p = G.P.b.pos; D.spring = { x, y, z, at: G.T + 0.28, from: V(p.x, p.y + 0.9, p.z) }; pd.visible = true; D.padT = 0; G.act('b', 'padthrow'); G.FIG.b.fire && G.FIG.b.fire(1); G.snd.play('drop'); });
+    G.on('give', ({ id, w }) => { const it = G.items.find((q) => q.id === id), o = G.other(w); if (!it || it.held || it.fly || it.data.off) return; it.data.way = null; G.act(o, 'toss'); G.say(w, `{${o}}: Here you are!`, 1800); it.to(w, 0.9, 1.4); G.after(0.75, () => G.act(w, 'catch')); });
     G.on('back', ({ id }) => { const it = G.items.find((q) => q.id === id); if (!it || it.held || it.fly || it.data.off) return; const h = it.data.way0 ? it.data.way0(G.T + 1) : it.data.f0; it.data.way = null; it.to(V(h.x, h.y, h.z), 1, 3, () => this.home(it)); G.snd.play('whistle', 1); });
     G.on('boing', ({ w }) => { D.padT = 0; if (D.padL) D.padL.hit(1); G.snd.play('boing'); G.launch(w, UP, null, 1); });
-    G.on('glove', ({ id, w, h }) => {
+    G.on('glove', ({ id, w, h, to }) => {
       const it = id && G.items.find((q) => q.id === id), p = G.P.a; D.rope = { it, w, h: h != null ? D.handles[h] : null, t: 0 }; G.FIG.a.aim = it ? it.pos : h != null ? D.handles[h].pos : p.pos; G.FIG.a.fire && G.FIG.a.fire(1); G.snd.play('whistle', 1);
-      if (it) { if (it.held || it.fly) return; it.data.way = null; if (p.carry) it.to(V(p.pos.x + Math.sin(p.yaw) * 1.6, p.pos.y + 0.55, p.pos.z + Math.cos(p.yaw) * 1.6), 0.7, 0.5, () => this.hang(it, G)); else { const s = 0.3 + it.pos.distanceTo(p.pos) * 0.035; it.to('a', s, 0.6); G.after(Math.max(0, s - 0.15), () => G.act('a', 'catch')); } }
+      if (it) { if (it.held || it.fly) return; it.data.way = null; if (to === 'b') { const s = 0.5 + it.pos.distanceTo(G.P.b.pos) * 0.035; it.to('b', s, 0.6); G.after(s - 0.15, () => G.act('b', 'catch')); } else if (p.carry) it.to(V(p.pos.x + Math.sin(p.yaw) * 1.6, p.pos.y + 0.55, p.pos.z + Math.cos(p.yaw) * 1.6), 0.7, 0.5, () => this.hang(it, G)); else { const s = 0.3 + it.pos.distanceTo(p.pos) * 0.035; it.to('a', s, 0.6); G.after(Math.max(0, s - 0.15), () => G.act('a', 'catch')); } }
       else if (h != null) { const t = D.handles[h].to; G.pull('a', { x: t[0], y: t[1], z: t[2] }, { speed: 12 }); } else if (w) G.pull('b', { x: p.pos.x - Math.sin(p.yaw) * 0.9, y: p.pos.y + 0.3, z: p.pos.z - Math.cos(p.yaw) * 0.9 }, { speed: 10 }); });
     G.on('twirl', ({ x, y, z }) => D.bips.tell('right', V(x, y, z), 4.5));   // (he twirls: the Bips beside him are happy)
     // he lets go: the food flies. to = 'tray', 'a', 'b', 'belt0', 'belt1' or 'air' (a place)
@@ -145,7 +146,14 @@ export default {
   },
 
   // ---------- hands: grab picks up (the core does it), grab again THROWS
-  grab(G, who) { const it = G.P[who].carry; if (!it || it.weight > 1) return false; const t = this.throwTo(G, who); G.emit('toss', { id: it.id, w: who, to: t.to, x: r2(t.x), y: r2(t.y), z: r2(t.z) }); return true; },
+  grab(G, who) { const it = G.P[who].carry; if (!it && G.mode === 'solo' && who === 'b' && !G.P.b.near) { const t = this.belt(G); if (t) { G.emit('glove', { id: t.it.id, to: 'b' }); return true; } } if (!it || it.weight > 1) return false; const t = this.throwTo(G, who); G.emit('toss', { id: it.id, w: who, to: t.to, x: r2(t.x), y: r2(t.y), z: r2(t.z) }); return true; },
+  // ALONE as {b}: the boxes on the belt over the open sky only the glove can reach. {b} stands before the one he wants and presses GRAB, his friend pulls it over to him: which one, that says he who plays
+  belt(G) { return G.P.b.pos.x < -10.4 && G.P.b.pos.y < 1 ? this.target(G, 'b') : null; },
+  friend(G, m, still) {
+    const D = G.data, w = G.other(m), p = G.P[w], q = G.P[m]; if (D.fin || !D.need || D.busy || D.duel.on) return null;
+    if (m === 'a' && p.pos.x < -11 && p.pos.y < 1 && p.ground && Math.hypot(q.pos.x - p.pos.x, q.pos.z - p.pos.z) > 3.4 && !q.pull) { G.pull('a', { x: -12.6, y: 0.15, z: Math.max(-1.6, Math.min(5, p.pos.z + (p.pos.z > 2 ? -1.6 : 1.6))) }, { speed: 13 }); return null; }
+    if (still > 40 && !p.carry && !p.pull && G.T - (D.gave || -99) > 12) { const n = D.need.find((x) => x.got < x.c), it = n && G.items.find((x) => !x.data.idle && !x.data.off && !x.data.out && !x.held && !x.fly && !x.locked && x.data.n === n.n); if (it) { D.gave = G.T; G.emit('give', { id: it.id, w }); } }   /* (nothing went on for 40 s: he brings the right one) */
+    return null; },
   took(G, who, it) { it.data.way = null; },
   // (the hands never prefer the right box: he has to read)
   useful: (G, w, it) => !it.data.off && !it.data.idle && !it.data.out,
@@ -155,7 +163,7 @@ export default {
     if (G.data.calm) return { to: 'tray', x: TRAY.x, y: 0.7, z: TRAY.z };   // (the first apple flies to the tray from everywhere)
     const p = G.P[who], fx = Math.sin(p.yaw), fz = Math.cos(p.yaw), from = { x: p.pos.x, y: p.pos.y + 1, z: p.pos.z }; let b = null, bs = 1e9;
     const look = (to, x, y, z, far, wide, more = 0) => { const dx = x - from.x, dy = y - from.y, dz = z - from.z, d = Math.hypot(dx, dz), c = d < 0.3 ? 1 : (dx * fx + dz * fz) / d; if (d > far || c < (d < 3.4 ? 0.2 : wide)) return; const L = Math.hypot(dx, dy, dz); if (L > 1.2 && G.W.ray(from, { x: dx / L, y: dy / L, z: dz / L }, L, 0.05) < L - 1) return; const s = Math.acos(Math.min(1, c)) * 10 + d * 0.1 + more; if (s < bs) { bs = s; b = { to, x, y, z }; } };   // (more: with the tray or a belt in the same direction it does not go to the partner who stands in between)
-    look('tray', TRAY.x, 0.7, TRAY.z, THROW, 0.9); const o = G.P[G.other(who)]; if (!o.out && !o.carry) look(G.other(who), o.pos.x, o.pos.y + 0.8, o.pos.z, THROW, 0.93, 1.4); if (Math.abs(p.pos.x) > 11.4) P0.belts.slice(0, 2).forEach((q, i) => look('belt' + i, q.from[0], 0.7, q.from[2], 9, 0.86)); if (b) return b;
+    look('tray', TRAY.x, 0.7, TRAY.z, THROW, 0.9); const o = G.P[G.other(who)]; if (G.mode !== 'solo' && !o.out && !o.carry) /* (alone never into the hands of the friend: he would stand there with it) */ look(G.other(who), o.pos.x, o.pos.y + 0.8, o.pos.z, THROW, 0.93, 1.4); if (Math.abs(p.pos.x) > 11.4) P0.belts.slice(0, 2).forEach((q, i) => look('belt' + i, q.from[0], 0.7, q.from[2], 9, 0.86)); if (b) return b;
     const d = Math.max(0.7, Math.min(5, G.W.ray(from, { x: fx, y: 0, z: fz }, 5.6, 0.3) - 0.6)), x = from.x + fx * d, z = from.z + fz * d, f = G.W.floor(x, p.pos.y + 0.6, z, 0.1); return { to: 'air', x, y: (f && f.y > p.pos.y - 0.5 ? f.y : p.pos.y) + 0.55, z };
   },
   power(G, who, on) {
@@ -164,11 +172,11 @@ export default {
     const t = this.target(G); if (!t) { G.act('a', 'throw'); G.say('a', 'Nothing to pull here', 900); return; } G.emit('glove', t.it ? { id: t.it.id } : t.h != null ? { h: t.h } : { w: 'b' });
   },
   // what the glove would catch now: food, a handle, or {b} when {a} stands higher
-  target(G) {
-    const D = G.data, p = G.P.a, fx = Math.sin(p.yaw), fz = Math.cos(p.yaw); let b = null, bs = 1e9; if (p.out || D.busy || D.fin || (D.first && D.k < 4)) return null;
+  target(G, w = 'a') {
+    const D = G.data, p = G.P[w], fx = Math.sin(p.yaw), fz = Math.cos(p.yaw); let b = null, bs = 1e9; if (p.out || D.busy || D.fin || (D.first && D.k < 4)) return null;
     const look = (q, r, more = 0) => { const dx = q.x - p.pos.x, dy = q.y - p.pos.y, dz = q.z - p.pos.z, d = Math.hypot(dx, dz), up = r.h != null && d < 2.2; if ((d < 1.4 && !up) || d > REACH) return; const c = up ? 1 : (dx * fx + dz * fz) / d; if (c < 0.74) return; const s = d * 0.45 + Math.acos(Math.min(1, c)) * 9 + more; if (s >= bs) return; const L = Math.hypot(dx, dy, dz); if (G.W.ray({ x: p.pos.x, y: p.pos.y + 1.1, z: p.pos.z }, { x: dx / L, y: (dy - 0.6) / L, z: dz / L }, L, 0.02) < L - 1.3) return; bs = s; b = { ...r, pos: q }; };
     if (!p.carry) for (const it of G.items) if (!it.locked && !it.held && !it.fly && !it.data.off && it.mesh.visible && it.pos.y > -0.5) if (!it.data.idle) look(it.pos, { it }, it.data.out ? 3 : 0);
-    D.handles.forEach((h, i) => { if (h.to[1] > p.pos.y + 1 || (Math.abs(h.to[1] - p.pos.y) < 1 && Math.hypot(h.x - p.pos.x, h.z - p.pos.z) > 5)) look(h.pos, { h: i }, 1); }); if (p.pos.y > 1 && p.pos.y - G.P.b.pos.y > 1) look(G.P.b.pos, { w: 'b' }, 4); return b;
+    if (w === 'b') return b; D.handles.forEach((h, i) => { if (h.to[1] > p.pos.y + 1 || (Math.abs(h.to[1] - p.pos.y) < 1 && Math.hypot(h.x - p.pos.x, h.z - p.pos.z) > 5)) look(h.pos, { h: i }, 1); }); if (p.pos.y > 1 && p.pos.y - G.P.b.pos.y > 1) look(G.P.b.pos, { w: 'b' }, 4); return b;
   },
 
   update(G, dt) {
@@ -179,6 +187,8 @@ export default {
       // (he fell with it in his hands, or it reached him while he fell: the core puts it down where nobody can get at it, and it has no belt any more)
       if (!q.way && it.weight < 2 && (q.lone = (q.lone || 0) + dt) > 0.8) { q.lone = 0; if (this.noFloor(G, q.f)) this.hang(it, G); }
       const f = q.way ? q.way(G.T) : q.f; it.pos.set(f.x, f.y + 0.09 * Math.sin(G.T * 1.4 + q.ph), f.z); it.vy = 0; it.rest = false; it.on = null; it.yaw += dt * 0.35; }
+    // two boxes let go at the same place would cover each other's word, and the hand would always take the same one: they glide apart
+    { const L = G.items.filter((it) => { const q = it.data; return !q.idle && !q.off && !q.way && !it.held && !it.fly && !it.locked; }), free = (it, x, z) => { const f = G.W.floor(x, it.data.f.y + 0.2, z, 0.3); return !!f && f.y > it.data.f.y - 1.2; }; for (let i = 0; i < L.length; i++) for (let j = 0; j < i; j++) { const a = L[i], b = L[j], p = a.data.f, q = b.data.f; if (Math.abs(p.y - q.y) > 1) continue; let dx = p.x - q.x, dz = p.z - q.z; const d = Math.hypot(dx, dz); if (d >= 1.7) continue; if (d < 0.05) { dx = 1; dz = 0; } else { dx /= d; dz /= d; } const s = Math.min(1.7 - d, dt * 1.6) / 2; if (free(a, p.x + dx * (s + 0.4), p.z + dz * (s + 0.4))) { p.x += dx * s; p.z += dz * s; } if (free(b, q.x - dx * (s + 0.4), q.z - dz * (s + 0.4))) { q.x -= dx * s; q.z -= dz * s; } } }
     // the box that is needed lies somewhere and nobody takes it: after 15 s it flies back to its place (25 s when somebody stands beside it), so nothing can get stuck
     if (G.host) { const n = D.need && !D.fin && !D.busy && D.need.find((q) => q.got < q.c), L = n ? G.items.filter((it) => !it.data.idle && !it.data.off && !it.data.out && it.data.n === n.n) : [], away = (it) => { const q = it.data, h = q.f0; return !it.held && !it.fly && !it.locked && !q.way && Math.hypot(it.pos.x - h.x, it.pos.z - h.z) > 1.2 && !D.rides.some((r) => r.it === it); };
       if (L.length && L.every(away)) { const it = L[0], near = ['a', 'b'].some((w) => G.P[w].pos.distanceTo(it.pos) < 2.6); if ((D.lie = (D.lie || 0) + dt) > (near ? 25 : 15)) { D.lie = 0; G.emit('back', { id: it.id }); } } else D.lie = 0; }
@@ -251,7 +261,7 @@ export default {
     if (D.kickT) D.kick[D.kickI].rotation.z = (D.kickI ? 1 : -1) * 0.7 * Math.exp(-5 * (G.T - D.kickT)); for (const f of D.flaps) { const i = f.position.x > 0 ? 0 : 1; f.rotation.z = D.rides.some((r) => r.i === i && Math.abs(r.it.pos.x - f.position.x) < 1) ? (i ? 1 : -1) : f.rotation.z * Math.exp(-6 * rdt); }
     // the hand of light
     const R = D.rope; if (R) { R.t += rdt; const to = R.it ? R.it.pos : R.h || G.P[R.w].pos, on = R.it ? !!R.it.fly && R.t < 1.2 : R.t < 0.2 || (R.t < 1.6 && !!G.P[R.h ? 'a' : 'b'].pull); G.pose('a', on ? (R.h ? 'fly' : 'glove') : ''); D.line.visible = D.hand.visible = on; if (on) { const h = (G.FIG.a.tip || G.FIG.a.hand)(D.v = D.v || V()) || D.v; D.line.position.copy(h.isVector3 ? h : D.v); D.v2 = (D.v2 || V()).set(to.x, to.y + (R.h ? 0 : 0.4), to.z); D.line.lookAt(D.v2); const k = Math.min(1, R.t / 0.08); D.line.scale.set(1, 1, Math.max(0.1, D.line.position.distanceTo(D.v2) * k)); D.hand.position.copy(D.line.position).lerp(D.v2, k); } else { D.rope = null; G.FIG.a.aim = null; } }
-    const g = G.playing && G.moves('a') && !R ? this.target(G) : null; D.aim.visible = !!g; if (g) { const h = g.it ? g.it.h * 0.5 : g.h != null ? 0.6 : 0.8; D.aim.position.set(g.pos.x, g.pos.y + h, g.pos.z); D.aim.rotation.set(Math.PI / 2 * 0.86, 0, 0); D.aim.scale.setScalar((g.it ? Math.max(0.9, g.it.h * 0.75) : 1.1) * (1 + 0.07 * Math.sin(t * 7))); } if (G.moves('a')) G.hot('a', 'power', !!g);   /* (said in every picture: the core puts the light out when the button is let go) */
+    const g = G.playing && G.moves('a') && !R ? this.target(G) : null; D.aim.visible = !!g; if (g) { const h = g.it ? g.it.h * 0.5 : g.h != null ? 0.6 : 0.8; D.aim.position.set(g.pos.x, g.pos.y + h, g.pos.z); D.aim.rotation.set(Math.PI / 2 * 0.86, 0, 0); D.aim.scale.setScalar((g.it ? Math.max(0.9, g.it.h * 0.75) : 1.1) * (1 + 0.07 * Math.sin(t * 7))); } if (G.mode === 'solo' && G.active === 'b') G.hot('b', 'grab', !!G.P.b.carry || !!this.belt(G)); if (G.moves('a')) G.hot('a', 'power', !!g);   /* (said in every picture: the core puts the light out when the button is let go) */
     ['a', 'b'].forEach((w, i) => { const it = G.P[w].carry, m = D.mark[i], q = G.playing && G.moves(w) && it && it.weight < 2 && !D.fin ? this.throwTo(G, w) : null; m.visible = !!q; if (q) m.position.set(q.x, q.y + (q.to === 'a' || q.to === 'b' ? 0.9 : 0), q.z); });
     D.teach.draw(rdt); faceKey(G, !D.first || D.k > 1); if (!D.first || D.k > 2) this.scatter(G, rdt); D.alive.draw(rdt); hide(D); D.lens.length = 0; for (const v of window.TT.view()) D.lens.push(v.cam); D.bips.update(rdt, { t: G.T, people: [G.P.a, G.P.b], cams: D.lens });
   },

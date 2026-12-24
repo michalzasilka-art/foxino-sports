@@ -138,6 +138,8 @@ export default {
     if (S.hop && o === 'a') { const t = this.target(G); after('h', !!t && !t.up, 0.25, () => G.emit('foot', { i: t.i, x: t.x, z: t.z })); }
     if (S.tickle && o === 'b') { come('n', !this.tickles(G), 0.3, s * 3, 0, -5); after('b', this.tickles(G) && !D.on.b, 1.4, () => { D.on.b = true; G.pose('b', 'hold'); }); }
     if (S.jelly) { D.J.forEach((j, i) => after('j' + i, j.state === (o === 'a' ? 0 : 1) && !(j.busy > T) && Math.hypot(j.x - p.pos.x, j.z - p.pos.z) < 17, 0.7, () => G.emit('puff', { j: i, s: o === 'a' ? 0 : 1 }))); come('u', p.pos.y > 4.2 && p.ground && q.pos.y < 4.2, 0.6, s * P0.deck.wheel, P0.deck.y, P0.deck.stand); } },
+  // his half is alone() above; here only what he does when nothing went on for a long while: at the wheels he takes the wrong answers away, one after the other
+  friend(G, m, still) { const D = G.data, S = STEPS[D.k] || {}, q = D.q; if (still > 40 && S.time != null && D.ph === 'ask' && q && G.T > (D.helpT || 0)) { D.helpT = G.T + 5; const n = answers(q).findIndex((x, i) => !D.out.includes(i) && !check(q, q.rows ? [D.row, x.t] : i)); if (n >= 0) { D.out.push(n); if (D.cur === n) this.next(G, 1); G.say(G.active, `{${m}}: Not that one!`, 1500); } } return null; },
   moving: (G) => G.T - G.data.upT < SECS + 0.1,
   still(G) { if (G.mode === 'solo' && G.data.on.b) { G.data.on.b = false; G.pose('b', ''); } },
   // the book folds or lies flat: both stand still until it is done
