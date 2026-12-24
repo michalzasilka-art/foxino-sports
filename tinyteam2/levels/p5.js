@@ -7,7 +7,7 @@
 // The place: sealand.js. How things look and move: sealook.js. The ride and the whale: searide.js. The test player: tests/bot-p5.js.
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { rng, spell, ready } from '../words.js?v=8';
-import { WHO as NAMES } from '../ui.js?v=9';
+import { WHO as NAMES } from '../ui.js?v=10';
 import { place, load, P5, TINT, LOOK } from './sealand.js?v=1';
 import { shade } from './seareef.js?v=1';
 import { makeRide } from './searide.js?v=1';
