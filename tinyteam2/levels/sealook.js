@@ -22,7 +22,7 @@ export function clamPose(T, dt, open, t) { T.k = open < T.k ? Math.max(open, T.k
 
 export function pearl(H, G) { const g = H.thing('pearl', {}), T = { g, F: faces(g) }; g.visible = false; G.add(g); return T; }
 // its face looks into the lens it is for (never further than it can turn), so a letter can always be read
-export function face(G, o, w, x, z, dt) { const V = window.TT.view(), v = V.find((q) => q.who === w) || V[0], p = v ? v.cam.position : G.P[w].pos, a = cl(Math.atan2(-(p.x - x), -(p.z - z)), -1.25, 1.25); o.yaw = o.yaw === PI ? a : o.yaw + (a - o.yaw) * (1 - Math.exp(-4 * dt)); o.g.rotation.y = o.yaw; }
+export function face(G, o, w, x, z, dt) { const V = window.TT.view(), v = V.find((q) => q.who === w) || V[0], p = v ? v.cam.position : G.P[w].pos, a = cl(Math.atan2(-(p.x - x), -(p.z - z)), -1.25, 1.25); o.yaw = o.yaw == null || o.yaw === PI ? a : o.yaw + (a - o.yaw) * (1 - Math.exp(-4 * dt)); o.g.rotation.y = o.yaw; }
 
 // ---------- a pipe of the organ: long = low, short = high
 export function pipe(H, G, i) { const g = H.thing('note-pipe', { colour: HUES[i] }), T = { g, F: faces(g), on: -9, k: 0, len: 1.6, bad: -9 }, n = (x) => part(g, 'note-pipe-' + x); Object.assign(T, { tube: n('tube'), head: n('head'), lid: n('lid'), light: n('light') }); g.visible = false; G.add(g); return T; }

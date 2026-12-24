@@ -11,6 +11,8 @@ import { place, load, P5, TINT, LOOK } from './sealand.js?v=1';
 import { shade } from './seareef.js?v=1';
 import { makeRide } from './searide.js?v=1';
 import { makeLife } from './sealife.js?v=1';
+import { makeFilms } from './seafilm.js?v=1';
+import { loadPlanets } from '../planets.js?v=1';
 import { makeLine } from './sealine.js?v=1';
 import { makeSong, tune } from '/shared/future/song.js?v=1';
 import { makeBubbles } from '/shared/future/bubbles.js?v=1';
@@ -22,6 +24,7 @@ import { makeLost } from '../lost.js?v=5';
 const PI = Math.PI, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), sm = (t) => { t = cl(t); return t * t * (3 - 2 * t); }, back = (t) => { t = cl(t); return 1 + 2.2 * (t - 1) ** 3 + 1.2 * (t - 1) ** 2; }, WHO = ['a', 'b'], SIDE = { a: 1, b: -1 }, svg = (d) => `<svg viewBox="0 0 24 24"><path d="${d}" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const NET = svg('M4 6c5-3 11-3 16 0-1 8-4 12-8 14-4-2-7-6-8-14zM8 5l5 14M16 5l-5 14M5 10h14M7 14h10'), BUB = svg('M10 21a6 6 0 1 0 0-12 6 6 0 0 0 0 12zM7.500 14a3 3 0 0 1 2-2M18 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19 15.500a1.500 1.500 0 1 0 0-3 1.500 1.500 0 0 0 0 3z');
 // under water: soft long jumps, two strokes with the arms in the water, he sinks slowly
+let SPACE = null;
 const SEA = { weight: 0.42, high: 0.85, speed: 1.16, sink: 2.5, stroke: 3.3, strokes: 2 }, REACH = { b: 8, a: 11 }, HOLD = 9, STEP = 1.62, PIPE = 1.2, FLY = 0.85;
 // letters one mixes up: they hang between the right ones
 const NEAR = { A: 'E', E: 'I', I: 'E', O: 'U', U: 'O', B: 'P', P: 'B', C: 'K', K: 'C', G: 'J', J: 'G', S: 'C', M: 'N', N: 'M', T: 'D', D: 'T', F: 'V', V: 'F', W: 'V', L: 'R', R: 'L', H: 'N', Y: 'J' }, ABC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', WORDS = [0, 4, 6];   // (the steps in which there are words)
@@ -29,7 +32,7 @@ const NEAR = { A: 'E', E: 'I', I: 'E', O: 'U', U: 'O', B: 'P', P: 'B', C: 'K', K
 export default {
   id: 'l5', name: 'BUBBLE OCEAN', room: 'space', sky: ['sea', { turn: 180 }], area: { x: -40, z: -26, w: 80, d: 300 }, time: 480, stars: [600, 950, 1250], how: 'The reef has lost its song! Spell six words: {b} blows bubbles, {a} throws the net of light.',
   powers: { a: { id: 'net', name: 'NET OF LIGHT', icon: NET }, b: { id: 'bubble', name: 'BUBBLES', icon: BUB } }, at: P5.start,
-  load: (G) => Promise.all([ready(), load(G)]),
+  load: (G) => Promise.all([ready(), load(G), /[?&]grey=1/.test(location.search) ? null : loadPlanets({ low: G.E.low }).then((s) => { SPACE = s; }).catch(() => null)]),
   build(G) {
     const D = G.data; Object.assign(D, { step: 0, r: 0, used: [], count: 0, words: 0, L: [], q: null, last: null, nextAt: 1.2, sent: {}, aim: { a: -1, b: -1 }, cool: { a: 0, b: 0 }, air: { a: 0, b: 0 }, was: { a: false, b: false }, swam: { a: 0, b: 0 }, said: {}, g: [], organ: { r: 0, n: 0, k: 0, up: false }, whaleT: -9, singT: 1 });
     for (const w of WHO) { G.P[w].held = false; G.P[w].lift = 0; }   // (what an ending leaves on the player)
@@ -52,7 +55,7 @@ export default {
       q.got[k] = true; f.st = 'home'; f.k = k; G.after(FLY, () => { tone(G, D, q, k, 0.5); LOOK.write(D.P[k], f.ch); D.P[k].full = true; const p = pipeAt(D, k); G.points(10, { x: p.x, y: 3, z: p.z }); D.line.got(k, f.ch); D.B.puff(p.x, 3.4, p.z, { n: 9, r: 0.14 }); cards(G, D); });
       if (q.got.every(Boolean)) sung(G, D, q); });
     G.on('board', () => D.ride.board()); D.ride = makeRide(G, D, () => cards(G, D));
-    if (!D.grey) D.alive = makeLife(G, D); D.H.done();
+    if (!D.grey) { D.alive = makeLife(G, D); D.film = makeFilms(G, D, SPACE); G.film(D.film.end); } D.H.done();
 
     P5.gates.forEach((q, i) => { const g = kitGate(G, D.K, { ...q, near: 7.5, points: [100, 40], color: 0xa080f2, wallColor: 0xb9a2e6 }); D['k' + i] = g; g.T.asked = true; D.g.push(g.T); });   // (it asks only when the words of its reef are done)
     const B = D.bips = makeBips({ scene: G.root, W: G.W, low, material: (k) => FUTURE.material(k === 'matt' ? 'soft' : k, { vertexColors: true, own: 1, keep: 1 }) });
