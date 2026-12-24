@@ -97,7 +97,7 @@ export function makeTeacher(G, o = {}) {
     return `${face ? `<em style="background-image:url(${FACE[face]});--tc:var(--w${face}, #2a62f0)"></em>` : own && (s.read || s.listen) ? `<span class="ico">${s.read ? MOUTH : EAR}</span>` : ''}${(own && q && q.pic) || s.pic || ''}<span style="min-width:0">${tag ? `<small>${tag}</small>` : ''}${text(t)}</span>${caps}`; }
   const lit = (w, k) => set(w, 'lit', k || '', (v) => { const u = ui()[w]; for (const n of LIT) if (u[n]) u[n].classList.toggle('tc-lit', n === v); });
   function off(w) { set(w, 'on', false, (v) => { H[w].el.classList.remove('on'); ui()[w].el.classList.remove('tc'); }); lit(w, null); set(w, 'html', '', () => { H[w].line.hidden = true; }); W3[w].hide(); }
-  const next = (l, n = 1) => { l.i = Math.max(0, l.i + n); l.t = l.idle = l.run = l.ok = 0; l.best = 1e9; l.at = null; l.tried = l.was = false; };
+  const next = (l, n = 1) => { l.i = Math.max(0, l.i + n); l.t = l.idle = l.run = l.ok = l.stay = 0; l.best = 1e9; l.at = null; l.tried = l.was = false; };
   function lane(l, rdt) {
     let s; while ((s = l.steps[l.i]) && l.t === 0 && s.skip && s.skip()) next(l); if (!s) { lanes.splice(lanes.indexOf(l), 1); if (l.end) l.end(); return null; }
     const solo = l.w === 'solo', who = solo ? s.who || 'a' : l.w, w = solo ? G.active : l.w, p = G.P[w]; if (solo && who !== w && !s.swap) s = l.swap && l.swap.swap === who ? l.swap : (l.swap = SWAP(who)); if (s !== l.s) { l.s = s; s.asked = null; l.idle = 0; l.tried = false; l.best = 1e9; l.t = Math.max(l.t, 1e-6); if (s.start) s.start(); }
