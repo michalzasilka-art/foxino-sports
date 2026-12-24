@@ -8,11 +8,11 @@
 import * as THREE from '/penalty/lib/three.module.min.js';
 import * as FUTURE from '/shared/future/future.js?v=1';
 import { ready } from '../words.js?v=8';
-import { askHtml, itemOf, fits, showRight, makeTags } from '/shared/future/tasktags.js?v=1';
-import { show } from '/shared/future/show.js?v=1';
-import { check } from '/shared/future/lesson.js?v=1';
+import { askHtml, itemOf, fits, showRight, makeTags } from '/shared/future/tasktags.js?v=2';
+import { show } from '/shared/future/show.js?v=2';
+import { check } from '/shared/future/lesson.js?v=2';
 import { place, load, COL, PLACES as P0 } from './clockwork.js?v=2';
-import { makeLost, freed } from '../lost.js?v=10';
+import { makeLost, freed } from '../lost.js?v=11';
 import { kitGate, plainLight } from '/shared/future/gatekit.js?v=2';
 import { makeGuide } from '/shared/future/guide.js?v=1';
 import { makeBips } from '/shared/future/bips.js?v=1';

@@ -1,6 +1,6 @@
 // FUTURE KIT · THE LESSON: any words and sentences become tasks (lead, 24 Dec 2026). Michal: "whatever words or sentences I put in, it will still be okay".
 // No three.js, no page, no files: it runs in node too (shared/future/tests/lesson.test.mjs). Modelled on the 22 card types of the school's Flash Cards.
-//   import { parseLesson, fromPack, makeCourse } from '/shared/future/lesson.js?v=1';
+//   import { parseLesson, fromPack, makeCourse } from '/shared/future/lesson.js?v=2';
 //   const L = parseLesson(text)     what the teacher typed: one line = one word or sentence        or  fromPack(pack)  one of the 196 packages (merged ones too)
 //   const C = makeCourse(L, { seed, can: { pic: (word) => true | false, key: (word) => its picture, sound: true | false } })     show.can of show.js has all three. key keeps two words with one picture (big, large) apart. The same seed and the same `can` on both devices (the host says it) = the same tasks
 //   const t = C.next('pick' | 'build' | 'match' | 'share', { n, max, of, stage, sound: false })     always gives a task, with every lesson

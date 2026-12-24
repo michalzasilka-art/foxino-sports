@@ -7,7 +7,7 @@
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { WHO as NAMES } from '../ui.js?v=14';
 import { rng } from '../words.js?v=8';
-import { sign, text, askHtml, pieces, given, told, hear, esc } from './taskview.js?v=1';
+import { sign, text, askHtml, pieces, given, told, hear, esc } from './taskview.js?v=2';
 import * as FUTURE from '/shared/future/future.js?v=1';
 import { P7, TINT, at, board, part, each } from './canyonland.js?v=3';
 const PI = Math.PI, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), sm = (t) => { t = cl(t); return t * t * (3 - 2 * t); }, WHO = ['a', 'b'], SIDE = { a: 1, b: -1 }, A = P7.one, B = P7.two, LOW = 0.1, EDGE = -0.62, PRESS = { a: 0xff7a6a, b: 0x7a9cff };
