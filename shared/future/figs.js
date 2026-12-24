@@ -1,4 +1,4 @@
-// THE TWO FIGURES of a game (Coder 5, 24 Dec 2026). Who they are says heroes.js: two white robots (herofig.js, hero.js), or the two from the Tennis (sports/tennis/tennis2fig.js) without their rackets. acting.js makes the steps and
+// FUTURE KIT · THE TWO FIGURES of a game (Coder 5, 24 Dec 2026). Who they are says heroes.js: 'hero' bodies out of a GLB (herofig.js, hero.js), or the two bodies of sports/tennis/tennis2fig.js ('fox' and 'rob') without their rackets. acting.js makes the steps and
 // puts hips, chest, head and hands where this file wants them; this file knows what they do: run, jump, carry, use a power, talk, listen, wait, cheer.
 //   const F = await makeFigures({ E, low, pair });   F.a = the left one, F.b = the right one; pair = an entry of heroes.js (left out: the one the page asks for):
 //   f.update(dt, { pos, yaw, vx, vz, ground, vy, carry: 0 | 1, look: place or null, cams: [lenses] })   vx, vz in the world
@@ -6,25 +6,25 @@
 //   f.act('five') on both in the same moment, face to face: their right hands meet after FIVE.t seconds, FIVE.y metres above the ground, FIVE.k of the way from a to b; HUG.gap = how far their middles are from each other in f.pose = 'hug'
 //   f.act('twirl') turns him once round; f.act('yay') = he bounces and waves with both arms like a child
 //   the engine says (on both devices): p.hover = seconds since he began to hover (0: he does not), p.twirl = how many twirls so far, p.slide = the way down as an angle while he slides (else null). The light of it (jets.js) is made here
-//   f.gadget('grab' | 'spring' | any name in models/gadgets.json, { kick: 1, glow: colour, click() {} }) puts a gadget of Blender E into his right hand (call it when the level opens: it comes out by itself), f.gadget(null) = away. f.work = 0..1: how far its moving part is (null: by itself, with every shot and while he uses it). While f.pose = 'hold' (or for half a second after f.fire()) he points with it at
+//   f.gadget('grab' | 'spring' | any name in models/gadgets.json, { kick: 1, glow: colour, click() {} }) puts a gadget into his right hand (call it when the level opens: it comes out by itself), f.gadget(null) = away. f.work = 0..1: how far its moving part is (null: by itself, with every shot and while he uses it). While f.pose = 'hold' (or for half a second after f.fire()) he points with it at
 //   f.aim (a place; else G.data.tg[who]; else straight ahead); f.fire(strength) = one shot: flash and kick; f.tip(o, dir) = the place and the direction the light comes from (also when he does not point)
 //   more bodies: f.pose = 'glove' (arm out, hand open) | 'fly' (pulled through the air: long, along his way) | 'float' (no weight: he swims, up while p.lift > 0); f.act('padthrow' | 'catch' | 'toss'); thrown up faster than 8 m/s he turns a somersault by himself; after a very long fall he sits down
 //   F.light.landed = (place, radius, speed) => {}   called when somebody comes down hard (scatter.js can push small things away)
 //   f.both(thing) = he takes a thing with both hands (wheel, lever, key, tray for two, floating handle: F.thing(name, who), see touch.js), f.both(null) = lets go, f.held = 0..1, f.effort = 0..1 (it is stuck: he trembles)
 //   f.hand(o) the hand that holds the rope, f.tool(o) the right hand (lantern, magnet), f.head(o): places in the world
-// Everything else is read from the game (window.TT): what he carries, which power he has, who has the sentence and who has the words, right and wrong doors. So both devices show the same without a message more.
+// Everything else is read from the game (host.js, setGame; without a game he does only what you call): what he carries, which power he has, who has the sentence and who has the words, right and wrong doors. So both devices show the same without a message more.
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { GLTFLoader } from '/penalty/lib/GLTFLoader.js';
 import { MeshoptDecoder } from '/adventures/lib/meshopt_decoder.module.js';
 import { PAIR } from './heroes.js?v=1';
 import { makeHero } from './herofig.js?v=1';
-import { makeActor, mirror, pose, wrap as turn } from './acting.js?v=2';
+import { makeActor, mirror, pose, wrap as turn } from './acting.js?v=1';
 import { makeJets } from './jets.js?v=1';
-import { bothHands } from './touch.js?v=2';
-import { makeBips, loadBips } from './bips.js?v=2';
-import * as OLD from './look.js?v=5'; import * as NEW from './future.js?v=2';
-// (gadgets and things wear the light of the place they are in: a planet, the galaxy and the start page have the new one, a room of the old house the old one)
-const day = () => { const S = window.TT && window.TT.S; return !(S && S.level && !S.level.sky && S.phase !== 'menu' && S.phase !== 'map'); };
+import { bothHands } from './touch.js?v=1';
+import { makeBips, loadBips } from './bips.js?v=1';
+import * as NEW from './future.js?v=1'; import { host } from './host.js?v=1';
+// (gadgets and things wear the light of the place they are in: future.js, or what the game says with look())
+const light = () => { const T = host(); return (T && T.look && T.look()) || NEW; }, day = () => light() === NEW;
 const cl = (v, a = 0, b = 1) => (v < a ? a : v > b ? b : v), sm = (t) => { t = cl(t); return t * t * (3 - 2 * t); }, mix = (a, b, t) => a + (b - a) * t, frac = (x) => x - Math.floor(x), TAU = Math.PI * 2, PEOPLE = ['a', 'b'];
 export const TWIRL = 0.5, SHINE = {}, COLOUR = {}, TALL = { a: 1.6, b: 1.6 }, FIVE = { t: 0.42, y: 1.18, k: 0.5, gap: 1 }, HUG = { gap: 0.82 };   // (makeFigures writes the numbers of the pair into them)
 
@@ -34,13 +34,13 @@ const P = {
   up: { y: 0.02, h: [-3, 0, 0], c: [-8, 0, 0], n: [-10, 0, 0], L: [0.72, 0.42, 0.3], R: [0.62, 0.62, 0.16], E: [0.4, -0.9, -0.3], g: 0.15, FL: [0.14, -0.5, 0.5, 24], FR: [0.12, -0.9, -0.24, 52] },
   down: { h: [4, 0, 0], c: [12, 0, 0], n: [6, 0, 0], L: [0.86, 0.3, 0.12], R: [0.86, 0.36, 0.06], E: [0.3, -0.8, -0.5], g: 0.1, s: 8, FL: [0.22, -0.78, 0.3, -6], FR: [0.2, -0.88, 0.02, 14] },
   fall: { h: [8, 0, 0], c: [16, 0, 0], n: [-8, 0, 0], A: [0.8, 0.5, 0.1], E: [0.3, -0.8, -0.4], g: 0, s: 14, FL: [0.26, -0.7, 0.3, 10], FR: [0.24, -0.76, -0.2, 40] },
-  // floating on two small jets: Foxino stands on them like on a board, Rob flutters like a penguin
+  // floating on two small jets: a stands on them like on a board, b flutters like a penguin
   hovA: { y: 0.02, h: [7, 0, 0], c: [-7, 0, 0], n: [-2, 0, 0], L: [0.9, 0.16, 0.14], R: [0.88, 0.0, 0.02], E: [0.3, -0.9, -0.2], g: 0, f: 34, s: 3, FL: [0.13, -0.6, 0.4, 12], FR: [0.12, -0.97, -0.02, 8] },
   hovB: { y: 0.02, h: [3, 0, 0], c: [5, 0, 0], n: [4, 0, 0], A: [0.66, -0.56, 0.04], E: [0.4, -0.6, -0.6], g: 0, f: 62, s: 12, F: [0.2, -0.93, 0.05, 6] },
   // once round
   spin: { y: 0.03, h: [0, 0, 0], c: [-3, 0, 0], n: [-6, 0, 0], L: [-0.2, -0.1, 0.42], R: [-0.24, 0.02, 0.4], E: [0.9, -0.5, 0], g: 0.8, s: 5, FL: [0.1, -0.98, 0.02, 34], FR: [0.22, -0.56, 0.2, 46] },
   tada: { y: 0.03, h: [-4, 0, 0], c: [-12, 0, 0], n: [-10, 0, 0], L: [0.74, 0.62, 0.16], R: [0.74, 0.62, 0.16], E: [0.5, -0.7, -0.3], g: 0, FL: [0.16, -0.92, 0.12, 0], FR: [0.16, -0.94, -0.06, 10] },
-  // down a slope: Foxino like on a snowboard, his left side ahead (Rob sits: sit, whee)
+  // down a slope: a like on a snowboard, his left side ahead (b sits: sit, whee)
   surf: { y: -0.3, h: [10, 0, 6], c: [20, 0, 18], n: [4, 0, 62], L: [0.82, 0.02, 0.3], R: [0.74, 0.34, -0.3], E: [0.4, -0.8, -0.3], g: 0.1, s: 4, FL: [0.4, -0.7, 0.04, 0], FR: [0.4, -0.7, -0.04, 0] },
   carry: { y: -0.07, h: [-3, 0, 0], c: [-7, 0, 0], n: [4, 0, 0], A: [0.12, -0.42, 0.7], E: [0.75, -0.6, -0.3], g: 0.12, s: 3 },
   reach: { y: -0.36, h: [20, 0, 0], c: [50, 0, 0], n: [22, 0, 0], A: [0.1, -0.62, 0.72], E: [0.8, -0.2, -0.5], g: 0.05 },
@@ -77,7 +77,7 @@ for (const k in P) P[k] = pose(P[k]);
 const LEAN = pose({}), CALL = pose({ y: -0.2, c: [10, 0, -16], n: [-8, 0, 0], R: [0.4, 0.86, 0.16], ER: [0.9, -0.2, 0], g: [0.4, 0] });
 const WINL = pose({ c: [-8, 8, 0], n: [-8, 6, 0], h: [0, -4, 10], L: [0.26, 0.95, 0.1], R: [0.5, -0.2, 0.5], ER: [0.8, -0.7, 0], g: 1 }), WINR = pose({ c: [-8, -8, 0], n: [-8, -6, 0], h: [0, 4, -10], R: [0.26, 0.95, 0.1], L: [0.5, -0.2, 0.5], EL: [0.8, -0.7, 0], g: 1 });
 
-// ---------- short moves: [when, pose]; the springs of acting.js make the way between two of them. idle = only while he waits; mate = he turns to his friend (2: all the way); hops: [from, how long, how high]; add = more, written by hand: (A, time, f, 0 Foxino | 1 Rob)
+// ---------- short moves: [when, pose]; the springs of acting.js make the way between two of them. idle = only while he waits; mate = he turns to his friend (2: all the way); hops: [from, how long, how high]; add = more, written by hand: (A, time, f, 0 = a | 1 = b)
 const seq = (T, k, o = {}) => ({ T, k: k.map(([t, p]) => [t, typeof p === 'string' ? P[p] : pose(p)]), ...o });
 const SEQ = {
   grab: seq(0.34, [[0, { y: -0.12, c: [22, 0, 0], A: [0.12, -0.25, 0.85], E: [0.8, -0.3, -0.3], g: 0 }], [0.13, { c: [12, 0, 0], A: [0.1, -0.3, 0.6], g: 1 }]]),
@@ -133,15 +133,15 @@ function listen(T) {
   // the small helpers: every level may use G.bips (add, figure, tower, tell …: bips.js). They come with its first call and go when the level goes; nobody has to call an update
   Object.defineProperty(T.G, 'bips', { configurable: true, get() { if (!BIPS) { BIPS = makeBips({ scene: T.E.scene, W: T.W, low: T.E.low }); CROWD.people = [T.P.a, T.P.b]; } if (BIPS.data !== T.G.data) { BIPS.clear(); BIPS.data = T.G.data; } return BIPS; } });
   const { G, S } = T, t0 = G.tell, c0 = G.card, note = (w, slot, h, tag) => { for (const x of PEOPLE) if (String(w).includes(x)) { const c = hook.card[x]; c[slot] = h ? kind(String(h)) || kind(String(tag || '')) : ''; const r = c.gate || c.tell || ''; if (r !== role[x]) { if (role[x]) { last[x] = role[x]; last.t = S.T; } role[x] = r; } } };
-  const p0 = T.HUD.powers; T.HUD.powers = (p) => { for (const w of PEOPLE) PW[w] = (p && p[w] && p[w].id) || ''; return p0.call(T.HUD, p); };   // (level 8 changes them from room to room)
-  hook.card = { a: {}, b: {} }; G.tell = (w, h, o = {}) => { note(w, 'tell', h, o.tag); return t0(w, h, o); }; G.card = (w, slot, h, tag, ...r) => { note(w, slot, h, tag); return c0(w, slot, h, tag, ...r); };
+  const p0 = T.HUD && T.HUD.powers; if (p0) T.HUD.powers = (p) => { for (const w of PEOPLE) PW[w] = (p && p[w] && p[w].id) || ''; return p0.call(T.HUD, p); };   // (a level may change them from room to room)
+  hook.card = { a: {}, b: {} }; if (!t0 || !c0) return; G.tell = (w, h, o = {}) => { note(w, 'tell', h, o.tag); return t0(w, h, o); }; G.card = (w, slot, h, tag, ...r) => { note(w, slot, h, tag); return c0(w, slot, h, tag, ...r); };
 }
 
-// ---------- the gadgets (models/gadgets.glb, Blender E): every part that moves is ONE drawing, the materials become numbers in its corners (look: { mixed })
+// ---------- the gadgets (models/gadgets.glb): every part that moves is ONE drawing, the materials become numbers in its corners (look: { mixed })
 let KIT = null; const TINT = { shell: 0xf3efec, dark: 0x1b2036, metal: 0xdde0e8, glow: 0x19f0dc };
-const loadKit = (GL) => Promise.all([GL.loadAsync('/tinyteam2/models/gadgets.glb'), fetch('/tinyteam2/models/gadgets.json').then((r) => r.json()), GL.loadAsync('/tinyteam2/models/touch.glb').catch(() => null)]).then(([g, j, t]) => { g.scene.updateMatrixWorld(true); if (t) t.scene.updateMatrixWorld(true); KIT = { scene: g.scene, hold: j.hold, info: j.gadgets, json: j, touch: t && j.touch && j.left ? t.scene : null }; }).catch((e) => console.warn('gadgets', e));
+const loadKit = (GL) => Promise.all([GL.loadAsync(new URL('./models/gadgets.glb?v=1', import.meta.url).href), fetch(new URL('./models/gadgets.json?v=1', import.meta.url).href).then((r) => r.json()), GL.loadAsync(new URL('./models/touch.glb?v=1', import.meta.url).href).catch(() => null)]).then(([g, j, t]) => { g.scene.updateMatrixWorld(true); if (t) t.scene.updateMatrixWorld(true); KIT = { scene: g.scene, hold: j.hold, info: j.gadgets, json: j, touch: t && j.touch && j.left ? t.scene : null }; }).catch((e) => console.warn('gadgets', e));
 function oneMesh(list, inv, who) {
-  let n = 0, k = 0; for (const m of list) { n += m.geometry.attributes.position.count; k += m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count; } const { material, kindOf } = day() ? NEW : OLD, P0 = new Float32Array(n * 3), N0 = new Float32Array(n * 3), C0 = new Float32Array(n * 3), K0 = new Float32Array(n), I0 = new Uint16Array(k), M = new THREE.Matrix4(), NM = new THREE.Matrix3(), v = new THREE.Vector3(), c = new THREE.Color(); let a = 0, i = 0;
+  let n = 0, k = 0; for (const m of list) { n += m.geometry.attributes.position.count; k += m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count; } const { material, kindOf } = light(), P0 = new Float32Array(n * 3), N0 = new Float32Array(n * 3), C0 = new Float32Array(n * 3), K0 = new Float32Array(n), I0 = new Uint16Array(k), M = new THREE.Matrix4(), NM = new THREE.Matrix3(), v = new THREE.Vector3(), c = new THREE.Color(); let a = 0, i = 0;
   for (const m of list) { const g = m.geometry, p = g.attributes.position, q = g.attributes.normal, nm = (/shell|colour|dark|metal|glow/i.exec(m.material.name) || ['shell'])[0].toLowerCase(), kd = kindOf(nm); c.set(nm === 'colour' ? COLOUR[who] ?? who : TINT[nm]); M.copy(inv).multiply(m.matrixWorld); NM.getNormalMatrix(M); for (let j = 0; j < p.count; j++) { v.fromBufferAttribute(p, j).applyMatrix4(M).toArray(P0, (a + j) * 3); v.fromBufferAttribute(q, j).applyMatrix3(NM).normalize().toArray(N0, (a + j) * 3); c.toArray(C0, (a + j) * 3); K0[a + j] = kd; } const l = g.index ? g.index.count : p.count; for (let j = 0; j < l; j++) I0[i++] = a + (g.index ? g.index.getX(j) : j); a += p.count; }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P0, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N0, 3)); g.setAttribute('color', new THREE.BufferAttribute(C0, 3)); g.setAttribute('aK', new THREE.BufferAttribute(K0, 1)); g.setIndex(new THREE.BufferAttribute(I0, 1)); const m = new THREE.Mesh(g, material('matt', { mixed: true, vertexColors: true })); m.castShadow = true; m.raycast = () => {}; return m;
 }
@@ -176,24 +176,24 @@ export async function makeFigures({ E, low = false, pair = PAIR }) {
   const GL = new GLTFLoader(); GL.setMeshoptDecoder(MeshoptDecoder);
   const TOYS = () => import('/sports/tennis/tennis2fig.js?v=9'), BODY = { hero: (w) => (HERO = HERO || GL.loadAsync(pair[w].model)).then((gltf) => makeHero({ E, gltf, hero: pair[w], low, seed: w === 'a' ? 3 : 5 })), fox: (w) => TOYS().then((m) => m.makeFox({ E, low, kit: pair[w].kit, size: 1.55, far: true })).then((F) => Object.assign(F, { tall: 1.55, hands: 'a' })), rob: () => TOYS().then((m) => m.makeRobot({ E, low, gltf: GL, size: 1.6 })).then((F) => Object.assign(F, { tall: 1.6, hands: 'b' })) };
   const [fa, fb] = await Promise.all([BODY[pair.a.body]('a'), BODY[pair.b.body]('b'), KIT || loadKit(GL), loadBips(GL)]); for (const [w, F] of [['a', fa], ['b', fb]]) { SHINE[w] = pair[w].glow; COLOUR[w] = pair[w].paint; TALL[w] = F.tall; } FIVE.k = fa.kind === 'fox' && fb.kind !== 'fox' ? 0.41 : 0.5; const wide = fa.hero || fb.hero; FIVE.gap = wide ? 1 : 0.88; FIVE.y = wide ? 1.18 : 1.05; HUG.gap = wide ? 0.82 : 0.62;   /* (round helmets: they need room between the faces) */
-  BOTH = { a: figure(fa, E, 'a'), b: figure(fb, E, 'b') }; HOOK = -1; if (window.TT && !TOLD) { TOLD = true; listen(window.TT); } return { a: BOTH.a, b: BOTH.b, light: LIGHT, thing: (name, who) => makeThing(name, who, low) };
+  BOTH = { a: figure(fa, E, 'a'), b: figure(fb, E, 'b') }; HOOK = -1; if (host() && host().G && !TOLD) { TOLD = true; listen(host()); } return { a: BOTH.a, b: BOTH.b, light: LIGHT, thing: (name, who) => makeThing(name, who, low) };
 }
 
 const V = () => new THREE.Vector3(), v1 = V(), v2 = V(), v3 = V(), hl = [V(), V()];
 function figure(F, E, who) {
-  if (F.racket) { F.racket.removeFromParent(); F.racket.visible = false; F.grip = () => {}; } F.root.rotation.order = 'YXZ'; const o = who === 'a' ? 'b' : 'a', R = F.root, L = F.life, first = who === 'a', fox = F.kind === 'fox', hero = F.hero || null, A = makeActor(F, who), me = first ? 0 : 1, size0 = R.scale.x, game = () => { const T = window.TT; return T && T.S && T.P && T.P[who] ? T : null; }, power = (S) => (S.level ? PW[who] || (S.level.powers && S.level.powers[who] ? S.level.powers[who].id : '') : '');
+  if (F.racket) { F.racket.removeFromParent(); F.racket.visible = false; F.grip = () => {}; } F.root.rotation.order = 'YXZ'; const o = who === 'a' ? 'b' : 'a', R = F.root, L = F.life, first = who === 'a', fox = F.kind === 'fox', hero = F.hero || null, A = makeActor(F, who), me = first ? 0 : 1, size0 = R.scale.x, game = () => { const T = host(); return T && T.S && T.P && T.P[who] ? T : null; }, power = (S) => (S.level ? PW[who] || (S.level.powers && S.level.powers[who] ? S.level.powers[who].id : '') : '');
   const f = { who, root: R, F, A, pose: '', mood: '', y: null, air: 0, still: 0, fun: 3, q: null, it: null, rel: null, sink: 0, pop: 0, lost: false, bob: 0, talk: 0, got: null, tw: null, ht: 0, hovS: 0, bo: 0, pl: 0, lean: 0, idle: 0, nap: 0, wake: 0,
     // out of the picture: he goes down first; back: he hops in and shakes off the water
     visible(v) { const T = game(); if (!v && T && T.P[who].out > 0.3 && T.S.phase === 'play' && R.visible) { f.sink = 1e-3; return; } if (v && f.lost) { f.lost = false; f.pop = 1e-3; f.act('wet'); } f.sink = 0; R.visible = v; },
     ghost(on) { if (on === !!f.gh) return; f.gh = on; R.traverse((m) => { if (m.isMesh) for (const a of [].concat(m.material)) a.colorWrite = a.depthWrite = !on; }); },
     act(n, late = 0) { if (n === 'twirl') { f.tw = -late; return; } const T = game(), p = T && T.P[who], pw = T ? power(T.S) : ''; if (n === 'grab' && p && p.carry) return; if (n === 'throw') { if (f.it) return; n = pw === 'rope' ? 'cast' : pw === 'magnet' && T.G.data.magT === 0 ? 'draw' : HOLD[pw] === 'lamp' || pw === 'magnet' ? 'found' : pw === 'cold' ? 'freeze' : n; } if (n === 'use' && pw === 'spring' && T.G.data.spT === 0) n = 'spring'; if (SEQ[n]) { f.q = { n, s: SEQ[n], t: -late }; if (F.lit && LITS[n]) F.lit(LITS[n]); } } };
-  // Rob's face goes by the name of the move that is playing: here every face gets a name of its own
+  // the face of the body 'rob' goes by the name of the move that is playing: here every face gets a name of its own
   if (F.clips) for (const n of ['happy', 'focus', 'sad', 'surprise', 'laugh']) F.clips['tn_f_' + n] = { len: 1, loop: true, i: { face: n }, tr: [], row: [] };
   const cam0 = V(), aim = new THREE.PerspectiveCamera(), light = { position: V(), fov: 50 };
   f.fresh = () => { if (f.H) f.H.fresh(); f.effort = 0; f.q = f.it = f.rel = f.got = null; f.sink = f.pop = f.still = f.talk = f.ht = f.hovS = f.bo = f.pl = f.lean = f.idle = f.nap = f.wake = 0; f.tw = null; if (LIGHT && first) LIGHT.clear(); f.lost = false; f.fun = 3; R.scale.setScalar(size0); };
   // right before a picture is drawn through this lens: the light body while he is smaller than a third of its height (they are seen from behind and small nearly all the time)
   // (a heavy picture: above 82,000 triangles he keeps his light body until the picture is below 60,000 again. His fine one costs 17,000, in split screen twice)
-  // he is only drawn in the half where he is to be seen: a ball round him (wide enough for every pose, he may lie 0.6 m beside his place) instead of "always". And Rob's form is chosen for every lens by itself, with his three forms from Blender: the friend far away is the lightest one
+  // he is only drawn in the half where he is to be seen: a ball round him (wide enough for every pose, he may lie 0.6 m beside his place) instead of "always". And the form of 'rob' is chosen for every lens by itself, with his three forms from Blender: the friend far away is the lightest one
   { R.updateMatrixWorld(true); const q = new THREE.Matrix4(); R.traverse((m) => { if (!m.isMesh || m.name === 'FoxinoShadow') return; m.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, TALL[who] * 0.52, 0).add(R.position).applyMatrix4(q.copy(m.matrixWorld).invert()), 1.4 / m.matrixWorld.getMaxScaleOnAxis()); m.frustumCulled = true; if (hero && !m.isSkinnedMesh) delete m.boundingSphere; }); }   // (the eyes have a ball of their own)
   const FORM = fox || hero ? null : [[], [], []]; if (FORM) R.traverse((m) => { if (!m.isMesh) return; let n = '', p = m; while (p && p !== R && !/^(Body|Heart|Screen|Hatch|Face_)/.test(n = p.name)) p = p.parent; if (!/^Face_/.test(n)) FORM[+(/_LOD(\d)/.exec(n) || [0, 0])[1]].push(m); });
   const form = (cam, wide) => { const t = TALL[who] / (2 * cam.getWorldPosition(v3).distanceTo(R.position) * Math.tan(Math.min(165, cam.fov * wide) * Math.PI / 360)); if (hero) { const T = game(), k = !E.low && (!T || !T.S || T.S.phase === 'menu') ? 1.6 : 1;   /* (start page: they are the picture) */ f.form = wide > 1 ? Math.min(t, 0.2) : t * k; hero.pick(f.form); return; } const k = t > (E.low ? 0.34 : 0.24) ? 0 : t > (E.low ? 0.062 : 0.05) ? 1 : 2;   /* (split screen: the lightest one from 10 m on, High 12.5 m; side by side they look the same there) */ f.form = k; FORM.forEach((L, i) => { for (const m of L) m.visible = i === k; }); };
@@ -204,11 +204,11 @@ function figure(F, E, who) {
   const H = KIT && KIT.touch ? bothHands(f, s, KIT.json) : null; f.H = H; f.effort = 0; f.both = (x) => { if (H) H.take(x || null); }; Object.defineProperty(f, 'held', { get: () => (H ? H.w : 0) });
   // ----- the gadget in his hand. k = how far it is out, x, v = the kick (a spring), aw = he points with it
   let gd = null, aw = 0; const gdir = new THREE.Vector3(0, 0, 1), gup = V(), gx = V(), gp = V(), gm = new THREE.Matrix4(), gA = new THREE.Quaternion(), gB = new THREE.Quaternion(), hQ = new THREE.Quaternion(), hI = new THREE.Quaternion(), tipAt = V(), aimAt = V(), Hb = F.bones[fox ? 'RightHand' : 'HandR'], HOLDS = KIT && KIT.hold[F.hands], FNG = HOLDS ? Object.entries(HOLDS.fingers).filter(([n]) => F.bones[n]).map(([n, q]) => [F.bones[n], new THREE.Quaternion().fromArray(q)]) : [], hP = HOLDS ? new THREE.Vector3().fromArray(HOLDS.p) : V(), had = {}; if (HOLDS) { hQ.fromArray(HOLDS.q); hI.copy(hQ).invert(); }
-  f.work = null; f.gadget = (name, o = {}) => { if (gd && gd.name === name && gd.day === day()) { gd.o = o; gd.off = false; gd.next = null; return; } if (gd && gd.k > 0.05 && /play|end/.test(window.TT.S.phase)) { gd.off = true; gd.next = name ? [name, o] : null; return; }   /* (he puts it away first) */
+  f.work = null; f.gadget = (name, o = {}) => { if (gd && gd.name === name && gd.day === day()) { gd.o = o; gd.off = false; gd.next = null; return; } if (gd && gd.k > 0.05 && game() && /play|end/.test(game().S.phase)) { gd.off = true; gd.next = name ? [name, o] : null; return; }   /* (he puts it away first) */
     if (gd) { gd.g.mesh.removeFromParent(); gd = null; } if (!name) return; const key = name + (day() ? '' : ' old'), g = had[key] = had[key] || makeGadget(name, who); if (!g) return; gd = { name, day: day(), g, o, k: 0, x: 0, v: 0, w: 0, wv: 0, spin: 0, shot: 0, pulse: 0, click: false }; E.scene.add(g.mesh); g.mesh.visible = false; };
   f.fire = (k = 1) => { if (!gd) return f.act('throw'); gd.shot = Math.max(gd.shot, 0.5); gd.late = aw > 0.8 ? 0 : 0.09; gd.fire = k * (gd.o.kick ?? 1); };
   f.tip = (o, dir) => { if (dir) dir.copy(gdir); return gd && gd.k > 0.5 ? o.copy(tipAt) : A.palm(1, o); };
-  function aimed() { const D = window.TT.G.data || {}, t = f.aim || (D.tg && D.tg[who] && D.tg[who].x != null ? D.tg[who] : null); return t; }
+  function aimed() { const T = host(), D = (T && T.G && T.G.data) || {}, t = f.aim || (D.tg && D.tg[who] && D.tg[who].x != null ? D.tg[who] : null); return t; }
   function tool(dt, T, play) {
     if (!gd) return; const o = gd.o, G = gd.g, m = G.mesh, d1 = Math.min(dt, 0.03), free = !gd.off && !f.it && !(H && H.on) && !f.sink && R.visible && f.pose !== 'hug' && f.pose !== 'sit' && f.pose !== 'float' && !(f.q && f.q.n === 'five'); gd.k = cl(gd.k + (free ? dt / 0.24 : -dt / 0.14)); gd.v += (-420 * gd.x - 26 * gd.v) * d1; gd.x += gd.v * d1; gd.pulse = Math.max(0, gd.pulse - dt);
     if (gd.off && gd.k <= 0) { const n = gd.next; m.removeFromParent(); m.visible = false; gd = null; if (n) f.gadget(n[0], n[1]); return; }
@@ -246,7 +246,7 @@ function figure(F, E, who) {
 
   F.live = (dt) => {
     if (F.off) F.off(); L.undo(); if (!arg) { A.begin(); A.step(dt, s); R.updateMatrixWorld(true); return; }
-    const S0 = arg, T = window.TT, S = T.S, G = T.G, p = T.P[who], q = T.P[o], g = T.FIG && T.FIG[o], menu = S.phase === 'menu', play = S.phase === 'play', D = G.data || {}, sp = Math.hypot(S0.vx, S0.vz), pow = menu ? '' : power(S), clock = S.T || 0;
+    const S0 = arg, T = host(), S = T.S, G = T.G, p = T.P[who], q = T.P[o], g = T.FIG && T.FIG[o], menu = S.phase === 'menu', play = S.phase === 'play', D = G.data || {}, sp = Math.hypot(S0.vx, S0.vz), pow = menu ? '' : power(S), clock = S.T || 0;
     A.begin(); const moving = sp > 0.35, up = f.up, flying = f.flying, top = moving || flying || f.pose === 'sit', want = top ? A.wantTop : A.want; f.still = moving || up ? 0 : f.still + dt;
     // ----- running: lean, swing of the arms, up and down with every step
     const c = Math.cos(yaw), n = Math.sin(yaw), ax = acc.x * c - acc.z * n, az = acc.x * n + acc.z * c, run = A.run || 0, gw = A.gw, ph = A.ph * TAU, c0 = Math.cos(ph), arms = 1 - Math.max(wCar, wHeavy, wPow, wSit), fw = cl(s.vz / 2, -1, 1);
@@ -356,7 +356,7 @@ function figure(F, E, who) {
     // what he stands on moves: his feet go with it
     const on = p && !up && S.phase !== 'menu' ? p.on : null; s.ride = null; if (on && on.path) { if (plat.s === on) { ride.x = on.x - plat.x; ride.y = on.y - plat.y; ride.z = on.z - plat.z; ride.a = turn(on.yaw - plat.a); ride.x0 = plat.x; ride.z0 = plat.z; s.ride = ride; } plat.s = on; plat.x = on.x; plat.y = on.y; plat.z = on.z; plat.a = on.yaw; } else plat.s = null;
     s.x = R.position.x; s.y = R.position.y; s.z = R.position.z; f.cutNow = cutted; cutted = false;
-    // (Rob picks his level of detail by the page's lens: in split screen the nearer one counts)
+    // ('rob' picks his level of detail by the page's lens: in split screen the nearer one counts)
     const cams = S0.cams, main = E.camera; if (cams && cams.length > 1) { let b = cams[0], d = 1e9; for (const k of cams) { const x = k.getWorldPosition(cam0).distanceTo(R.position); if (x < d) { d = x; b = k; } } E.camera = b; } if (main !== E.camera || (cams && cams.length)) { const k = E.camera; aim.position.copy(k.getWorldPosition(cam0)); const two = cams && cams.length > 1; aim.fov = Math.min(two ? 165 : 150, k.fov * (two ? 2 : 1.5)); /* (two halves: his fine body would be drawn four times a picture) */ E.camera = aim; } F.update(dt); if (FORM || hero) form(E.camera, 1); E.camera = main;
     if (hopH > 0) { R.position.y += hopH; if (f.it && f.it.weight === 1) f.it.mesh.position.y += hopH; R.updateMatrixWorld(true); }
     const cut1 = f.cutNow; tool(dt, T, play); if (H) H.after(dt, cut1); shoes(dt, T, S0, p, play, up);

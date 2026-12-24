@@ -22,7 +22,7 @@ Ground = y 0, 2.6 m high, 3.1 m wide driving and 4.6 m flying, from z 1.7 to -3.
 | `horn` | squash it when they honk. `blow` (no mesh) = the hole on top: a whale blows (sparkles, a heart) |
 | `door` | left side, hinge ahead: `rotation.y` 0 to -1.2 |
 | `luggage` | hop, squash |
-| `seat_fox`, `seat_rob` (no mesh) | the place for `pose = 'sit'` of figs.js (`pos` = this point) |
+| `seat_a`, `seat_b` (no mesh) | the place for `pose = 'sit'` of figs.js (`pos` = this point) |
 
 `tail_..`, `lamp_..`, `lid_..`, `luggage`, `horn`, `propeller` already have a turn of their own: multiply yours onto it (`rotateY(…)`, or keep the first quaternion).
 
@@ -57,7 +57,7 @@ The origin is the middle of the deck, its floor is y 0, flat and round, radius 1
 | `Nest_lids` | both eyelids: `rotateX` +1.1 = shut (blink), -0.6 = wide open |
 | `Nest_fin_L`, `Nest_fin_R` | beat slowly with `rotateZ` (left +, right - = up; up to 0.25) |
 | `Nest_tail_1` > `Nest_tail_2` | wag with `rotateY`, up to 0.2 each |
-| places, no mesh | `Nest_land` (free inside the ring to 3.64 m), `Nest_fox`, `Nest_rob` beside the ring, `Nest_board` (back left, turned to the middle, 4 m wide free), `bip_01` to `bip_40` (planet p, number n = 5 (p - 1) + n, 1.36 m apart, on the mat in the colour of the planet), `Nest_blow` (hole on the forehead: sparkles), `Nest_jet_1` to `_4` (blow down) |
+| places, no mesh | `Nest_land` (free inside the ring to 3.64 m), `Nest_a`, `Nest_b` beside the ring, `Nest_board` (back left, turned to the middle, 4 m wide free), `bip_01` to `bip_40` (planet p, number n = 5 (p - 1) + n, 1.36 m apart, on the mat in the colour of the planet), `Nest_blow` (hole on the forehead: sparkles), `Nest_jet_1` to `_4` (blow down) |
 
 ## Checks
 van and Nest: asset QA passes, near and far, also flying and with a bent tail. planets: QA says "floating" for what drifts round them (food, suns, parcels, bubbles, gliders, wheels), that is meant; nothing else.

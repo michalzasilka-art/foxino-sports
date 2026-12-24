@@ -1,13 +1,6 @@
-// TINY TEAM 2 · how everything on top of the picture looks (Coder 3, 23 Dec 2026): one style sheet that lies over the ones of ui.js and toyui.js. No page is built here, only colours, shapes, letters.
-//   import { skin } from './skin.js?v=2';  skin();      once at the start; call it again after another style sheet came in (it goes to the end of the list)
-// THE RULE, everywhere: WHITE GLASS = read this (words, tasks, panels) · DARK GLASS = how it stands (time, points, names) · YELLOW = go on · TURQUOISE = use it now · white round buttons that go down like real ones.
-// Every gradient has at most four colours and every kind of shadow is used by many things: a new kind costs the browser 70 ms the first time.
-const INK = '#1c2350', F = "Fredoka, Nunito, system-ui, sans-serif";
-const GLASS = 'background: linear-gradient(180deg, rgba(255,255,255,.96), rgba(234,241,255,.92)); box-shadow: 0 0 0 2px #fff, 0 0 0 6px rgba(150,190,255,.38), 0 12px 28px rgba(24,20,90,.28), inset 0 -8px 18px rgba(120,150,255,.16);';
-const SMOKE = 'background: linear-gradient(180deg, rgba(44,50,112,.90), rgba(24,26,74,.92)); box-shadow: 0 0 0 1.5px rgba(176,206,255,.65), 0 0 0 5px rgba(30,28,96,.20), 0 9px 22px rgba(16,12,70,.30);';
-const GO = 'color: #3a1c00; background: linear-gradient(180deg, #ffe680, #ffc825 58%, #ffb21a); box-shadow: 0 6px 0 #cf7f10, 0 14px 22px rgba(24,20,90,.28), inset 0 2.5px 0 rgba(255,255,255,.75);', GOD = 'transform: translateY(5px); box-shadow: 0 1px 0 #cf7f10, 0 4px 8px rgba(24,20,90,.28), inset 0 2.5px 0 rgba(255,255,255,.4); filter: none;';
-const USE = 'color: #00333a; background: linear-gradient(180deg, #b4fff6, #2af2df 58%, #12d6c8); box-shadow: 0 6px 0 #0b8f92, 0 14px 22px rgba(24,20,90,.28), inset 0 2.5px 0 rgba(255,255,255,.75);', USED = 'transform: translateY(5px); box-shadow: 0 1px 0 #0b8f92, 0 4px 8px rgba(24,20,90,.28), inset 0 2.5px 0 rgba(255,255,255,.4); filter: none;';
-const KEY = `color: ${INK}; background: linear-gradient(180deg, #ffffff, #dde6ff); box-shadow: 0 6px 0 #a3b2e6, 0 14px 22px rgba(24,20,90,.28), inset 0 2.5px 0 #fff;`, KEYD = 'transform: translateY(5px); box-shadow: 0 1px 0 #a3b2e6, 0 4px 8px rgba(24,20,90,.28), inset 0 2.5px 0 #fff; filter: none;';
+// TINY TEAM 2 · how everything on top of the picture looks (Coder 3, 23 Dec 2026): one style sheet that lies over the ones of ui.js and toyui.js. No page is built here: which part of THIS page wears which glass. The recipes: shared/future/glass.js
+//   import { skin } from './skin.js?v=3';  skin();      once at the start; call it again after another style sheet came in (it goes to the end of the list)
+import { INK, FONT as F, GLASS, SMOKE, GO, GOD, USE, USED, KEY, KEYD, sheet } from '/shared/future/glass.js?v=1';
 const T = 'html body.toyui.tg.tg-tiny.tg-tiny', U = 'html body #ttui';
 
 export const SKIN = `
@@ -47,8 +40,4 @@ ${T} #start .subtitle { color: #fff; font: 600 18px/1.3 ${F}; -webkit-text-strok
 @media (min-width: 900px) and (min-height: 560px) { ${U} .ttc { font-size: 26px; padding: 11px 26px 14px; border-radius: 24px; } ${U} .ttc small { font-size: 16px; } ${U} .ttv .lab { font-size: 23px; } }
 `;
 
-let st = null;
-export function skin() {
-  if (!st) { st = document.createElement('style'); st.id = 'ttSkin'; st.textContent = SKIN; if (!document.querySelector('link[href*="Fredoka"]')) document.head.appendChild(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: 'https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap' })); }
-  if (document.head.lastElementChild !== st) document.head.appendChild(st);
-}
+export const skin = sheet('ttSkin', SKIN);

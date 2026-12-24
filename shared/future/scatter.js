@@ -1,5 +1,5 @@
-// TINY TEAM 2 · the picture of the small things that roll and scatter (Coder 2, 23 Dec 2026). The movement is crumbs.js
-//   const S = G.scatter({ shapes: ['ball', 'gem'], colors: [0xff5a4a, 0xffc21f, 0x3aa0ff], r: 0.1 });        in build(G). shapes: 'ball' | 'gem' | 'nut' | 'star' | 'chip' or your own BufferGeometry of radius 1 ([near, far] if it has more than 40 triangles)
+// FUTURE KIT · the picture of the small things that roll and scatter (Coder 2, 23 Dec 2026). The movement is crumbs.js
+//   const S = G.scatter({ shapes: ['ball', 'gem'], colors: [0xff5a4a, 0xffc21f, 0x3aa0ff], r: 0.1 });        (a game that has no G.scatter: makeScatter(G, o), G needs only root, W, E). shapes: 'ball' | 'gem' | 'nut' | 'star' | 'chip' or your own BufferGeometry of radius 1 ([near, far] if it has more than 40 triangles)
 //   S.fill({ x, y, z, w, d, n: 120, h: 0.4 });      n things over a field, x z = its middle, y = the floor, h = how high they lie at first (weight 0: how high they hang). On Low there are only 60 % of them
 //   S.put(x, y, z, { r, color, shape })             one alone (a heap: put them above each other, they fall)
 //   that is all: they roll away from feet, fly from a twirl and a hard landing, ride on moving floors, fall off edges and come back when nobody looks
@@ -7,7 +7,7 @@
 //   S.weight = 1 | 0        0 = they hang in the air and drift home (S.rise = metres higher), anything between = the moon. It can change while playing
 // They are only a picture: every device moves its own ones and nothing in the game may depend on where they are.
 import * as THREE from '/penalty/lib/three.module.min.js';
-import { material } from './future.js?v=2';
+import { material } from './future.js?v=1';
 import { makeCrumbs } from './crumbs.js?v=1';
 const star = (n, k) => { const s = new THREE.Shape(); for (let i = 0; i < n * 2; i++) { const a = i * Math.PI / n, r = i % 2 ? k : 1; s[i ? 'lineTo' : 'moveTo'](Math.sin(a) * r, Math.cos(a) * r); } s.closePath(); return s; };
 const thick = (s, d) => { const g = new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: false, curveSegments: 1 }); g.translate(0, 0, -d / 2); return g; };

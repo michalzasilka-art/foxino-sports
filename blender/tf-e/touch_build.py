@@ -129,4 +129,4 @@ def tree():
         print(f'{n:7s} near {T[1]:5d}  far {T[0]:4d}'); out.append(dict(name=n, kids=kids, extras=dict(move=mv, reads=word, loose='propeller' if n == 'handle' else None)))
     return out
 if __name__ == '__main__':
-    M = HERE + '/../../tinyteam2/models/'; T = tree(); glb(M + 'touch.glb', T); print(os.path.getsize(M + 'touch.glb')); J = json.load(open(M + 'gadgets.json')); J['left'] = HOLD['L']; J['touch'] = holds(); [J['touch'][t['name']].update(move=t['extras']['move'], reads=t['extras']['reads']) for t in T]; json.dump(J, open(M + 'gadgets.json', 'w', newline='\n'), separators=(',', ':'))
+    M = HERE + '/../../shared/future/models/'; T = tree(); glb(M + 'touch.glb', T); print(os.path.getsize(M + 'touch.glb')); J = json.load(open(M + 'gadgets.json')); J['left'] = HOLD['L']; J['touch'] = holds(); [J['touch'][t['name']].update(move=t['extras']['move'], reads=t['extras']['reads']) for t in T]; json.dump(J, open(M + 'gadgets.json', 'w', newline='\n'), separators=(',', ':'))

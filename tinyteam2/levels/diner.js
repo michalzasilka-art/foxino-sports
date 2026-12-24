@@ -3,12 +3,12 @@
 // x to the LEFT, y up, z ahead. F0, F1, F2 = the three heights. Whoever builds something for this planet imports PLACES and follows when a number moves.
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { floorMaterial } from '../look.js?v=5';
-import { material, KIND, USE, WAY as GOLD, CARE as PINK, PEARL, SMOKE, STEEL } from '../future.js?v=2';
-import { loadKit } from '../kit.js?v=3';
-import { makeDrift } from '../drift.js?v=2';
-import { makeClay } from '../forms.js?v=2';
-import { thingLife } from '../gatelife.js?v=1';
-import { loadPieces, between } from '../pieces.js?v=5';
+import { material, KIND, USE, WAY as GOLD, CARE as PINK, PEARL, SMOKE, STEEL } from '/shared/future/future.js?v=1';
+import { loadKit } from '/shared/future/kit.js?v=1';
+import { makeDrift } from '/shared/future/drift.js?v=1';
+import { makeClay } from '/shared/future/forms.js?v=1';
+import { thingLife } from '/shared/future/gatelife.js?v=1';
+import { loadPieces, between } from '/shared/future/pieces.js?v=1';
 const PI = Math.PI, GREY = /[?&]grey=1/.test(location.search), RED = 0xe8402c;
 export const F0 = 0, F1 = 2.6, F2 = 5.2;
 export const PLACES = {

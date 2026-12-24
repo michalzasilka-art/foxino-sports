@@ -6,12 +6,12 @@
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { part, sizeOf } from '../parts.js?v=7';
 import { say, listing, pic, ready, word } from '../words.js?v=7';
-import * as FUTURE from '../future.js?v=2';
+import * as FUTURE from '/shared/future/future.js?v=1';
 import { place, live, hide, load, redress, food, capsule, pad, PLACES as P0 } from './diner.js?v=15';
 import { makeLost } from '../lost.js?v=4';
-import { kitGate, plainLight } from '../gatekit.js?v=6';
-import { makeGuide } from '../guide.js?v=5';
-import { makeBips } from '../bips.js?v=2';
+import { kitGate, plainLight } from '/shared/future/gatekit.js?v=1';
+import { makeGuide } from '/shared/future/guide.js?v=1';
+import { makeBips } from '/shared/future/bips.js?v=1';
 import * as ends from '../ends.js?v=8';
 import { furnish, load as loadAlive } from './dineralive.js?v=44';
 const GLOVE = '<svg viewBox="0 0 24 24"><path d="M7 12V6.5a1.5 1.5 0 0 1 3 0V11V4.5a1.5 1.5 0 0 1 3 0V11V5.5a1.5 1.5 0 0 1 3 0V12V8.5a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1-6 6h-1.5a6 6 0 0 1-4.6-2.2L3.6 14.6a1.6 1.6 0 0 1 2.4-2.1L7 13.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>', PAD = '<svg viewBox="0 0 24 24"><path d="M4 15h16M6 15l-2 5M18 15l2 5M12 11V3M8.5 6.5L12 3l3.5 3.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';

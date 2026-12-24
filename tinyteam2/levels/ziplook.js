@@ -1,8 +1,8 @@
 // TINY TEAM 2 · planet 2 · HOT & COLD: what one SEES on the plain boxes of zipland.js (Coder 4, 23 Dec 2026). H = hotcold.glb (the land, always as a pair: the same outline left and right), K = kit.glb (floors, ramps, slides, rails, buttons).
 // Everything stands beside the way or under it: nothing on the land is turquoise (that means: use me), lava is the only extra light.
 import * as THREE from '/penalty/lib/three.module.min.js';
-import { material, USE, WAY, CARE, PEARL, SMOKE, STEEL } from '../future.js?v=2';
-import { makeClay } from '../forms.js?v=2';
+import { material, USE, WAY, CARE, PEARL, SMOKE, STEEL } from '/shared/future/future.js?v=1';
+import { makeClay } from '/shared/future/forms.js?v=1';
 import { mergeGeometries } from '/penalty/lib/BufferGeometryUtils.js';
 const PI = Math.PI;
 export const TINT = { a: 0xff7a2a, b: 0x3f8fe8, c: 0xf4f0ee };

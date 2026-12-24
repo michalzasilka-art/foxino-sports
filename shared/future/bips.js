@@ -1,11 +1,11 @@
-// TINY TEAM 2 · the BIPS, small helpers full of life (Coder 5, 23 Dec 2026). No legs, no mouth: they stand on one soft ball and wobble. What they feel is in the lid of the one eye, the lean of the body and the bounce.
-//   const B = makeBips({ scene, W, low });     W = the world of phys.js (heights of the floor). The light: future.js on planets, look.js in the rooms of the old house, chosen by itself (old: true / false says it). The shape: models/bips.glb (loadBips, figs.js does it; without it a grey bean)
+// FUTURE KIT · the BIPS, small helpers full of life (Coder 5, 23 Dec 2026). No legs, no mouth: they stand on one soft ball and wobble. What they feel is in the lid of the one eye, the lean of the body and the bounce.
+//   const B = makeBips({ scene, W, low });     W = the world of phys.js (heights of the floor). The light: future.js, or what the game says for this place (host.js, look()); { light: a module with material() and kindOf() } says it. The shape: models/bips.glb (loadBips, figs.js does it; without it a grey bean)
 //   const b = B.add({ x, y, z, yaw, color: 0xff6b5e, top: 'lamp', size: 1, home: 3, life: true })     life: he finds something to do by himself, at most `home` metres from where he was put
 //   b.do('wave', { at: place, secs, then: () => {} })     the acts (ACTS below): wave slip peep carry sleep wake dance afraid chase copy wipe salute cheer look yes no point hold sad gasp eat order happy wait free home float       b.do(null) = back to his own life
 //   b.go(x, z, speed, then)     he rolls there       b.look = place or null       b.hop(height)       b.hide(true)       B.remove(b)
 //   const g = B.figure({ size: 2, color, top, act: 'show' })  a Bip that hangs on g.root (move it, turn it, he leans by himself): g.act('no') plays once and then he goes back to his first act; wait show home float order eat and all others below
 //   Right before a lens (under 2.4 to 3 m, by his size) a Bip gets small and is gone while they play, in that half of the picture only; { shy: false } = he stays (for a close picture of him).
-//   { pin: true } he stays where he is put (on a stool), { life: ['eat', 'look'] } = only these when he is alone          COLOURS: the colours of Bips. NEVER yellow (one eye on a yellow body belongs to somebody else), violet (Foxino) or turquoise (Rob, and "you can use it"): such a colour is changed by itself
+//   { pin: true } he stays where he is put (on a stool), { life: ['eat', 'look'] } = only these when he is alone          COLOURS: the colours of Bips. NEVER yellow (one eye on a yellow body belongs to somebody else), violet or turquoise ("you can use it"): such a colour is changed by itself
 //   B.tower([b1, b2, b3, …], { x, z, secs })     they stack up; it falls when somebody runs into it       B.tell('right' | 'wrong' | 'boo', place)     what happens in the game goes through the crowd like a wave
 //   B.update(dt, { t, people: [P.a, P.b], cams: [lenses] })     once a picture (the level's draw does it)       B.ball(x, z)     a ball to chase
 // How it is drawn: bent and squashed in the shader, all Bips of one distance together one drawing (near and middle: one more for every kind of top that is there; far: the tops are in it). Every lens gets only what it sees. The numbers of every Bip hang on springs like in acting.js.
@@ -13,14 +13,14 @@
 // further distances the same names with _1 and _2 at the end. The place of a node is the point it turns about: shoulder, middle of the eye (eye, pupil, lidT, lidB: all four the same), foot of the top. Arms hang straight down.
 // lidT = the upper half of a shell round the eye (its edge level), lidB = the lower half. Vertex colours; whatever has a material whose name contains "tint" takes the colour of this Bip, the first word of the name says what it is made of (colour_tint, shell, dark, metal, glow). heart = the lamp on the belly: it beats, quicker when he is excited.
 import * as THREE from '/penalty/lib/three.module.min.js';
-import * as OLD from './look.js?v=5';
-import * as NEW from './future.js?v=2';
+import * as NEW from './future.js?v=1';
+import { host } from './host.js?v=1';
 
 const D = Math.PI / 180, TAU = Math.PI * 2, cl = (v, a = 0, b = 1) => (v < a ? a : v > b ? b : v), sm = (t) => { t = cl(t); return t * t * (3 - 2 * t); }, mix = (a, b, t) => a + (b - a) * t, frac = (x) => x - Math.floor(x), wrap = (a) => { a %= TAU; return a > Math.PI ? a - TAU : a < -Math.PI ? a + TAU : a; }, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 export const TALL = 0.46, BALL = 0.085, MAX = 24, COLOURS = [0xe8402c, 0x2fb562, 0xf0762b, 0xd0327f, 0x2f5be0, 0x7addb0];
 const PART = { body: 0, ball: 1, armL: 2, armR: 3, eye: 4, pupil: 5, lidT: 6, lidB: 7, top: 8, heart: 9, top_propeller: 10 };
-let MODEL = null; export const loadBips = (GL, url = '/tinyteam2/models/bips.glb') => GL.loadAsync(url).then((g) => (MODEL = g.scene), () => null);
-const indoors = () => { const S = typeof window !== 'undefined' && window.TT && window.TT.S; return !!(S && S.level && !S.level.sky && S.phase !== 'menu' && S.phase !== 'map'); };
+let MODEL = null; export const loadBips = (GL, url = new URL('./models/bips.glb?v=1', import.meta.url).href) => GL.loadAsync(url).then((g) => (MODEL = g.scene), () => null);
+const lightHere = () => { const T = host(); return (T && T.look && T.look()) || NEW; };
 
 // ---------- the numbers of a Bip, in degrees (S, lids: 0 .. 1). P, R = lean ahead, to his left · S = tall (1.2) or squashed (0.7) · B, C = bent ahead, to his left · l, k = left arm: lifted (0 hangs, 90 level, 180 up), which way (0 ahead, 90 out) · r, q = right arm
 // W = body turned on the ball · T, U = upper lid, lower lid (0 open, 1 closed) · X, Y = where the eye looks (left, up)
@@ -83,8 +83,8 @@ function shapes(root, kindOf) {
   const L2 = L[far].main.reduce((n, e) => n + (e.m.geometry.index ? e.m.geometry.index.count : e.m.geometry.attributes.position.count) / 3, 0), all = join([...L[far].main, ...TOPS.flatMap((k, i) => (L[far][k] || L[0][k]).map((e) => ({ ...e, top: i + 1 })))]); L.length = 2; if (!L[1].main) L[1] = L[0]; const R = L.map((o) => Object.fromEntries(Object.entries(o).map(([k, l]) => [k, join(l)]))); R.armL = at('armL'); R.armR = at('armR'); R.far = all; R.tops = TOPS; R.farTris = L2; return R;
 }
 
-export function makeBips({ scene, W = null, low = false, old = indoors(), model = MODEL, max = MAX, near: dNear = 4, mid: dMid = low ? 8 : 13, many = low ? 1 : 2, cull = true, lenses = 2 } = {}) {
-  const LOOK = old ? OLD : NEW;   // many = at most so many of them in the finest shape at once before one lens; cull: false = they are drawn also where the lens did not look when update() was called (tests that move the lens)
+export function makeBips({ scene, W = null, low = false, light: LOOK = lightHere(), model = MODEL, max = MAX, near: dNear = 4, mid: dMid = low ? 8 : 13, many = low ? 1 : 2, cull = true, lenses = 2 } = {}) {
+  const old = LOOK !== NEW;   // many = at most so many of them in the finest shape at once before one lens; cull: false = they are drawn also where the lens did not look when update() was called (tests that move the lens)
   const ROOT = new THREE.Group(); ROOT.name = 'bips'; scene.add(ROOT); const mat = dress(LOOK.material('shell', { mixed: true, vertexColors: true, own: 1, keep: 1, self: old ? 1.25 : 1, ...(old ? {} : { glow: 1.35 }) })), dep = dress(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }), true), PACK = [], L = [], HALF = [], CAMS = [], FR = new THREE.Frustum(), FM = new THREE.Matrix4(), BS = new THREE.Sphere(); const SHADE = []; let SHAPE = null, T = 0, NO = 0;
   const half = (i) => ({ i, S: [0, 1].map((l) => Object.fromEntries(Object.entries(SHAPE[l]).map(([k, g]) => [k, pack(g, i)]))), far: pack(SHAPE.far, i), close: 0 });
   // every lens has its own set (HALF): what it does not see is not drawn there, near and far are counted from this lens; the shadow is thrown by the coarse shape alone (SHADE, one for every lens: far apart every half has its own picture of the sun, close together the first one serves both)
@@ -243,7 +243,7 @@ export function makeBips({ scene, W = null, low = false, old = indoors(), model 
     A[i] = b.x; A[i + 1] = b.y + 0.055 * b.size * sm((ln - 45) / 40); A[i + 2] = b.z; A[i + 3] = b.yaw; Q[i] = X[0] * D; Q[i + 1] = X[1] * D; Q[i + 2] = X[2]; Q[i + 3] = b.size; C[i] = X[5] * D; C[i + 1] = X[6] * D; C[i + 2] = X[7] * D; C[i + 3] = X[8] * D;
     E[i] = X[10]; E[i + 1] = X[11]; E[i + 2] = 23 * Math.tanh(X[12] / 25) * D; E[i + 3] = 20 * Math.tanh(X[13] / 22) * D;   /* (the iris stays inside the rim) */ F[i] = b.color.r; F[i + 1] = b.color.g; F[i + 2] = b.color.b; F[i + 3] = b.roll % TAU; H[i] = X[3] * D; H[i + 1] = X[4] * D; H[i + 2] = X[9] * D; H[i + 3] = b.tip; I[i] = b.heart; I[i + 1] = b.pa; I[i + 2] = eye; I[i + 3] = b.hat ??= Math.max(1, SHAPE.tops.indexOf(b.top) + 1);
   };
-  const playing = () => { const S = typeof window !== 'undefined' && window.TT && window.TT.S; return !S || S.phase === 'play'; };
+  const playing = () => { const T = host(), S = T && T.S; return !S || S.phase === 'play'; };
   function draw(cams) {
     const n = cams ? Math.min(cams.length, lenses) : 0, shy = playing(), full = NEW.full(), most = full ? 0 : many, dm = dMid * (full ? 0.5 : 1); CAMS.length = 0; for (let i = 0; i < n; i++) CAMS.push(cams[i]); for (const p of PACK) p.n = 0;
     for (let i = 0; i < Math.max(1, n); i++) {

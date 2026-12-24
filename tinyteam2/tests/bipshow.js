@@ -2,7 +2,7 @@
 //   one row for every act, dt seconds apart, seen from in front of him, a little from above
 import { save } from './moves.js';
 const zero = new Promise((r) => r());
-export async function bips(T, o = {}) { const { makeBips } = await import('/tinyteam2/bips.js?' + (o.v || 'v=1')); if (T.bips) { T.bips.root.removeFromParent(); } const B = makeBips({ scene: T.E.scene, W: T.W, low: T.E.low, cull: false, near: 99, many: 24, ...o }); T.bips = B; if (!T.bipT) { const t0 = T.tick; T.tick = (d = 1 / 60) => { t0(d); if (T.bips) T.bips.update(d, { t: T.G.T, people: [T.P.a, T.P.b], cams: T.view().map((v) => v.cam) }); }; T.bipT = 1; } return B; }
+export async function bips(T, o = {}) { const { makeBips } = await import('/shared/future/bips.js?' + (o.v || 'v=1')); if (T.bips) { T.bips.root.removeFromParent(); } const B = makeBips({ scene: T.E.scene, W: T.W, low: T.E.low, cull: false, near: 99, many: 24, ...o }); T.bips = B; if (!T.bipT) { const t0 = T.tick; T.tick = (d = 1 / 60) => { t0(d); if (T.bips) T.bips.update(d, { t: T.G.T, people: [T.P.a, T.P.b], cams: T.view().map((v) => v.cam) }); }; T.bipT = 1; } return B; }
 export async function acts(T, B, list, o = {}) {
   const W = o.w || 170, H = o.h || 170, cols = o.cols || 12, dt = o.dt || 0.15, n = o.n || cols, gl = T.E.renderer.domElement, c = document.createElement('canvas'), g = c.getContext('2d'); c.width = W * cols; c.height = H * list.length * Math.ceil(n / cols); let row = 0; const at0 = o.at || [-2.6, 0, -6];
   for (const e of list) {

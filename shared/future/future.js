@@ -1,6 +1,6 @@
-// TINY TEAM 2 · THE LOOK (23 Dec 2026, Coder 3): a bright, clean, shiny space future in full daylight. Everybody uses only this file for light, sky, colours and materials.
+// FUTURE KIT · THE LOOK (Coder 3, 23 Dec 2026): a bright, clean, shiny space future in full daylight. Every game uses only this file for light, sky, colours and materials.
 //
-//   import { material, dress, fit, makeDay, makeTiles, USE, WAY, CARE, CSS } from './future.js?v=2';     shapes painted in it: forms.js
+//   import { material, dress, fit, makeDay, addDays, makeTiles, USE, WAY, CARE } from '/shared/future/future.js?v=1';     shapes painted in it: forms.js · glass panels and buttons: glass.js
 //
 // FIVE MATERIALS    material('shell' | 'colour' | 'dark' | 'metal' | 'glow', { color, vertexColors, mixed, map, … })      no more than these in one picture. And the ground: 'matt' (so the shiny things look shiny)
 //                   shell = satin pearl (70 % of the picture) · colour = the planet's strong colour, same gloss (20 %) · dark = smoked glass and rubber · metal = light, brushed · glow = lines and signs of light (10 %)
@@ -8,11 +8,13 @@
 //                   { mixed: true }: the geometry says it for every corner (attribute aK, forms.js writes it), so a whole room is ONE drawing. { pure: 1 } for things whose colour is a WORD (red, blue …): they keep it in every light
 // GLOW HAS A MEANING USE (turquoise) you can use it · WAY (warm yellow) here is the way · CARE (magenta) be careful. Nothing else glows in these three
 // NO LIVE REFLECTIONS what you see in the shiny things is one small picture written in the shader (function pic: sky, horizon, a big window by the sun, a long lamp on the other side, the giant planet). It costs no texture and no second drawing
-// A LEVEL           const DAY = makeDay(E, { low });  once.  DAY.open('diner')  light and sky of that planet · DAY.update(dt, [who, who]) in every picture (who = { x, y, z } or null) · DAY.close()
+// THE DAYS          three lights are here, LIGHTS 1 = clear morning, 2 = high noon, 3 = rose afternoon. A game gives its planets NAMES and takes a light by its number: addDays({ 'my planet': { light: 1, strong: 0xe8402c, ground: 0xe9d9cf } }); every other number of LIGHTS can be given too
+// A LEVEL           const DAY = makeDay(E, { low, who: [colour, colour] });  once (who = the colours of the two in the shiny floor).  DAY.open('my planet')  or  DAY.open(1)  light and sky of that planet · DAY.update(dt, [who, who]) in every picture (who = { x, y, z } or null) · DAY.close()
 // TILES             const T = makeTiles({ low, accent }); T.add({ x, y, z, w: 2, d: 2, yaw, way: 3 }); … E.scene.add(T.done());  w, d = 1, 2 or 4 metres (any size works), y = the TOP, way = its number along the way: the line of light wakes under
 //                   their feet and runs ahead over the next six numbers. h = T.add(…); h.move(x, y, z, yaw) for one that moves. T.update([who, who]) in every picture
 // MODELS            fit(gltf.scene)  a Blender model whose materials are named F_Shell, F_Colour, F_Dark, F_Metal, F_Glow, F_Matt, F_Use, F_Way, F_Care (vertex colours stay) · dress(figure.root) a figure of the toy kit
 import * as THREE from '/penalty/lib/three.module.min.js';
+import { host } from './host.js?v=1';
 
 const C3 = (c) => new THREE.Color(c), V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), PI = Math.PI;
 export const USE = 0x19f0dc, WAY = 0xffc21f, CARE = 0xff2f9a, PEARL = 0xf3efec, SMOKE = 0x1b2036, STEEL = 0xdde0e8;
@@ -20,27 +22,28 @@ export const KIND = { matt: 0, shell: 1, colour: 2, dark: 3, metal: 4, soft: 5, 
 const ALIAS = { color: 'colour', pearl: 'shell', plastic: 'soft', shiny: 'colour', rubber: 'dark', wax: 'shell', brass: 'metal', lampglass: 'glow' };
 export const kindOf = (k) => KIND[ALIAS[k] || k] ?? 0;
 
-// ---------- the planets: their sky, their sun, their colours
+// ---------- the lights: their sky, their sun, their colours
 //   sky = [straight up, in the middle, at the horizon, the mist below] · sun = [colour, strength, degrees from ahead (0 = behind the picture, 90 = from the left, 180 = behind the lens), degrees high]
 //   shade = [light from the sky, light from the ground]: what lies in the shadow is soft blue, never black
 //   big = the giant thing in the sky: at = [degrees to the right, degrees high], r = its radius in degrees, tones = four colours from pole to pole, air = its thin air, ring = [from, to in radii, colour, colour], tilt = [lean, towards you]
 //   moons = [[degrees right, degrees high, radius, colour], …]
-//   A level in which one walks to +z: DAY.open('diner1', { turn: 180 }): the sun, the planet and the moons turn with it
+//   strong = the strong colour of the planet, ground = the tone of its ground: a game gives its own ones
+//   A level in which one walks to +z: DAY.open(name, { turn: 180 }): the sun, the planet and the moons turn with it
 const RED = 0xe8402c;
-//   HOT & COLD: no giant (big: null) but two suns, suns = [[degrees right, degrees high, radius, core, halo], …], side = the horizon on the left and on the right, duo = how the light is coloured on the hot (left) and on the cold half [sun, shade].
-//   DAY.open('hotcold', { turn: 180, zip: 0 }): zip = the x of the line between the halves (it runs the way one walks). DAY.zip({ x, z, soft, k }) moves it; soft = how many metres the crossing is wide to each side, k 1 … 0 = the two lights become one (the zip is closed)
+//   TWO LIGHTS SIDE BY SIDE: no giant (big: null) but two suns, suns = [[degrees right, degrees high, radius, core, halo], …], side = the horizon on the left and on the right, duo = { left, right: how the light is coloured on this half [sun, shade], soft }.
+//   DAY.open(name, { turn: 180, zip: 0 }): zip = the x of the line between the halves (it runs the way one walks). DAY.zip({ x, z, soft, k }) moves it; soft = how many metres the crossing is wide to each side, k 1 … 0 = the two lights become one (the zip is closed)
 //   DAY.open(name, { planet: [27, 23] }) puts the giant somewhere else (degrees right, degrees high), when a roof would hide it
-export const PLANETS = {
-  // three days for the first picture: 1 = clear morning, 2 = high noon, 3 = rose afternoon
-  diner1: { sky: [0x25127a, 0x4a58e8, 0xaed6ff, 0xe2ecff], stars: 0.9, sun: [0xfff2dc, 2.55, 128, 47], shade: [0x9db4ff, 0xf2d6cc], fog: [52, 230], strong: RED, ground: 0xe9d9cf,
+export const LIGHTS = {
+  1: { sky: [0x25127a, 0x4a58e8, 0xaed6ff, 0xe2ecff], stars: 0.9, sun: [0xfff2dc, 2.55, 128, 47], shade: [0x9db4ff, 0xf2d6cc], fog: [52, 230], strong: RED, ground: 0xe9d9cf,
     big: { at: [15, 11.5], r: 12, tones: [0xffe9d2, 0xf7b48e, 0xffd9b8, 0xe58a74], air: 0xbfe0ff, ring: [1.32, 2.25, 0xfff2dc, 0xd9b8f0], tilt: [0.36, 0.17] }, moons: [[-34, 27, 2.6, 0xd9e6ff], [-24, 13, 1.1, 0xffd6c0]] },
-  diner2: { sky: [0x140f52, 0x2a3bb8, 0x6fb6f6, 0xc7e2ff], stars: 1, sun: [0xffffff, 2.6, 150, 62], shade: [0x8fa8ff, 0xe4d6e0], fog: [52, 230], strong: RED, ground: 0xe4dbd8,
+  2: { sky: [0x140f52, 0x2a3bb8, 0x6fb6f6, 0xc7e2ff], stars: 1, sun: [0xffffff, 2.6, 150, 62], shade: [0x8fa8ff, 0xe4d6e0], fog: [52, 230], strong: RED, ground: 0xe4dbd8,
     big: { at: [15, 11.5], r: 12, tones: [0xf2f0ff, 0xb9c4ff, 0xe9e0ff, 0x8d9df0], air: 0xa8e4ff, ring: [1.32, 2.25, 0xffe6c4, 0xffb79a], tilt: [0.36, 0.17] }, moons: [[-34, 27, 2.6, 0xffd9c4], [-24, 13, 1.1, 0xd4e4ff]] },
-  diner3: { sky: [0x2a1470, 0x7a4fd6, 0xffc3c9, 0xffe6dc], stars: 0.9, sun: [0xffe2b4, 2.5, 112, 34], shade: [0xaaa4ff, 0xffcdb8], fog: [52, 230], strong: RED, ground: 0xf0d6c8,
+  3: { sky: [0x2a1470, 0x7a4fd6, 0xffc3c9, 0xffe6dc], stars: 0.9, sun: [0xffe2b4, 2.5, 112, 34], shade: [0xaaa4ff, 0xffcdb8], fog: [52, 230], strong: RED, ground: 0xf0d6c8,
     big: { at: [15, 11.5], r: 12, tones: [0xfff0c8, 0xffcf8e, 0xffe6b4, 0xf5a878], air: 0xffd9ec, ring: [1.32, 2.25, 0xffffff, 0xbfa8ff], tilt: [0.36, 0.17] }, moons: [[-34, 27, 2.6, 0xe6dcff], [-24, 13, 1.1, 0xffe0c8]] },
-  hotcold: { sky: [0x25127a, 0x4a58e8, 0xaed6ff, 0xe2ecff], stars: 0.9, sun: [0xfff4e4, 2.5, 128, 47], shade: [0xa3b6ff, 0xeed8d0], fog: [52, 230], strong: 0xe8622e, ground: 0xe6dcd8, big: null, moons: [], suns: [[-20, 17, 3.5, 0xffd68c, 0xff9646], [22, 19, 2.25, 0xf4fbff, 0xbee1ff]], side: [0xff9a5c, 0x9fdcff], duo: { hot: [[1.13, 0.95, 0.74], [1.10, 0.97, 0.88]], cold: [[0.76, 0.95, 1.16], [0.88, 1.0, 1.10]], soft: 1.8 } },
 };
-PLANETS.diner = PLANETS.diner1;
+// the days of the game by their names: { light: 1 | 2 | 3, strong, ground, … }: what is not said comes from that light
+const DAYS = {}, dayOf = (n) => DAYS[n] || LIGHTS[n];
+export const addDays = (t) => { for (const [n, d] of Object.entries(t)) DAYS[n] = { ...LIGHTS[d.light || 1], ...d }; };
 
 // a small picture of noise that repeats without a seam: red = long streaks (brushed metal), green = soft clouds, blue = fine grain
 function grain() {
@@ -52,8 +55,8 @@ function grain() {
 }
 // the light all materials share (makeDay writes it)
 export const LIGHT = { tGrain: { value: null }, uTime: { value: 0 }, uSunD: { value: V3(0.5, 0.7, 0.5).normalize() }, uSX: { value: V3(1, 0, 0) }, uSY: { value: V3(0, 1, 0) }, uSunC: { value: C3(0xffffff) }, uSkyL: { value: C3(0x7f9dff) }, uGndL: { value: C3(0xe6c3c0) }, uBox: { value: C3(0xffffff) }, uStrip: { value: C3(0xffffff) }, uLampD: { value: V3(-1, 0, 0) },
-  uPicS: { value: C3(0) }, uPicH: { value: C3(0) }, uPicG: { value: C3(0) }, uPlD: { value: V3(0, 0.2, -1).normalize() }, uPlQ: { value: new THREE.Vector2(0.9, 0.02) }, uPlC: { value: C3(0xffffff) }, uWho: { value: [new THREE.Vector4(0, -999, 0, 0), new THREE.Vector4(0, -999, 0, 0)] }, uWhoC: { value: [C3(0x5a2fc0), C3(0x22a6c4)] }, uCur: { value: -99 }, uWayC: { value: C3(WAY) },
-  uDuo: { value: new THREE.Vector4(1, 0, 0, 0) }, uDuoS: { value: [C3(0xffffff), C3(0xffffff)] }, uDuoL: { value: [C3(0xffffff), C3(0xffffff)] }, uDuoH: { value: [C3(0), C3(0)] } };   // (two lights side by side: the way to the left, where the line is, 1 / how soft (0 = off); hot and cold for the sun, for the shade, for the mist)
+  uPicS: { value: C3(0) }, uPicH: { value: C3(0) }, uPicG: { value: C3(0) }, uPlD: { value: V3(0, 0.2, -1).normalize() }, uPlQ: { value: new THREE.Vector2(0.9, 0.02) }, uPlC: { value: C3(0xffffff) }, uWho: { value: [new THREE.Vector4(0, -999, 0, 0), new THREE.Vector4(0, -999, 0, 0)] }, uWhoC: { value: [C3(0x5a6ad0), C3(0x5a6ad0)] }, uCur: { value: -99 }, uWayC: { value: C3(WAY) },
+  uDuo: { value: new THREE.Vector4(1, 0, 0, 0) }, uDuoS: { value: [C3(0xffffff), C3(0xffffff)] }, uDuoL: { value: [C3(0xffffff), C3(0xffffff)] }, uDuoH: { value: [C3(0), C3(0)] } };   // (two lights side by side: the way to the left, where the line is, 1 / how soft (0 = off); left and right for the sun, for the shade, for the mist)
 
 const PIC = `
 uniform vec3 uSunD, uSX, uSY, uSunC, uSkyL, uGndL, uBox, uStrip, uLampD, uPicS, uPicH, uPicG, uPlD, uPlC; uniform vec2 uPlQ;
@@ -225,13 +228,14 @@ const SKY = `uniform vec3 uTop, uMid, uHor, uLow, uPA, uPB, uPC, uPD, uAir, uRA,
 
 // degrees (to the right of straight ahead = -z, high) -> a direction
 const dir = (az, el) => { const a = az * PI / 180, h = el * PI / 180; return V3(Math.sin(a) * Math.cos(h), Math.sin(h), -Math.cos(a) * Math.cos(h)); };
-export function makeDay(E, { low = false } = {}) {
+export function makeDay(E, { low = false, who = null } = {}) {
+  if (who) who.forEach((c, i) => LIGHT.uWhoC.value[i].set(c));
   const c0 = () => ({ value: C3(0) }), SU = { uTop: c0(), uMid: c0(), uHor: c0(), uLow: c0(), uPA: c0(), uPB: c0(), uPC: c0(), uPD: c0(), uAir: c0(), uRA: c0(), uRB: c0(), uBig: { value: V3() }, uRN: { value: V3(0, 1, 0) }, uSunB: { value: V3() }, uMoon: { value: [new THREE.Vector4(), new THREE.Vector4()] }, uMoonC: { value: [C3(0), C3(0)] }, uRg: { value: new THREE.Vector2(1.3, 2.2) }, uRad: { value: 0.4 }, uStar: { value: 1 }, uTwo: { value: 0 }, uLeft: { value: new THREE.Vector2(1, 0) }, uSu: { value: [new THREE.Vector4(0, 1, 0, 1), new THREE.Vector4(0, 1, 0, 1)] }, uSuC: { value: [C3(0), C3(0)] }, uSuH: { value: [C3(0), C3(0)] }, uSide: { value: [C3(0), C3(0)] }, uTime: LIGHT.uTime, tGrain: LIGHT.tGrain };
   if (!LIGHT.tGrain.value) LIGHT.tGrain.value = grain();
   const sky = new THREE.Mesh(new THREE.SphereGeometry(100, 16, 10), new THREE.ShaderMaterial({ uniforms: SU, side: THREE.BackSide, depthWrite: false, fog: false, vertexShader: 'varying vec3 vD; void main() { vD = position; vec4 p = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.0); gl_Position = p.xyww; }', fragmentShader: SKY })); sky.renderOrder = -998; sky.frustumCulled = false; sky.userData.noCast = true; sky.name = 'futureSky';
-  let duo = null, zip = {}; const haze = C3(0), DAY = { sky, low, name: '', get def() { return PLANETS[DAY.name]; },
-    open(name = 'diner', o = {}) {
-      const p = { ...(PLANETS[name] || PLANETS.diner), ...o }, [t, m, h, l] = p.sky, U = o.turn || 0; DAY.name = name; SU.uTop.value.set(t); SU.uMid.value.set(m); SU.uHor.value.set(h); SU.uLow.value.set(l); SU.uStar.value = p.stars ?? 1;
+  let duo = null, zip = {}; const haze = C3(0), DAY = { sky, low, name: '', get def() { return dayOf(DAY.name); },
+    open(name = 1, o = {}) {
+      const p = { ...(dayOf(name) || LIGHTS[1]), ...o }, [t, m, h, l] = p.sky, U = o.turn || 0; DAY.name = name; SU.uTop.value.set(t); SU.uMid.value.set(m); SU.uHor.value.set(h); SU.uLow.value.set(l); SU.uStar.value = p.stars ?? 1;
       const D = dir(U - p.sun[2], p.sun[3]), B = p.big ? (o.planet ? { ...p.big, at: o.planet } : p.big) : { at: [0, -90], r: 0.02, tones: [0, 0, 0, 0], air: 0, ring: [1.3, 1.4, 0, 0], tilt: [0, 0] }, K = C3(p.sun[0]); LIGHT.uSunD.value.copy(D); LIGHT.uSX.value.set(D.z, 0, -D.x).normalize(); LIGHT.uSY.value.crossVectors(D, LIGHT.uSX.value).normalize(); LIGHT.uLampD.value.set(-D.x, 0, -D.z).normalize();
       LIGHT.uSunC.value.copy(K).multiplyScalar(p.sun[1] * 0.50); LIGHT.uSkyL.value.set(p.shade[0]).multiplyScalar(0.58); LIGHT.uGndL.value.set(p.shade[1]).multiplyScalar(0.50); LIGHT.uBox.value.copy(K).multiplyScalar(p.sun[1] * 3.4); LIGHT.uStrip.value.set(h).multiplyScalar(2.0);
       LIGHT.uPicS.value.set(m).lerp(C3(t), 0.35).multiplyScalar(1.1); LIGHT.uPicH.value.set(h).multiplyScalar(1.25); LIGHT.uPicG.value.set(p.ground).multiplyScalar(0.42);
@@ -246,7 +250,7 @@ export function makeDay(E, { low = false } = {}) {
       E.scene.traverse((s) => { if (s.name === 'toySky') s.visible = false; }); if (E.post && E.post.setGrade) E.post.setGrade({ sat: 1.03, warm: 0, gold: 0, vig: 0.28, con: 0, glow: 0.6, blur: 0 }); return DAY; },
     update(dt, who) { LIGHT.uTime.value += dt; if (who) for (let i = 0; i < 2; i++) { const p = who[i], v = LIGHT.uWho.value[i]; if (p) v.set(p.x, p.y, p.z, 1); else v.w = 0; } },
     // two lights side by side: where the line is, how soft, how strong
-    zip(o = {}) { Object.assign(zip, o); const L = SU.uLeft.value, k = zip.k; LIGHT.uDuo.value.set(L.x, L.y, L.x * zip.x + L.y * zip.z, duo && k > 0.001 ? 1 / Math.max(0.05, zip.soft) : 0); if (duo) [duo.hot, duo.cold].forEach((t, i) => { LIGHT.uDuoS.value[i].setRGB(...t[0].map((v) => 1 + (v - 1) * k)); LIGHT.uDuoL.value[i].setRGB(...t[1].map((v) => 1 + (v - 1) * k)); }); return DAY; },
+    zip(o = {}) { Object.assign(zip, o); const L = SU.uLeft.value, k = zip.k; LIGHT.uDuo.value.set(L.x, L.y, L.x * zip.x + L.y * zip.z, duo && k > 0.001 ? 1 / Math.max(0.05, zip.soft) : 0); if (duo) [duo.left, duo.right].forEach((t, i) => { LIGHT.uDuoS.value[i].setRGB(...t[0].map((v) => 1 + (v - 1) * k)); LIGHT.uDuoL.value[i].setRGB(...t[1].map((v) => 1 + (v - 1) * k)); }); return DAY; },
     close() { LIGHT.uDuo.value.w = 0; sky.removeFromParent(); } };
   return DAY;
 }
@@ -326,11 +330,5 @@ function oneMesh(root, o = {}) {
   root.traverse((q) => { for (const c of [...q.children]) if (bare(c) && !c.isMesh && !c.children.length) c.removeFromParent(); }); return root;
 }
 
-// ---------- screens: clear glass with a soft edge of light, round clear letters, big buttons that press in. The words of a task stay dark on light
 // is the picture too full? (figs.js counts its triangles after every picture: E.full.) Everything with a near and a far form asks here and takes the far one earlier until there is room again
-export const full = () => !!(typeof window !== 'undefined' && window.TT && window.TT.E && window.TT.E.full);
-export const CSS = `
-.ft-glass { color: #1c2350; background: linear-gradient(180deg, rgba(255,255,255,.94), rgba(236,243,255,.88)); border: 2px solid rgba(255,255,255,.95); border-radius: 26px; box-shadow: 0 0 0 5px rgba(150,190,255,.30), 0 0 34px rgba(140,190,255,.45), 0 14px 34px rgba(24,20,90,.30), inset 0 2px 0 #fff, inset 0 -10px 24px rgba(120,150,255,.16); }
-.ft-smoke { color: #f4f7ff; background: linear-gradient(180deg, rgba(38,44,96,.82), rgba(22,24,64,.86)); border: 1.5px solid rgba(170,200,255,.55); border-radius: 22px; box-shadow: 0 0 0 4px rgba(20,18,70,.18), 0 10px 26px rgba(16,12,70,.32), inset 0 1.5px 0 rgba(255,255,255,.35); }
-.ft-btn { color: #3a1c00; border: 0; border-radius: 22px; background: linear-gradient(180deg, #ffe27a, #ffc21f 58%, #ffae12); box-shadow: 0 7px 0 #c9760a, 0 14px 22px rgba(24,20,90,.30), inset 0 2.5px 0 rgba(255,255,255,.75), inset 0 -6px 12px rgba(255,120,0,.22); cursor: pointer; transition: transform .07s, box-shadow .07s; } .ft-btn:active { transform: translateY(6px); box-shadow: 0 1px 0 #c9760a, 0 4px 8px rgba(24,20,90,.30), inset 0 3px 8px rgba(160,70,0,.35); }
-.ft-btn.use { color: #00333a; background: linear-gradient(180deg, #a6fff4, #19f0dc 58%, #0fd4c6); box-shadow: 0 7px 0 #0a8f93, 0 14px 22px rgba(24,20,90,.30), inset 0 2.5px 0 rgba(255,255,255,.8); } .ft-btn.use:active { box-shadow: 0 1px 0 #0a8f93, 0 4px 8px rgba(24,20,90,.3), inset 0 3px 8px rgba(0,90,90,.35); }`;
+export const full = () => { const T = host(); return !!(T && T.E && T.E.full); };

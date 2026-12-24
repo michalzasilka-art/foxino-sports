@@ -1,4 +1,4 @@
-// TINY TEAM 2 · light that belongs to a body (Coder 5, 23 Dec 2026): two small jets under the shoes, the ring of light when somebody lands, sparks behind a slide, the flash of a gadget. Only light, no part on anybody.
+// FUTURE KIT · light that belongs to a body (Coder 5, 23 Dec 2026): two small jets under the shoes, the ring of light when somebody lands, sparks behind a slide, the flash of a gadget. Only light, no part on anybody.
 // Everything together is ONE drawing of at most MAX small squares, turned to the lens in the shader (so both halves of a split screen are right), and it is there from the first picture on: no shader is made at the first jump.
 //   const J = makeJets(scene, { low });     J.jet(key, place, down, power 0..1, color)   every picture while it burns      J.ring(place, normal, size, color)   once      J.spark(place, speed, size, secs, color)   once
 //   J.glow(place, size, color, k)   this picture only      J.update(dt)   once a picture, after all of them

@@ -1,4 +1,4 @@
-// a hero of hero.js (Blender A) as a figure for figs.js and acting.js (Coder 5, 24 Dec 2026): his joints come out of heroes.glb itself, so nothing of the Tennis has to be loaded. No clips, his moves are made in acting.js
+// FUTURE KIT · a hero of hero.js (Blender A) as a figure for figs.js and acting.js (Coder 5, 24 Dec 2026): his joints come out of his own GLB, so nothing else has to be loaded. No clips, his moves are made in acting.js
 //   const F = makeHero({ E, gltf, hero: { line, paint, marks, eyes }, low, seed });   F.root, F.bones, F.life (toylife.js), F.hero (hero.js: form, shine, jet, colour …)
 //   F.face('happy')       his eyes; they change in the middle of a blink. He blinks by himself
 //   F.lit(1)              his lines light up and calm down again (a right answer, a landing, a shot); F.calm = 0.5: how bright they are meanwhile (asleep), F.use = 1: they pulse softly as long as he uses his gadget, F.jets = 0 .. 2: the light in his soles
@@ -6,9 +6,9 @@
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { makeLife } from '/sports/toy/toylife.js?v=1';
 import { dressHero, headRoom } from './hero.js?v=1';
-import * as LOOK from './future.js?v=2';
+import * as LOOK from './future.js?v=1';
 const LIDS = /^(calm|calm_square|surprised|cross|sad|stars)$/, cl = (v, a = 0, b = 1) => (v < a ? a : v > b ? b : v);
-export const HIGH = 1.7;   // (the top of Rob's head in the units of the joints; the helmet of the heroes ends at 1.84)
+export const HIGH = 1.7;   // (the top of the head of rob2.glb in the units of the joints; the helmet of the heroes ends at 1.84)
 
 export function makeHero({ E, gltf, hero, low = false, size = 1.6, seed = 5 }) {
   let src = null; gltf.scene.updateMatrixWorld(true); gltf.scene.traverse((o) => { if (o.isSkinnedMesh && !src) src = o.skeleton; }); const root = new THREE.Group(), body = new THREE.Group(), N = {}; root.name = hero.name || 'hero'; body.scale.setScalar(size / HIGH); root.add(body);

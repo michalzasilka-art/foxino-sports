@@ -201,5 +201,5 @@ if __name__ == '__main__':
     out = sys.argv[1]; names = sys.argv[2:] or ['bubble', 'dome', 'whale', 'whale2']
     for n in names:
         for fly in (False, True):
-            N, a, b = globals()[n](fly); N += [dict(name='seat_fox', parent='body', at=a), dict(name='seat_rob', parent='body', at=b)]; t = write_glb(os.path.join(out, 'van_%s%s.glb' % (n, '_fly' if fly else '')), N)
+            N, a, b = globals()[n](fly); N += [dict(name='seat_a', parent='body', at=a), dict(name='seat_b', parent='body', at=b)]; t = write_glb(os.path.join(out, 'van_%s%s.glb' % (n, '_fly' if fly else '')), N)
             if not fly: print(n, sum(t.values()), t)

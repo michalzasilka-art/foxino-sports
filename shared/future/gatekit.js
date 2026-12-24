@@ -1,15 +1,17 @@
-// TINY TEAM 2 · the word gate of the kit on top of G.gate (Coder 1, 23 Dec 2026). The rules, the solids and the cards stay those of play.js; what one SEES is Blender C's gate with the round doors, and Coder 5's gatelife.js moves it.
-//   const g = kitGate(G, K, { x, z, yaw, wall: 8, … })      the same options as G.gate(…)         g.T = the gate of play.js (a promise, as always)          in every picture:  g.tick(rdt)
+// FUTURE KIT · the word gate on top of the G.gate of a game (Coder 1, 23 Dec 2026). The rules, the solids and the cards are those of the game; what one SEES is the gate of kit.glb with the round doors (Blender C), and gatelife.js moves it.
+//   the game gives (host.js): view()      and in G: root, E, P, only(who, mesh), other(who), gate(o) -> T { state: 'idle' | 'ask' | 'no' | 'open', reader: 'a' | 'b', q: { words: [{ text }], correct }, plain }
+//   const g = kitGate(G, K, { x, z, yaw, wall: 8, … })      the same options as G.gate(…)         g.T = the gate of the game (a promise, as always)          in every picture:  g.tick(rdt)
 //   colours = the three doors. When the words are colours (T.plain) all three get the same neutral one
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { gateLife } from './gatelife.js?v=1';
-import { makeClay } from './forms.js?v=2';
-import { PEARL, SMOKE, USE } from './future.js?v=2';
-import { between } from './pieces.js?v=5';
-const HUES = [0xe23a2e, 0xffb01f, 0x2f6cf0], PLAIN = new THREE.Color(0xc9cde0), FONT = "Nunito, 'Segoe UI', sans-serif", SCALE = 2.03 / 2.5, HIDE = new THREE.MeshBasicMaterial({ visible: false }); HIDE.name = 'Future_none';   // (the doors of play.js stand 2.03 m apart, those of the model 2.5)
+import { makeClay } from './forms.js?v=1';
+import { PEARL, SMOKE, USE } from './future.js?v=1';
+import { between } from './pieces.js?v=1';
+import { host } from './host.js?v=1';
+const HUES = [0xe23a2e, 0xffb01f, 0x2f6cf0], PLAIN = new THREE.Color(0xc9cde0), FONT = "Nunito, 'Segoe UI', sans-serif", SCALE = 2.03 / 2.5, HIDE = new THREE.MeshBasicMaterial({ visible: false }); HIDE.name = 'Future_none';   // (the doors of a game stand 2.03 m apart, those of the model 2.5)
 const label = () => { const c = document.createElement('canvas'); c.width = 512; c.height = 160; const g = c.getContext('2d'), t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.flipY = false; const m = new THREE.MeshBasicMaterial({ map: t, fog: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6 }); m.name = 'Future_word';
   return { m, say(s) { if (s === m.userData.s) return; m.userData.s = s; g.fillStyle = '#f7faff'; g.fillRect(0, 0, 512, 160); let z = 118; g.font = `900 ${z}px ${FONT}`; while (z > 30 && g.measureText(s).width > 450) { z -= 4; g.font = `900 ${z}px ${FONT}`; } g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#1c2350'; g.fillText(s, 256, 86); t.needsUpdate = true; } }; };
-// what play.js makes brings warm lamps with a halo; in daylight they are white spots, so they stay out
+// what the game makes may bring warm lamps with a halo (G.mag); in daylight they are white spots, so they stay out
 export function plainLight(G, f) { const M = G.mag, q = { x: 0, y: 0, z: 0, k: 0, on: 0, with: [], base: [], set() {}, move() {}, tone() {} }, a = M && M.glow, b = M && M.lamp; if (M) { M.glow = () => ({ ...q }); M.lamp = () => ({ ...q, with: [{ ...q }] }); } try { return f(); } finally { if (M) { M.glow = a; M.lamp = b; } } }
 export function kitGate(G, K, o = {}) {
   const n0 = G.root.children.length, T = plainLight(G, () => G.gate(o)), old = G.root.children.slice(n0), store = new THREE.Group(); store.visible = false; store.userData.noWarm = true; G.root.add(store);
@@ -26,7 +28,7 @@ export function kitGate(G, K, o = {}) {
   const see = () => { const w = T.state === 'ask' ? G.other(T.reader) : null; signs.forEach((s, i) => { if (T.q && T.q.words[i]) s.w.say(T.q.words[i].text); const open = T.state === 'open' && T.q && T.q.correct === i; for (const m of s.W) { m.visible = !!w || open; G.only(w, m); } for (const m of s.Q) { m.visible = !open; G.only(w ? T.reader : null, m); } }); };
   return { T, root, life: L, tick(rdt) { const k = T.state + T.reader + (T.q ? T.q.before : ''); if (k !== was) { was = k; see(); if (plain !== !!T.plain) paint(!!T.plain); } L.mind(T, rdt, [G.P.a, G.P.b]);
     // it is not drawn for the lens it stands before (h: bit 0 = the only lens, bits 1 and 2 = the two halves; the layers of the core have the same bits)
-    const W = window.TT.view(), two = W.length > 1; let h = 0; W.forEach((v, i) => { if (between(v.cam.position, G.P[v.who].pos, wall)) h |= two ? 2 << i : 7; }); if (h !== hid) was = ''; if (!h && !hid) return; hid = h; if (me.mask < 0) return;
+    const W = host().view(), two = W.length > 1; let h = 0; W.forEach((v, i) => { if (between(v.cam.position, G.P[v.who].pos, wall)) h |= two ? 2 << i : 7; }); if (h !== hid) was = ''; if (!h && !hid) return; hid = h; if (me.mask < 0) return;
     for (const m of me.nearM) m.layers.mask = ((me.mask >> 3) || 1) & ~h; for (const m of me.farM) m.layers.mask = ((me.mask & 7) || 1) & ~h; for (const m of side) m.layers.mask = h ? 7 & ~h & (two ? 6 : 0) : 1;
     if (h) for (const s of signs) for (const m of [...s.W, ...s.Q]) m.layers.mask = (m.layers.mask === 1 && two ? 6 : m.layers.mask) & ~h; } };
 }

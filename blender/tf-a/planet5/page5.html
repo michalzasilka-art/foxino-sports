@@ -4,13 +4,13 @@
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { GLTFLoader } from '/penalty/lib/GLTFLoader.js';
 import { MeshoptDecoder } from '/adventures/lib/meshopt_decoder.module.js';
-import { makeDay, material, fit, dress, LIGHT, PLANETS } from '/tinyteam2/future.js?v=1';
+import { makeDay, material, fit, dress, LIGHT, LIGHTS as PLANETS } from '/shared/future/future.js?v=1';
 const R = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }), S = new THREE.Scene(), cam = new THREE.PerspectiveCamera(50, 1, 0.1, 900); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.toneMapping = THREE.NoToneMapping; document.body.append(R.domElement);
 const sun = new THREE.DirectionalLight(0xfff2dc, 1.55); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -24, right: 24, top: 26, bottom: -26, near: 1, far: 160 }); S.add(sun, sun.target); S.fog = new THREE.Fog(0xffffff, 38, 200);
 const E = { scene: S, sun, camera: cam, renderer: R, low: false, tris: 0 }, DAY = makeDay(E); Object.assign(window, { THREE, S, R, E, DAY, LIGHT, PLANETS, cam, sun, material, fit, K: {} });
 const COL = 0xff6f74, L = new GLTFLoader(); L.setMeshoptDecoder(MeshoptDecoder);
 window.MORE = async (url, o = {}) => { const g = await L.loadAsync(url + '?' + Date.now()); g.scene.updateMatrixWorld(true); fit(g.scene, { one: true, colour: COL, colours: o.colours, ground: o.ground, plain: /word|face|dome/ }); for (const n of [...g.scene.children]) K[n.name] = n; };
-await MORE('/tinyteam2/models/kit.glb', { colours: { 1: 0xe6d8d0, 2: 0xe6d8d0, 3: 0xe6d8d0 } }); await MORE('/tinyteam2/models/gadgets.glb', {}); await MORE('/rough5.glb');
-const F = await import('/tinyteam2/figs.js'); window.FIG = await F.makeFigures({ E, low: false }); for (const w of ['a', 'b']) dress(FIG[w].root, { keep: 1 }); window.TT = { S: { phase: 'picture' }, G: { data: {} } };
+await MORE('/shared/future/models/kit.glb', { colours: { 1: 0xe6d8d0, 2: 0xe6d8d0, 3: 0xe6d8d0 } }); await MORE('/shared/future/models/gadgets.glb', {}); await MORE('/rough5.glb');
+const F = await import('/shared/future/figs.js'); window.FIG = await F.makeFigures({ E, low: false }); for (const w of ['a', 'b']) dress(FIG[w].root, { keep: 1 }); window.TT = { S: { phase: 'picture' }, G: { data: {} } };
 (0, eval)('{' + await (await fetch('/scenes5.js?' + Date.now())).text() + '}'); window.READY = true;
 </script>

@@ -1,8 +1,8 @@
-// TINY TEAM 2 · the way in one look (Coder 1, 23 Dec 2026): small yellow arrows of light run over the floor from his feet to the next thing to do. Each player sees only his own; where nothing is to do there are none.
+// FUTURE KIT · the way in one look (Coder 1, 23 Dec 2026): small yellow arrows of light run over the floor from his feet to the next thing to do. Each player sees only his own; where nothing is to do there are none.
 //   const g = makeGuide(G, { area: (p) => 'c', links: { 'd>c': [[x, z], …], 'c>l': […] }, round: { x, z, r, in: 'c' }, goal: (w) => ({ x, z, in: 'l', stop: 2 }) or null });      in every picture: g.draw(rdt)
 //   area = in which part of the level a place lies; links = the points one passes between two parts (also used backwards); wide = so far beside the line of a link he still counts as on it (1.3 m); round = something in the middle one walks round; goal = where he should go now, stop = so many metres before it the arrows end
 import * as THREE from '/penalty/lib/three.module.min.js';
-import { material, WAY } from './future.js?v=2';
+import { material, WAY } from './future.js?v=1';
 const GAP = 1.9, STEP = 0.4, FAR = 15, V = new THREE.Vector3(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), M = new THREE.Matrix4(), sm = (t) => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
 // an arrow with a dark orange rim, so one sees it on white tiles too
 const arrow = () => { const g = new THREE.BufferGeometry(), p = [], n = [], c = [], I = [], add = (k, y, w, col) => { const o = p.length / 3, C = new THREE.Color(col); for (const [x, z] of [[-0.3, -0.2], [0, 0.1], [0.3, -0.2], [0.3, 0.02], [0, 0.32], [-0.3, 0.02]]) { p.push(x * k, y, (z - 0.06) * k * w + 0.06); n.push(0, 1, 0); C.toArray(c, c.length); } I.push(...[0, 5, 1, 5, 4, 1, 1, 4, 3, 1, 3, 2].map((i) => i + o)); }; add(1.24, 0, 1.2, 0xf08a00); add(1, 0.008, 1, WAY); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); g.setIndex(I); return g; };

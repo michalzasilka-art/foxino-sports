@@ -1,4 +1,4 @@
-// the heroes of models/heroes.glb (Blender A): one body, any colour, on any skeleton with the joints of sports/models/rob2. For every game: nothing here knows Tiny Team
+// FUTURE KIT · the heroes of models/heroes.glb (Blender A): one body, any colour, on any skeleton with the joints of sports/models/rob2. For every game
 // Who they are, with names and colours, says heroes.js
 //   const h = dressHero({ THREE, look, gltf, skeleton, line: 0xff2e22, marks: 'fins' | 'halo', eyes: 'calm', low, contour: true })       look = the module future.js (its material() and kindOf())
 //   parent.add(h.root)    root may hang anywhere in the scene, the skin follows the joints

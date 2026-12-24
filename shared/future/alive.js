@@ -1,5 +1,5 @@
-// TINY TEAM 2 · everything that ANSWERS and MOVES in a level (Coder 4, 23 Dec 2026): belts that carry, robot cooks, food without weight. One kit for all planets, one update for everything, every kind of part is ONE drawing.
-//   import { makeAlive } from '../alive.js?v=1';
+// FUTURE KIT · everything that ANSWERS and MOVES in a level (Coder 4, 23 Dec 2026): belts that carry, robot cooks, food without weight. One kit for all planets, one update for everything, every kind of part is ONE drawing.
+//   import { makeAlive, loadParts } from '/shared/future/alive.js?v=1';
 //   build(G)       const A = G.data.alive = makeAlive(G);   … A.belt(…), A.cook(…), A.float(…) …   A.done();      (done() last: it makes the drawings, so nothing is built in the middle of the game)
 //   update(G, dt)  G.data.alive.step(dt);         what counts in the game: belts carry players and things
 //   draw(G, rdt)   G.data.alive.draw(rdt);        what is only to look at (nothing is worked out or drawn that no lens sees)
@@ -23,8 +23,9 @@ import * as THREE from '/penalty/lib/three.module.min.js';
 import { GLTFLoader } from '/penalty/lib/GLTFLoader.js';
 import { MeshoptDecoder } from '/adventures/lib/meshopt_decoder.module.js';
 import { mergeGeometries } from '/penalty/lib/BufferGeometryUtils.js';
-import { full } from './future.js?v=2';
-import { more } from './alivemore.js?v=16';
+import { full } from './future.js?v=1';
+import { host } from './host.js?v=1';
+import { more } from './alivemore.js?v=1';
 
 const PI = Math.PI, TAU = PI * 2, cl = (v, a = 0, b = 1) => (v < a ? a : v > b ? b : v), sm = (t) => { t = cl(t); return t * t * (3 - 2 * t); }, mix = (a, b, t) => a + (b - a) * t, turn = (a, b) => { let d = (b - a) % TAU; if (d > PI) d -= TAU; if (d < -PI) d += TAU; return d; };
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), hash = (i) => { const a = Math.sin(i * 12.9898 + 4.1) * 43758.5453; return a - Math.floor(a); };
@@ -60,9 +61,9 @@ export function track(pts, r = 1.2, loop = false) {
 
 // the fine models: a GLB whose nodes are named like the parts here (chat, cfore, pot …), each around the same joint. Every node becomes one geometry; the material names (shell, colour, dark, metal, glow, matt, soft; F_ before them is fine) become the numbers of future.js
 //   makeAlive(G, { look: FUTURE, parts: partsOf(gltf.scene, FUTURE) })      a part that is not in the file stays as it is drawn here. Node_low = the lighter one for Low
-//   the easy way: const FINE = await loadParts(new URL('./models/alive.glb?v=2', import.meta.url).href, FUTURE, low);      makeAlive(G, { look: FUTURE, ...FINE })      (the file is read once; far = the _low parts, for what is more than 13 m away)
+//   the easy way: const FINE = await loadParts(null, FUTURE, low);  (null = models/alive.glb, or the address of your own file)      makeAlive(G, { look: FUTURE, ...FINE })      (the file is read once; far = the _low parts, for what is more than 13 m away)
 const FILES = new Map();
-export async function loadParts(url, F, low = false) { if (!FILES.has(url)) FILES.set(url, new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(url)); const r = (await FILES.get(url)).scene, far = partsOf(r, F, true); return low ? { parts: far } : { parts: partsOf(r, F), far }; }
+export async function loadParts(url, F, low = false) { url = url || new URL('./models/alive.glb?v=1', import.meta.url).href; if (!FILES.has(url)) FILES.set(url, new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(url)); const r = (await FILES.get(url)).scene, far = partsOf(r, F, true); return low ? { parts: far } : { parts: partsOf(r, F), far }; }
 export function partsOf(root, F, low = false) {
   const O = {}; root.updateMatrixWorld(true);
   for (const n of root.children.length === 1 && !root.children[0].isMesh ? root.children[0].children : root.children) { if (/_low$/.test(n.name)) continue; const own = (low && root.getObjectByName(n.name + '_low')) || n, inv = new THREE.Matrix4().copy(own.matrixWorld).invert(), l = [];
@@ -101,7 +102,7 @@ export function makeAlive(G, o = {}) {
 
   // ---------- what the lenses see
   const FR = [new THREE.Frustum(), new THREE.Frustum(), new THREE.Frustum()], ball3 = new THREE.Sphere(), SEE = [], EYE = [{}, {}, {}]; let nf = 0;
-  const lenses = () => { nf = 0; SEE.length = 0; const L = window.TT && window.TT.view ? window.TT.view() : []; for (const v of L) { if (nf > 1 || !v.cam) break; frus(v.cam); const c = v.cam.position, p = P[v.who]; if (p) SEE.push(c.x, c.y, c.z, p.pos.x - c.x, p.pos.y + 0.9 - c.y, p.pos.z - c.z); } if (A.eye) frus(A.eye); }, frus = (c) => { c.updateMatrixWorld(); const e = EYE[nf], p = c.matrixWorld.elements, t = Math.tan(c.fov * PI / 360) / 0.488; e.x = p[12]; e.y = p[13]; e.z = p[14]; e.k = t * t; FR[nf++].setFromProjectionMatrix(m4.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse)); };
+  const lenses = () => { nf = 0; SEE.length = 0; const T = host(), L = T && T.view ? T.view() : []; for (const v of L) { if (nf > 1 || !v.cam) break; frus(v.cam); const c = v.cam.position, p = P[v.who]; if (p) SEE.push(c.x, c.y, c.z, p.pos.x - c.x, p.pos.y + 0.9 - c.y, p.pos.z - c.z); } if (A.eye) frus(A.eye); }, frus = (c) => { c.updateMatrixWorld(); const e = EYE[nf], p = c.matrixWorld.elements, t = Math.tan(c.fov * PI / 360) / 0.488; e.x = p[12]; e.y = p[13]; e.z = p[14]; e.k = t * t; FR[nf++].setFromProjectionMatrix(m4.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse)); };
   //   r = how big it is; what would be smaller than about 5 points of a 640 high picture is not drawn. fresh = false: it adds to the last answer (a thing with two balls round it)
   let nearest = 0; const seen = (x, y, z, r, fresh = true) => { if (!nf) { BIT = 7; FAR = false; return true; } ball3.center.set(x, y, z); ball3.radius = r; if (fresh) { BIT = 0; nearest = 1e9; } for (let i = 0; i < nf; i++) { const e = EYE[i], dx = x - e.x, dy = y - e.y, dz = z - e.z, d = (dx * dx + dy * dy + dz * dz) * e.k; if (r * r > 0.000121 * d && FR[i].intersectsSphere(ball3)) { BIT |= 1 << i; if (d < nearest) nearest = d; } } FAR = nearest > (full() ? 36 : 100); return BIT > 0; };   // (FAR = more than 10 m from every lens that sees it: the rough twin)
 
@@ -320,7 +321,7 @@ export function makeAlive(G, o = {}) {
     // loose food nearer than 6 m and lower than 3 m over a player's feet (not more than about 25, otherwise one does not see where to go)
     loose(w = 'a', far = 6) { const p = P[w].pos; let n = 0; for (const c of CLOUDS) for (const t of c.L) if (Math.hypot(t.x - p.x, t.z - p.z) < far && t.y < p.y + 3) n++; return n; },
     // the rule "five things that react in every picture": what this player's lens sees within 14 m
-    five(w = 'a', far = 14) { const v = (window.TT.view() || []).find((x) => x.who === w); if (!v || G.S.film) return -1; const f = new THREE.Frustum().setFromProjectionMatrix(m4.multiplyMatrices(v.cam.projectionMatrix, v.cam.matrixWorldInverse)), p = P[w].pos, ok = (x, y, z) => Math.hypot(x - p.x, z - p.z) < far && f.containsPoint(v1.set(x, y, z)); let n = 0; for (const b of BELTS) { let on = false; for (let s = 0; s < b.len; s += 0.5) { b.way.pose(s, pz); if (ok(pz.x, pz.y, pz.z)) { on = true; break; } } n += on; for (const t of b.load) n += ok(t.x, t.y, t.z); } for (const c of CLOUDS) for (const t of c.L) n += ok(t.x, t.y, t.z); for (const c of COOKS) n += ok(c.x, c.y + 1.4, c.z); for (const q of POTS) n += ok(q.x, q.y + 0.2, q.z); for (const j of JETS) n += ok(j.x, j.y + 0.3, j.z); for (const l of [A.stools, A.stand, A.doors, A.buttons, A.shakers, A.signs, A.lamps]) for (const q of l) n += ok(q.x, q.y + (q.len ? -q.len : 0.3), q.z); return n; },
+    five(w = 'a', far = 14) { const v = (host().view() || []).find((x) => x.who === w); if (!v || G.S.film) return -1; const f = new THREE.Frustum().setFromProjectionMatrix(m4.multiplyMatrices(v.cam.projectionMatrix, v.cam.matrixWorldInverse)), p = P[w].pos, ok = (x, y, z) => Math.hypot(x - p.x, z - p.z) < far && f.containsPoint(v1.set(x, y, z)); let n = 0; for (const b of BELTS) { let on = false; for (let s = 0; s < b.len; s += 0.5) { b.way.pose(s, pz); if (ok(pz.x, pz.y, pz.z)) { on = true; break; } } n += on; for (const t of b.load) n += ok(t.x, t.y, t.z); } for (const c of CLOUDS) for (const t of c.L) n += ok(t.x, t.y, t.z); for (const c of COOKS) n += ok(c.x, c.y + 1.4, c.z); for (const q of POTS) n += ok(q.x, q.y + 0.2, q.z); for (const j of JETS) n += ok(j.x, j.y + 0.3, j.z); for (const l of [A.stools, A.stand, A.doors, A.buttons, A.shakers, A.signs, A.lamps]) for (const q of l) n += ok(q.x, q.y + (q.len ? -q.len : 0.3), q.z); return n; },
   };
   Object.assign(A, more({ G, A, C, P, PEOPLE, GEO, GEAR: o, low, need, part, put, put9, bone, seen, clear: () => { BIT = 0; }, away, bump, squash, puff, snd, near2, under, STEP, DRAW, HEAR, hover, F, MATS, mat, col, join, at, turned, ball, rbox, now: () => clock, glow: o.glow }));
   return A;

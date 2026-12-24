@@ -1,8 +1,8 @@
-// TINY TEAM · small pictures drawn by code (23 Dec 2026, Coder 3): the eight levels, the powers, the two heads, star, lock, bell. No files, no letters in them.
-//   import { icon, drawIcon, ICONS } from './icons.js?v=3';
+// FUTURE KIT · small pictures drawn by code (23 Dec 2026, Coder 3): things, powers, heads, star, lock, bell. No files, no letters in them. A picture of your own: ICONS.boat = (g) => { … } in a square of 100 x 100
+//   import { icon, drawIcon, ICONS } from './icons.js?v=1';
 //   el.appendChild(icon('rope', 48));          a canvas, sharp on every screen (48 = its size on the page)
 //   drawIcon(g, 'duck', x, y, size);           into a canvas of your own: x, y = its middle
-// Levels: breakfast sink search train duck fan plane clock · powers: rope spring hot cold torch lantern magnet switch speed paddleL paddleR net bubble glue wind steer updown all
+// Things: breakfast sink search train duck fan plane clock · powers: rope spring hot cold torch lantern magnet switch speed paddleL paddleR net bubble glue wind steer updown all
 // · heads: fox rob, and a white robot in any colour: 'robot fins #f0382c', 'robot halo #2a62f0', 'robot none #18c95a' · others: star starOff lock bell horn check
 const TAU = Math.PI * 2, INK = '#4a2a22';
 const el = (g, x, y, rx, ry, c, a = 0) => { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, rx, ry ?? rx, a, 0, TAU); g.fill(); };

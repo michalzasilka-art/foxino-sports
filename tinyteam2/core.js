@@ -5,7 +5,7 @@
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { makeStage } from '/sports/toy/toystage.js?v=2';
 import { toyWorld, applyToy, makeBlobs, PALETTE } from '/sports/toy/toykit.js?v=4';
-import { material as toyMaterial, roundBox, paint, makeNight, dress, LIGHT } from './look.js?v=5';   // (the old rooms; planets with sky: [...] use future.js)
+import { material as toyMaterial, roundBox, paint, makeNight, dress, LIGHT } from './look.js?v=5'; import * as OLDLOOK from './look.js?v=5';   // (the old rooms; planets with sky: [...] use future.js)
 //   // (the magical look: every material, the lamps and the glow)
 import { makeToyFx } from '/sports/toy/toyfx.js?v=5';
 import { makeScreens, toyPage } from '/sports/toy/toyui.js?v=2';
@@ -19,13 +19,15 @@ import { makeWorld, MOVE } from './phys.js?v=1';
 import { makeInput, KEYS } from './input.js?v=2';
 import { makeNet } from './net.js?v=3';
 import { makeHud, makeRoomScreen, WHO, FACE, STAR, esc, named } from './ui.js?v=8';
-import { PAIR } from './heroes.js?v=1';
-import { makeFigures } from './figs.js?v=6';
+import { PAIR } from '/shared/future/heroes.js?v=1';
+import { makeFigures } from '/shared/future/figs.js?v=1';
 import { makeGate, makeDuel, makeSign, makeWall } from './play.js?v=11';
-import { makeScatter } from './scatter.js?v=2';
+import { makeScatter } from '/shared/future/scatter.js?v=1';
 import { startScene, loadStart } from './start.js?v=9';
-import { makeDay, dress as dressDay, LIGHT as LIGHT2 } from './future.js?v=2';
-import { skin } from './skin.js?v=2';
+import { makeDay, dress as dressDay, LIGHT as LIGHT2 } from '/shared/future/future.js?v=1';
+import { setGame } from '/shared/future/host.js?v=1';
+import './days.js?v=1';
+import { skin } from './skin.js?v=3';
 import { LEVELS, MAPFILE } from './levels.js?v=16';
 import { makeSound } from './sound.js?v=3';
 
@@ -43,7 +45,7 @@ E.room = (n) => { const r = ROOMS[n] ? n : 'kitchen', el = Math.sin(ROOMS[r].sun
 // Every change of the room makes the reflections anew from its sky (mood.js), with two small shaders of three.js that are thrown away right after it: building them again stopped the click on ONE COMPUTER for 60 to 230 ms.
 // One pair is kept here (the same shader is only built once as long as somebody has it); its pictures are given back at once
 try { const pm = new THREE.PMREMGenerator(renderer), sc = new THREE.Scene(), box = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial({ side: THREE.BackSide, depthWrite: false, depthTest: false })); box.frustumCulled = false; sc.add(box); pm.fromScene(sc, 0, 0.1, 200).dispose(); if (pm._pingPongRenderTarget) pm._pingPongRenderTarget.dispose(); E.keep = [pm, box]; } catch (e) { /* then they are built each time, as before */ }
-skin(); { const h = $('startTitle'); h.innerHTML = 'TINY <b>TEAM</b>'; } const DAY = makeDay(E, { low }); let START = null, day = false;   // (the light of a planet: future.js; day = it is on, the rooms of the old house stay switched off)
+skin(); { const h = $('startTitle'); h.innerHTML = 'TINY <b>TEAM</b>'; } const DAY = makeDay(E, { low, who: [0x5a2fc0, 0x22a6c4] }); let START = null, day = false;   // (the light of a planet: future.js; day = it is on, the rooms of the old house stay switched off)
 // The shaders of everything in the scene, all at once in the background, before a picture needs them: a picture that needs one waits for it, one after the other (2.3 s of the 10 s until the start page on a slow phone).
 // all = also for the plain way of drawing (a phone that is too slow for shadows goes there)
 const states = () => postStates(renderer, E.post.GFX, () => E.post.target()), rest = (ms) => new Promise((r) => setTimeout(r, ms)); if (QS.get('live') === '1' || !/^(localhost|127\.)/.test(location.hostname)) renderer.debug.checkShaderErrors = false;   // (asking for errors makes the page wait for the graphics chip; on the test server they are still asked for)
@@ -119,7 +121,7 @@ const G = { DAY, THREE, E, W, P, FIG, S, HUD, NET, fx: FX, sfx, snd: SND, MOVE, 
   // a test bot: a list of places [{ x, z (or to: () => a place that moves), near, jump, power, grab, wait, until, hop }], done one after the other
   bot(w, l) { BOT[w] = l.map((x) => ({ ...x })); }, get botDone() { return !(BOT.a || []).length && !(BOT.b || []).length; } };
 { const st = E.step; E.step = (t, f) => st(Math.max(0, t), f); }   // (the first picture after a long load can come "before" the clock was started: a step back in time threw the lens millions of metres away, and it needed half a second to come back)
-scene.add(G.root); window.TT = { G, E, S, P, W, IN, NET, HUD, WD, UI, THREE, FIG };
+scene.add(G.root); window.TT = { G, E, S, P, W, IN, NET, HUD, WD, UI, THREE, FIG, look: () => (S.level && !S.level.sky && S.phase !== 'menu' && S.phase !== 'map' ? OLDLOOK : null) }; setGame(window.TT);   // (what the shared files may know of this game: host.js. look = the light of the old rooms, null = the one of the planets)
 
 function solid(kind, o) {
   const s = { kind, n: ++SID, x: o.x || 0, y: o.y || 0, z: o.z || 0, w: o.w ?? 1, h: o.h ?? 1, d: o.d ?? o.w ?? 1, r: o.r ?? 0.5, yaw: o.yaw || 0, solid: o.solid !== false, cam: o.cam ?? (o.mesh === false ? false : undefined), safe: o.safe ?? (o.slide ? false : undefined), slide: o.slide }; let m = o.mesh;   // (an invisible wall does not stop the lens)

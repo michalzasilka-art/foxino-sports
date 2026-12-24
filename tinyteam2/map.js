@@ -8,18 +8,18 @@
 //   M.near = the level at whose planet the van is (or null) · M.root = everything
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { makeBlobs } from '/sports/toy/toykit.js?v=4';
-import { PLANETS, USE, WAY, PEARL, SMOKE, STEEL, material, LIGHT, CSS as GLASS } from './future.js?v=2';
-import { makeClay } from './forms.js?v=2';
-import { loadSpace } from './space.js?v=2';
-import { makeDrift } from './drift.js?v=2';
-import { makeJets } from './jets.js?v=1';
-import { makeBips, COLOURS as SUITS } from './bips.js?v=2';
-import { PAIR } from './heroes.js?v=1';
-import { icon, drawIcon } from './icons.js?v=3';
+import { USE, WAY, PEARL, SMOKE, STEEL, material, LIGHT } from '/shared/future/future.js?v=1';
+import { CSS as GLASS } from '/shared/future/glass.js?v=1';
+import { makeClay } from '/shared/future/forms.js?v=1';
+import { loadPlanets } from './planets.js?v=1';
+import './days.js?v=1';
+import { makeDrift } from '/shared/future/drift.js?v=1';
+import { makeJets } from '/shared/future/jets.js?v=1';
+import { makeBips, COLOURS as SUITS } from '/shared/future/bips.js?v=1';
+import { PAIR } from '/shared/future/heroes.js?v=1';
+import { icon, drawIcon } from '/shared/future/icons.js?v=1';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), PI = Math.PI, sm = (t) => { t = cl(t); return t * t * (3 - 2 * t); }, lerp = (a, b, t) => a + (b - a) * t, wrap = (a) => { while (a > PI) a -= 2 * PI; while (a < -PI) a += 2 * PI; return a; };
-// the light out here: deeper blue than on a planet, more stars, the horizon still bright
-PLANETS.galaxy = { sky: [0x1a0c5e, 0x4046d8, 0x9fc4ff, 0xcfdcff], stars: 1.15, sun: [0xfff4e2, 2.55, 150, 50], shade: [0x9db0ff, 0xd9d0ee], fog: [70, 330], strong: 0xe8402c, ground: 0xd8d4ec, big: { at: [30, 13], r: 10, tones: [0xffe9d2, 0xf7b48e, 0xffd9b8, 0xe58a74], air: 0xbfe0ff, ring: [1.32, 2.25, 0xfff2dc, 0xd9b8f0], tilt: [0.36, 0.17] }, moons: [[-36, 24, 2.4, 0xd9e6ff], [-22, 15, 1.0, 0xffd6c0]] };
 
 // ---------- the eight planets. c = the middle of the air round it, r = how far one can fly there, p = the planet itself, open = it can be played (a level with sky: [...] is open by itself)
 const P2 = (a, an, b, bn) => ({ a: { id: a, name: an, icon: a }, b: { id: b, name: bn, icon: b } });
@@ -57,7 +57,7 @@ const FONT = 'Fredoka, Nunito, system-ui, sans-serif', CSS = GLASS + `
 
 export async function makeMap({ E, levels = [], low = E.low, onPlay = () => {}, snd = null, onTap = null, DAY = null, figs = null }) {
   const LV = LEVELS.map((d, i) => { const o = levels.find((l) => l && l.id === d.id) || {}, own = !!o.id && (!!d.open || !!(o.level && o.level.sky)), ready = own, P = own ? o.powers || {} : {}; return { ...d, n: i + 1, ready, name: own ? o.name || d.name : d.name, need: d.need, powers: { a: { ...d.powers.a, ...(P.a || {}) }, b: { ...d.powers.b, ...(P.b || {}) } } }; }), TOTAL = LV.filter((l) => l.ready).length * 3;
-  const root = new THREE.Group(); root.name = 'ttmap'; const play = (n, k, o) => { if (snd) snd.play(n, k, o); }, SP = await loadSpace({ low });
+  const root = new THREE.Group(); root.name = 'ttmap'; const play = (n, k, o) => { if (snd) snd.play(n, k, o); }, SP = await loadPlanets({ low });
 
   // ---------- what stands and flies: the planets, the whale, the van with the two in it, their two lines of light
   const planets = LV.map((l) => { const p = SP.planet(l.id); p.root.position.set(...l.p); p.root.rotation.y = l.id === 'l1' ? 0.42 : 0; root.add(p.root); return p; });

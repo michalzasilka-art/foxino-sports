@@ -1,5 +1,5 @@
-// TINY TEAM 2 · planet 2 HOT & COLD: the zip that closes behind the slider (Blender C, 23 Dec 2026). Models: models/hotcold.glb, guide: blender/tf-c/planet2/HOTCOLD.md
-//   const zip = makeZip(K, ['start', 'closed', 'closed', 'bend-left', 'closed', 'closed', 'end'], { x: 0, y: 0, z: 0, low });      K = makeKit(scene of hotcold.glb). The zip runs from z towards +z; 'bend-left' goes 4 m to +x, 'bend-right' 4 m to -x
+// FUTURE KIT · two halves of the ground that a zip closes behind the slider (Blender C, 23 Dec 2026). The pieces come out of a GLB of yours: nodes zip-start, zip-closed, zip-open, zip-bend-left, zip-half, zip-end … (4 or 8 m long, the light form = the same name with -far, for Low -low); in each piece the left half (+x) is a node whose name ends with -left or -hot, the right half one with -right or -cold. How such a set is built: blender/tf-c/planet2/HOTCOLD.md
+//   const zip = makeZip(K, ['start', 'closed', 'closed', 'bend-left', 'closed', 'closed', 'end'], { x: 0, y: 0, z: 0, low });      K = makeKit(the scene of your GLB) (kit.js). The zip runs from z towards +z; 'bend-left' goes 4 m to +x, 'bend-right' 4 m to -x
 //   scene.add(zip.root);
 //   zip.set(p);                  the slider stands at p metres from the start: closed before him, open behind him. Costs work only for the two or three pieces near him
 //   zip.place(p) -> { x, y, z, turn }        for the slider: slider.position.set(x, y, z); slider.rotation.y = turn
@@ -7,7 +7,7 @@
 //   zip.hole(x, z) -> true                   here is nothing under the feet: the open part between the two halves
 //   zip.first, zip.last, zip.length          the slider can go from first to last; at last everything is closed
 //   lowForms(scene)              ONLY in Low, before makeKit: every piece moves one step down (near = the middle form, far = the light one). Gives the scene back
-import { fit } from './future.js?v=2';
+import { fit } from './future.js?v=1';
 
 const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 export const ZIP = { open: 4, hem: 2, half: 8, before: 1.6, after: 6.4 };   // open: metres each side moves; hem: where the hem lies when it is closed; half: how far the ground goes; the sides part from p - before to p + after
@@ -25,7 +25,7 @@ export function makeZip(K, list, { x = 0, y = 0, z = 0, open = ZIP.open, ground,
   // a piece whose points move: only sideways, the ground's far edge stays where it is
   const soft = (m, f) => { const g = K.scene.getObjectByName('zip-' + m.n + (f ? '-far' : '')).clone(true); g.position.set(0, 0, 0); fit(g, { one: true, colours: {}, ground }); g.position.set(x + m.off, y, z + (m.a + m.b) / 2); const S = []; m.F[f] = { g, S };
     g.updateMatrixWorld(true); const inv = g.matrixWorld.clone().invert(), v = g.position.clone();
-    g.traverse((q) => { if (!q.isMesh) return; q.geometry = q.geometry.clone(); q.geometry.computeBoundingSphere(); q.geometry.boundingSphere.radius += open + 1; const P = q.geometry.attributes.position, T = inv.clone().multiply(q.matrixWorld), sg = (() => { for (let o = q; o; o = o.parent) { if (/-hot$/.test(o.name)) return 1; if (/-cold$/.test(o.name)) return -1; } return 0; })(); if (!sg) return;
+    g.traverse((q) => { if (!q.isMesh) return; q.geometry = q.geometry.clone(); q.geometry.computeBoundingSphere(); q.geometry.boundingSphere.radius += open + 1; const P = q.geometry.attributes.position, T = inv.clone().multiply(q.matrixWorld), sg = (() => { for (let o = q; o; o = o.parent) { if (/-(hot|left)$/.test(o.name)) return 1; if (/-(cold|right)$/.test(o.name)) return -1; } return 0; })(); if (!sg) return;
       const L = []; for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(T); const s = v.z + (m.a + m.b) / 2, d = Math.abs(v.x + m.off - lineAt(s)); if (!(d > 3.5 && v.y > -0.05)) L.push(i, P.getX(i), s); } S.push({ P, L, sg }); });
     root.add(g); };
   const zip = { root, length: len, first: A + ZIP.before, last: E + ZIP.before, modules: M, get p() { return p; },

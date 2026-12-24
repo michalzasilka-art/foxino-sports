@@ -1,4 +1,4 @@
-// TINY TEAM 2 · the one wide picture of a great moment (Coder 4, 23 Dec 2026): both players in one lens, the open roof, the kitchen that drifts through space
+// FUTURE KIT · the one wide picture of a great moment (Coder 4, 23 Dec 2026): both players in one lens, a house whose roof opens and which drifts through space
 //   const w = makeWide(G, { x: 0, z: 3, r: 7.6, y0: 0, y1: 7.6, yaw: 0, cut: -4.4, sky: [sky], also: () => [item.pos, …] });
 //   w.start()   w.play(t, dt, cam)   every picture, t = seconds since the start (the same three numbers as in G.film)   w.stop()   the sky comes to rest
 // First it stands low and looks up while the roof opens, then it rises back until everything fits; after 3 s it goes as near as both players (and the things of also()) allow. It hardly turns: up on the stick stays "into the picture".

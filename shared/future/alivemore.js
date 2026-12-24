@@ -1,4 +1,4 @@
-// TINY TEAM 2 · the smaller things that answer (Coder 4, 23 Dec 2026). They belong to alive.js: makeAlive(G) gives them all on the same A, with the same one update and one drawing for every kind of part.
+// FUTURE KIT · the smaller things that answer (Coder 4, 23 Dec 2026). They belong to alive.js: makeAlive(G) gives them all on the same A, with the same one update and one drawing for every kind of part.
 //
 // STOOLS   A.stool({ x, y, z, h: 0.62 })           one runs past: it spins. One stands on it: one turns with it
 // GLASSES  A.glasses({ from: [x, y, z], to: [x, y, z], n: 8, kind: 'glass' | 'salt' | 'plate' })      a row that rings like a scale when one runs along it; they wobble and stand up again

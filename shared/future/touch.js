@@ -1,12 +1,12 @@
-// TINY TEAM 2 · both hands on a thing (Coder 5; the things and the numbers of the hands: Blender E, models/touch.glb and "touch", "left", "hold" in gadgets.json).
+// FUTURE KIT · both hands on a thing (Coder 5; the things and the numbers of the hands: Blender E, models/touch.glb and "touch", "left", "hold" in gadgets.json).
 // figs.js uses it. For a level:
 //   const T = FIG.thing('wheel' | 'lever' | 'key' | 'tray' | 'handle', 'a' | 'b' | colour)   -> { mesh, node, v, set(v) }   put T.mesh into the level (front = -z: he stands there and looks to +z); T.set(v) turns it (wheel: any angle, lever -0.38 .. 0.18, key -0.4 .. 0.4)
 //   FIG.a.both(T)       he steps in front of it and takes it with both hands; from now on hands, arms and body follow it wherever it goes and however it turns. The wheel: one hand after the other takes the next grip
 //   FIG.a.both(null)    he lets go         FIG.a.held = 0..1: how firmly he has it (above 0.9 he may turn it)
-//   the tray is for two: each of them takes the end he stands at. The handle: he hangs on it and swings; the engine puts him under it (p.pos about 1.6 m below, 1.2 m for a body with Foxino's hands) and says he is not on the ground
+//   the tray is for two: each of them takes the end he stands at. The handle: he hangs on it and swings; the engine puts him under it (p.pos about 1.6 m below, 1.2 m for the body 'fox') and says he is not on the ground
 //   call it on both devices in the same way (from the state of the level); nothing goes over the net
 import * as THREE from '/penalty/lib/three.module.min.js';
-import { pose, wrap, REST } from './acting.js?v=2';
+import { pose, wrap, REST } from './acting.js?v=1';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Q = () => new THREE.Quaternion(), cl = (v, a = 0, b = 1) => (v < a ? a : v > b ? b : v), sm = (t) => { t = cl(t); return t * t * (3 - 2 * t); }, AY = V(0, 1, 0), AZ = V(0, 0, 1), DOWN = V(0, -1, 0), D = Math.PI / 180;
 const HANG = pose({ FL: [0.16, -0.8, 0.22, 30], FR: [0.14, -0.92, -0.06, 40] }), OPEN = pose({ g: 0.12 }), REGRIP = 0.2, LIM = 0.6;
 

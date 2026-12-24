@@ -1,4 +1,4 @@
-// TINY TEAM 2 · hundreds of small things that roll and scatter (Coder 2, 23 Dec 2026). Pure numbers, no picture: runs in Node too (tests/crumbs.test.mjs). The picture is scatter.js
+// FUTURE KIT · hundreds of small things that roll and scatter (Coder 2, 23 Dec 2026). Pure numbers, no picture: runs in Node too (tests/crumbs.test.mjs). The picture is scatter.js
 // Everything is a ball with its own size. They lie asleep until somebody runs through, twirls or lands near them; they bounce, roll down ramps, push each other and fall asleep again.
 //   const C = makeCrumbs(W, { max: 600, awake: 300, weight: 1, deep: -9 });      W = the solids of phys.js
 //   C.put(x, y, z, r)  -> its number      C.step(dt, people)  people = [{ pos, vel, ground, out, twirl }]      C.blast({ x, y, z }, radius, speed)      C.pull({ x, y, z }, radius, speed, dt)  they come nearer

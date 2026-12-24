@@ -1,22 +1,22 @@
 // TINY TEAM 2 · the little scene behind the start screen (Coder 3, 23 Dec 2026): the two on a platform in the morning light, their van hovers beside them and blinks, planet 1 is close, far behind sleeps the mother whale.
 // Only to look at. The lens stands at z = -5.4 and looks to +z (its left is +x). The core calls:
-//   await loadStart({ low });                       while the loading screen is up: van, planets, whale (space.js) and the platform kit
+//   await loadStart({ low });                       while the loading screen is up: van, planets, whale (planets.js) and the platform kit
 //   const ST = startScene(G, { DAY, low });         opens the day by itself, adds everything to G (the next level clears it)
 //   ST.idle(rdt, { P, FIG, BL });                   every picture of the menu: it puts the two and the lens in their places          ST.close();   before the level is cleared
 import * as THREE from '/penalty/lib/three.module.min.js';
-import { loadSpace } from './space.js?v=2';
-import { loadKit } from './kit.js?v=3';
-import { makeDrift } from './drift.js?v=2';
-import { makeJets } from './jets.js?v=1';
-import { makeBips } from './bips.js?v=2';
-import { material } from './future.js?v=2';
-import { PAIR } from './heroes.js?v=1';
+import { loadPlanets } from './planets.js?v=1';
+import { loadKit } from '/shared/future/kit.js?v=1';
+import { makeDrift } from '/shared/future/drift.js?v=1';
+import { makeJets } from '/shared/future/jets.js?v=1';
+import { makeBips } from '/shared/future/bips.js?v=1';
+import { material } from '/shared/future/future.js?v=1';
+import { PAIR } from '/shared/future/heroes.js?v=1';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), PI = Math.PI;
 export const AREA = { x: -16, z: -9, w: 32, d: 40 };
 const NAP = [0, 2.6, -0.95];   // where the green Bip sleeps on the van
 let SP = null;
-export async function loadStart({ low = false } = {}) { SP = await loadSpace({ low }); return SP; }
+export async function loadStart({ low = false } = {}) { SP = await loadPlanets({ low }); return SP; }
 
 export function startScene(G, { DAY, low = false } = {}) {
   const E = G.E, own = new THREE.Group(); own.name = 'start'; G.add(own); DAY.open('diner1', { turn: 180, planet: [24, 17] });

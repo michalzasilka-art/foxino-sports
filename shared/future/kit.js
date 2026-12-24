@@ -1,4 +1,4 @@
-// TINY TEAM 2 · the platform kit of Blender C (models/kit.glb, guide: blender/tf-c/KIT.md) in the light of future.js (Coder 3, 23 Dec 2026)
+// FUTURE KIT · the platform kit (models/kit.glb by Blender C, guide: blender/tf-c/KIT.md) in the light of future.js (Coder 3, 23 Dec 2026)
 //   const K = await loadKit({ low, accent: DAY.def.strong });
 //   const f = K.floor({ x, y, z, w: 7, d: 6, way: 3 })   a platform of any size from 1 x 1 m on (x, z = its middle, y = the TOP): corners, edges, middle, engines. One line of light runs round it. It can fly: f.move(x, y, z, yaw)  .show(on)  .tint(colour)
 //   K.add('tile-2', { x, y, z, yaw, way, color })        one piece: tiles, ramps, paths, slides, rails, pipes, engines, studs … -> a handle: .move(x, y, z, yaw)  .show(true | false)  .tint(colour)
@@ -10,7 +10,7 @@
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { GLTFLoader } from '/penalty/lib/GLTFLoader.js';
 import { MeshoptDecoder } from '/adventures/lib/meshopt_decoder.module.js';
-import { material, fit, join, full, LIGHT, PEARL } from './future.js?v=2';
+import { material, fit, join, full, LIGHT, PEARL } from './future.js?v=1';
 
 const FLOOR = /^(tile|round|long|floor|path|ramp|slide)-?/, PLAIN = /word|face/, NOCAST = /^button|word|face|eye|stalk|-way|bubble/, PI = Math.PI;   // (small or flat: no shadow)
 const files = new Map();   // (every file is read once for all levels)
@@ -59,7 +59,7 @@ export function makeKit(scene, { low = false, accent = 0xe8402c, ground = 0xe9e4
     // on which numbered floor is this place?
     at(x, y, z) { let best = null; const see = (h, w, d, y1) => { const dx = x - h.x, dz = z - h.z, cs = Math.cos(h.yaw), sn = Math.sin(h.yaw), a = dx * cs - dz * sn, b = dx * sn + dz * cs; if (h.way >= 0 && Math.abs(a) <= w / 2 && Math.abs(b) <= d / 2 && y > h.y - 0.6 && y < h.y + y1 + 0.8 && (!best || h.way > best.way)) best = h; };
       for (const r of K.rects) if (r.seen) see(r, r.w, r.d, 0); for (const h of all) if (h.seen && !h.part && FLOOR.test(h.name)) see(h, size(h.p, 'x') * h.sx, size(h.p, 'z') * h.sz, Math.max(0, h.p.box.max.y)); return best; },
-    // cams = [the lens] or, in split screen, [Foxino's lens, Rob's lens]
+    // cams = [the lens] or, in split screen, [the lens of a, the lens of b]
     update(dt, who = [], cams = []) { let best = -99; for (const w of who) { const h = w && K.at(w.x, w.y, w.z); if (h && h.way > best) best = h.way; } if (best > -90) LIGHT.uCur.value = K.front = best; apart = who.length > 1 && !!who[0] && !!who[1] && Math.hypot(who[0].x - who[1].x, who[0].y - who[1].y, who[0].z - who[1].z) > 15.5; if (two !== cams.length > 1) wait = 0; cams.forEach((k, i) => { const e = k.position, o = eye[i]; if (o.distanceToSquared(e) > 9) wait = 0; o.copy(e); });   /* (the lens jumped: what was near is far now) */ if (full() !== fuller) { fuller = !fuller; wait = 0; } if ((wait -= dt) <= 0) { wait = 0.15; K.sort(cams); }
       for (const t of K.things) if (t.far && t.far.visible && t.g.visible) for (const [a, b, m, n] of t.pairs) { b.position.copy(a.position); b.quaternion.copy(a.quaternion); b.scale.copy(a.scale); b.visible = a.visible; if (a.isMesh && b.isMesh && PLAIN.test(a.name)) b.material = a.material; if (m && n) for (let i = 0; i < n.morphTargetInfluences.length; i++) n.morphTargetInfluences[i] = m.morphTargetInfluences[i] || 0; } },
     // near or far form, seen or not: worked out seven times a second, with room to spare at the sides

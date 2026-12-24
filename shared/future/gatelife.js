@@ -1,4 +1,4 @@
-// TINY TEAM 2 · the life of THE WORD GATE (Coder 5, 23 Dec 2026; the model: Blender C, models/kit.glb, node "gate", see tinyteam/future/c/KIT.md). Its three doors are eyelids that sleep with a smile, two eyes stand on stalks between them.
+// FUTURE KIT · the life of THE WORD GATE (Coder 5, 23 Dec 2026; the model: Blender C, models/kit.glb, node "gate", see blender/tf-c/KIT.md). Its three doors are eyelids that sleep with a smile, two eyes stand on stalks between them.
 //   const L = gateLife(root)                root = the node "gate" (or its clone; "gate-far" works too: it has no eyes). It looks to -z; the middles of the doors are at x 2.5, 0, -2.5
 //   L.mind(T, dt, people)                   once a picture: T = the gate of G.gate (its state 'idle' | 'ask' | 'no' | 'open', T.q.correct, T.away), people = [P.a, P.b]. That is all a level needs
 //   or by hand:  L.wake()   L.sleep()   L.right(i)   L.wrong(i)   L.tick(dt, people)         i = 0, 1, 2
