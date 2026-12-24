@@ -8,7 +8,7 @@
 //   back(true) = he is back, but his page is new: the host opens the level again for both (the guest waits until it does)
 // Quiet: nothing was heard for 2.5 s (tunnel, screen locked). He has 45 s to come back (a guest with a code dials again by himself), then the partner counts as lost and the game goes on ALONE.
 import { MP } from '/sports/mp.js?v=3';
-import { WayPeer } from '/shared/future/waypeer.js?v=1';   // (24 Dec 2026: as PeerJS, but through every network: two homes, Wi-Fi and mobile data)
+import { WayPeer } from '/shared/future/waypeer.js?v=2';   // (24 Dec 2026: as PeerJS, but through every network: two homes, Wi-Fi and mobile data)
 const Q = new URLSearchParams(location.search), LOCAL = Q.get('net') === 'local', LAG = +Q.get('mplag') || 0, LOSS = (+Q.get('mploss') || 0) / 100, PRE = 'fugio-tiny-', WAIT = 45, QUIET = 4;   // (45: a phone that was reloaded on slow Wi-Fi needs up to 20 s; who does not want to wait presses ALONE)
 const none = () => {};
 
