@@ -1,7 +1,7 @@
 // TINY TEAM 2 · planet 8 · THE GRUMPY CLOCKWORK: the first picture (the tiny van lands, the lens flies over the loose wheels and the book to his sleeping face), his waking up, the twelve bells (one wide picture; both can still jump) and the end of the whole game (time runs forward, he laughs, all planets come up like the figures of a giant clock) (Coder 1, 24 Dec 2026).
 // Everything here is only a lens and what is in the level anyway, so a film loads nothing. The van: Blender D (space.js), the planets: planets.js (the map has them loaded already).
 import * as THREE from '/penalty/lib/three.module.min.js';
-import { loadPlanets } from '../planets.js?v=3';
+import { loadPlanets } from '../planets.js?v=4';
 import { makeEnd, friends } from '../ends.js?v=13';
 import { PLACES as P0 } from './clockwork.js?v=3';
 import { HUG } from '/shared/future/figs.js?v=5';

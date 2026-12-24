@@ -31,7 +31,7 @@ import { makeCourse, check as checkTask, fits, misspell, rng as dice } from '/sh
 import { show, speak, hasVoice, voiceReady, picOf, hasPic, onVoice } from '/shared/future/show.js?v=3';   // (how a word looks and sounds: Coder 3)
 import { makeTurned } from '/shared/future/turned.js?v=2';
 import { makeRide } from '/shared/future/ride.js?v=2';
-import { startScene, loadStart } from './start.js?v=13';
+import { startScene, loadStart } from './start.js?v=14';
 import { makeDay, dress as dressDay, LIGHT as LIGHT2 } from '/shared/future/future.js?v=1';
 import { setGame } from '/shared/future/host.js?v=1';
 import './days.js?v=3';
