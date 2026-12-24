@@ -8,15 +8,16 @@
 import * as THREE from '/penalty/lib/three.module.min.js';
 import * as FUTURE from '/shared/future/future.js?v=1';
 import { ready } from '../words.js?v=8';
-import { askHtml, itemOf, fits, showRight, makeTags } from '/shared/future/tasktags.js?v=2';
+import { askHtml, itemOf, fits, showRight, makeTags } from '/shared/future/tasktags.js?v=3';
 import { show } from '/shared/future/show.js?v=2';
-import { check } from '/shared/future/lesson.js?v=2';
+import { check } from '/shared/future/lesson.js?v=3';
 import { place, load, COL, PLACES as P0 } from './clockwork.js?v=3';
-import { makeLost, freed } from '../lost.js?v=11';
-import { kitGate, plainLight } from '/shared/future/gatekit.js?v=2';
+import { makeLost, freed } from '../lost.js?v=12';
+import { kitGate, plainLight } from '/shared/future/gatekit.js?v=3';
 import { makeGuide } from '/shared/future/guide.js?v=2';
+import { puffTo } from '/shared/future/mate.js?v=2';
 import { makeBips } from '/shared/future/bips.js?v=1';
-import { makeWords, tint } from './clockwords.js?v=5';
+import { makeWords, tint } from './clockwords.js?v=6';
 import { makeFilms, loadFilms } from './clockfilm.js?v=5';
 import { makeLight } from './clocklight.js?v=1';
 import { makeTeacher } from '/shared/future/teach.js?v=2';
@@ -130,14 +131,17 @@ export default {
   // ALONE the partner does his half by himself (he says the question, he brings the second wheel, he blows, he comes along): one listens to him and plays on, nobody has to change only to press the other button
   alone(G, S) {
     const D = G.data, T = G.T, w = G.active, o = G.other(w), p = G.P[w], q = G.P[o], al = D.al || (D.al = {}), s = SIDE[o]; if (D.over || q.far || q.out || p.out || this.moving(G)) return;
-    const after = (id, ok, secs, f) => { if (!ok) { al[id] = 0; return; } if (!al[id]) al[id] = T; if (T - al[id] > secs) { al[id] = 0; f(); } }, come = (id, ok, secs, x, y, z) => after(id, ok && !q.pull && !q.held, secs, () => { D.fl[o] = null; G.pull(o, { x, y: y + 0.15, z }, { speed: 15 }); }), behind = (z) => p.pos.z > z && q.pos.z <= z;
-    if (S.way) come('w', behind(-40.6), 0.5, s * 2, 0, -38.4); if (S.words === 0) come('g', D.gate.T.open && behind(-14.5), 0.5, s * 3, 0, -13); if (S.roll) come('r', behind(P0.box - 5), 0.5, s * 7, 0, P0.box - 4);
+    const after = (id, ok, secs, f) => { if (!ok) { al[id] = 0; return; } if (!al[id]) al[id] = T; if (T - al[id] > secs) { al[id] = 0; f(); } }, come = (id, ok, secs, x, y, z) => after(id, ok && !q.pull && !q.held, secs, () => { D.fl[o] = null; const c = D.cm = D.cm && D.cm.id === id && T - D.cm.t < 3 ? D.cm : { id, n: 0 }; c.t = T; if (++c.n % 2) G.pull(o, { x, y: y + 0.15, z }, { speed: 15 }); else puffTo(G, o, { x, y, z }); /* (a closed door in the way: then a puff brings him) */ }), behind = (z) => p.pos.z > z && q.pos.z <= z;
+    if (S.way) come('w', behind(-40.6), 0.5, s * 2, 0, -38.4); if (S.words === 0) { const x = [2.03, 0, -2.03][D.gate.T.q ? D.gate.T.q.correct : 1]; come('g', D.gate.T.open && p.pos.z > P0.gate + 1 && q.pos.z <= P0.gate, 0.5, x, 0, P0.gate + 2.4); come('h', D.gate.T.open && behind(-14.5) && q.pos.z > P0.gate, 0.5, s * 3, 0, -13); } if (S.roll) come('r', behind(P0.box - 5), 0.5, s * 7, 0, P0.box - 4);
     if (S.pillow) after('c', D.ph === 'ask' && T - D.hitT[w] > 24, 0.5, () => { const c = D.C.find((c) => c.on && c.down && !c.back && fits(D.q, D.done.length, D.q.parts[c.j].t)); if (c) G.emit('back', { w: o, i: c.i }); });   /* (he throws one only when nothing has happened for a long while) */
     if (S.float) { const n = D.wst.indexOf(0), ask = D.ph === 'ask'; after('f', ask && D.hour > 2 && D.car[w] == null && D.car[o] == null && n >= 0, 0.8, () => G.emit('found', { w: o, i: n })); after('x', ask && D.car[o] != null, 1.1, () => G.emit('fix', { w: o, j: D.ring.indexOf(null) })); come('d', D.ph === 'right' && Math.hypot(q.pos.x, q.pos.z - 6) > 6, 0.3, s * P0.deck.wheel, P0.deck.y, P0.deck.stand); }
     if (S.time != null && TIMES[S.time].at === 'page') come('p', !D.ph ? behind(P0.fence - 1) : Math.hypot(q.pos.x - s * P0.page.x, q.pos.z - P0.page.z + 0.8) > 1.4, 0.4, s * P0.page.x, 0, P0.page.z - 0.8);
     if (S.hop && o === 'a') { const t = this.target(G); after('h', !!t && !t.up, 0.25, () => G.emit('foot', { i: t.i, x: t.x, z: t.z })); }
     if (S.tickle && o === 'b') { come('n', !this.tickles(G), 0.3, s * 3, 0, -5); after('b', this.tickles(G) && !D.on.b, 1.4, () => { D.on.b = true; G.pose('b', 'hold'); }); }
     if (S.jelly) { D.J.forEach((j, i) => after('j' + i, j.state === (o === 'a' ? 0 : 1) && !(j.busy > T) && Math.hypot(j.x - p.pos.x, j.z - p.pos.z) < 17, 0.7, () => G.emit('puff', { j: i, s: o === 'a' ? 0 : 1 }))); come('u', p.pos.y > 4.2 && p.ground && q.pos.y < 4.2, 0.6, s * P0.deck.wheel, P0.deck.y, P0.deck.stand); } },
+  along(G) { const S = STEPS[G.data.k] || {}; return !!(S.way || S.words != null || S.roll); },
+  // his half is alone() above; here only what he does when nothing went on for a long while: at the wheels he takes the wrong answers away, one after the other
+  friend(G, m, still) { const D = G.data, S = STEPS[D.k] || {}, q = D.q; if (still > 40 && S.time != null && D.ph === 'ask' && q && G.T > (D.helpT || 0)) { D.helpT = G.T + 5; const n = answers(q).findIndex((x, i) => !D.out.includes(i) && !check(q, q.rows ? [D.row, x.t] : i)); if (n >= 0) { D.out.push(n); if (D.cur === n) this.next(G, 1); G.say(G.active, `{${m}}: Not that one!`, 1500); } } return null; },
   moving: (G) => G.T - G.data.upT < SECS + 0.1,
   still(G) { if (G.mode === 'solo' && G.data.on.b) { G.data.on.b = false; G.pose('b', ''); } },
   // the book folds or lies flat: both stand still until it is done
@@ -259,7 +263,7 @@ export default {
     D.rings = D.rings.filter((r) => { const R = 3 + (T - r.t0) * RING; for (const w of WHO) { if (!G.mine(w) || P[w].far || !P[w].ground || P[w].pos.y > 1) continue; if (Math.abs(Math.hypot(P[w].pos.x, P[w].pos.z - 6) - R) < 0.38) bump(w); } return R < 42; });
     // wheels roll down the pages
     for (const r of D.wm) { if (!r.on) continue; r.z = 0 - (T - r.t0) * 6.4; if (r.z < -27 || D.k > K0.roll) { r.on = false; continue; } for (const w of WHO) if (G.mine(w) && !P[w].far && P[w].pos.y < 1 && Math.hypot(P[w].pos.x - r.x, P[w].pos.z - r.z) < 0.95) bump(w); }
-    for (const w of WHO) { const p = P[w], c = this.cushion(G, w), k = this.at_(G, w), tg = w === 'a' ? this.target(G) : null, W = S.words > 0 ? D.words[S.words] : null, q = W && W.state === 'ask' && W.reader !== w && W.near(w) >= 0, pow = w === 'a' ? !!tg && !tg.up || this.pool(G, 'a') >= 0 : this.tickles(G) || this.pool(G, 'b') >= 0, h = (pow ? 'p' : '') + (c || k && this.may(S.time, w, k) || q ? 'g' : ''); if (h !== D.hot[w]) { D.hot[w] = h; G.hot(w, 'power', h.includes('p')); G.hot(w, 'grab', h.includes('g')); }
+    for (const w of WHO) { const p = P[w], c = this.cushion(G, w), k = this.at_(G, w), tg = w === 'a' ? this.target(G) : null, W = S.words > 0 ? D.words[S.words] : null, q = W && W.state === 'ask' && W.reader !== w && W.near(w) >= 0, pow = w === 'a' ? !!tg && !tg.up || this.pool(G, 'a') >= 0 : this.tickles(G) || this.pool(G, 'b') >= 0, h = (pow ? 'p' : '') + (c || k && this.may(S.time, w, k) || q ? 'g' : ''); D.hot[w] = h; G.hot(w, 'power', h.includes('p')); G.hot(w, 'grab', h.includes('g'));
       if (!G.mine(w) || p.far) continue; this.glide(G, w); if (p.out) continue;
       // no weight: up while he holds JUMP. They stay round him
       if (S.float && D.lift) { const y = p.pos.y; p.lift = { up: y < 17.5 ? 4.4 : 0, down: y > 0.6 && (G.mode !== 'solo' || G.moves(w)) ? 2.4 : 0 }; if (T - D.lt < 1.1) p.lift = { up: 3, down: -3 }; if ((p.hold || T - D.lt < 1.1) && p.ground) { p.ground = false; p.on = null; p.vel.y = 1; } const dx = p.pos.x, dz = p.pos.z - 6, d = Math.hypot(dx, dz) || 1, M = 12.4; if (p.hold && y > 1.6 && y < 4.5 && d < 4.9) { p.pos.x += dx / d * dt * 4; p.pos.z += dz / d * dt * 4; } /* (under the wheel of his waist: out from under it) */ if (d > M && !p.pull) { const e = Math.max(M, d - dt * 9); p.pos.x = dx / d * e; p.pos.z = 6 + dz / d * e; } if (p.pos.y < 0.2) p.pos.y = 0.2;

@@ -7,12 +7,12 @@
 //   run      full speed and light at the same time, the rail ends, it jumps, turns over and lands on the rail of the other city (railfilm.js)
 // The place and the track: railland.js. The test player: tests/bot-p4.js. The state is worked out on both devices; what somebody decides comes as an event, the host's train corrects the other one twice a second.
 import * as THREE from '/penalty/lib/three.module.min.js';
-import { askHtml, sayAsk, showRight, rightIndex, makeTags } from '/shared/future/tasktags.js?v=2';
+import { askHtml, sayAsk, showRight, rightIndex, makeTags } from '/shared/future/tasktags.js?v=3';
 import { show } from '/shared/future/show.js?v=2';
-import { teach4 } from './p4teach.js?v=2';
+import { teach4 } from './p4teach.js?v=3';
 import { mate4 } from './p4mate.js?v=1';
 import { says, noNudge } from './calm.js?v=1';
-import { FACE } from '../ui.js?v=15';
+import { FACE } from '../ui.js?v=16';
 import { load, place, STAR, MOON, P1, P2, P3, MARKS, markSvg, pin, sign, flower, perch, pad, flap, wheel, bar, cube, ledge, buds, FU, noCast, V, cl, sm, PI, USE, WAY } from './railland.js?v=6';
 import { makeFilms } from './railfilm.js?v=6';
 import { makeGuide } from '/shared/future/guide.js?v=2';
