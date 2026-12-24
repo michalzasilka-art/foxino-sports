@@ -2,7 +2,7 @@
 //   const L = dress(G, D);   L.draw(rdt)      L.home.at(azimuth, height, size)
 // The crane carries a parcel to and fro, the snail puts new tape on the edge, a belt brings parcels to the stamp, small parcels lie about and roll into the fold when the box folds up. The home planet hangs over it all.
 import * as THREE from '/penalty/lib/three.module.min.js';
-import { TINTS, COL, PLACES as P0 } from './cargo.js?v=1';
+import { TINTS, COL, PLACES as P0 } from './cargo.js?v=2';
 const PI = Math.PI, cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), sm = (t) => { t = cl(t); return t * t * (3 - 2 * t); }, mix = (a, b, k) => a + (b - a) * k, rnd = (i) => { const x = Math.sin(i * 127.1 + 3.7) * 43758.5; return x - Math.floor(x); }, no = { mesh: false, cam: false };
 
 // the home planet: blue, green, clouds; painted once, not a real map (Blender C, cg_scenes.js). It stays at the same place for every lens and does not turn with the box

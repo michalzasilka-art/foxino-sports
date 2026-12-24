@@ -8,11 +8,11 @@ const ALL = [
   { id: 'l5', file: './levels/p5.js?v=2', name: 'BUBBLE OCEAN', need: 0, live: true },
   { id: 'l6', file: './levels/p6.js?v=2', name: "GIANT'S WORKSHOP", need: 0, live: true },
   { id: 'l7', file: './levels/l7.js?v=13', name: 'PAPER PLANE', need: 12 },
-  { id: 'l8', file: './levels/p8.js?v=1', name: 'THE GRUMPY CLOCKWORK', need: 14 },
+  { id: 'l8', file: './levels/p8.js?v=1', name: 'THE GRUMPY CLOCKWORK', need: 0, live: true },
   { id: 'test', file: './levels/test.js?v=2', name: 'TEST ROOM', need: 0, test: true },
   { id: 'grey', file: './levels/grey.js?v=2', name: 'GREY ROOM', need: 0, test: true },   // (the engine, Coder 2)
-  { id: 'alive', file: './levels/alive.js?v=26', name: 'ALIVE', need: 0, test: true },   // (the grey room of alive.js, Coder 4)
+  { id: 'alive', file: './levels/alive.js?v=27', name: 'ALIVE', need: 0, test: true },   // (the grey room of alive.js, Coder 4)
 ];
 const Q = new URLSearchParams(location.search), DEV = Q.get('live') !== '1' && (Q.get('all') === '1' || /^(localhost|127\.|\[::1\])/.test(location.hostname));
 export const LEVELS = ALL.filter((l) => l.live || DEV);
-export const MAPFILE = './map.js?v=11';   // (the van map: public since v216; an empty text = the plain list)
+export const MAPFILE = './map.js?v=12';   // (the van map: public since v216; an empty text = the plain list)

@@ -6,7 +6,7 @@
 <body><canvas id="gl"></canvas><div id="names"></div>
 <script type="module">
 import * as THREE from '/penalty/lib/three.module.min.js';
-import { makeStage } from '/sports/toy/toystage.js?v=2'; import { addDays, makeDay } from '../future.js?v=1'; import { loadModel } from '../space.js?v=1';
+import { makeStage } from '/sports/toy/toystage.js?v=2'; import { addDays, makeDay } from '../future.js?v=1'; import { loadModel } from '../space.js?v=2';
 const Q = new URLSearchParams(location.search), urls = (Q.get('url') || '../models/kit.glb').split(','), light = +Q.get('light') || 1, skip = new RegExp(`[-_](${Q.get('skip') || 'far|low|LOD1'})$`), strong = parseInt(Q.get('strong') || 'e8402c', 16);
 HTMLImageElement.prototype.decode = () => Promise.resolve();
 addDays({ sheet: { light, strong, big: null, moons: [], stars: 0, fog: [900, 2000], sky: [0xdfe8ff, 0xdfe8ff, 0xe6edff, 0xe6edff], sun: [0xfff8ea, 2.5, 150, 50] } });

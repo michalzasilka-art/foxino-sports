@@ -10,7 +10,7 @@ import { GLTFLoader } from '/penalty/lib/GLTFLoader.js';
 import { MeshoptDecoder } from '/adventures/lib/meshopt_decoder.module.js';
 import { loadKit, makeKit } from '/shared/future/kit.js?v=1';
 import { lowForms } from '/shared/future/zip.js?v=1';
-import { makeGiant, makeCord, jellyBeat } from '/shared/future/giant.js?v=1';
+import { makeGiant, makeCord, jellyBeat } from '/shared/future/giant.js?v=2';
 const PI = Math.PI, here = (f) => new URL(f, import.meta.url).href, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), WHO = ['a', 'b'];
 export const COL = { yellow: 0xffd21c, green: 0x2fae55, pink: 0xff6fb0, orange: 0xff8a1e }, GOO = 0x8b45f0, AIR = 0xd8f6ff;
 export const PLACES = { start: { a: { x: 2, y: 0, z: -72 }, b: { x: -2, y: 0, z: -72 }, yaw: 0 }, bell: { x: 3.4, y: 0, z: -57 }, van: { x: -8.6, y: 0, z: -65, yaw: 0.35 }, lung: { x: 0, y: 0, z: 90 }, cog: -15.8, big: { x: 9.1, z: -12.7 }, feet: { x: -3.2, z: -11.6 },

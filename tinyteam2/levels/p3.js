@@ -7,11 +7,11 @@
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { place as say3, ready } from '../words.js?v=8';
 import * as FUTURE from '/shared/future/future.js?v=1';
-import { place, load, COL, PLACES as P0 } from './cargo.js?v=1';
-import { dress } from './cargodress.js?v=1';
-import { makeFilms, loadFilms } from './cargofilm.js?v=1';
+import { place, load, COL, PLACES as P0 } from './cargo.js?v=2';
+import { dress } from './cargodress.js?v=2';
+import { makeFilms, loadFilms } from './cargofilm.js?v=2';
 import { makeLost } from '../lost.js?v=7';
-import { kitGate, plainLight } from '/shared/future/gatekit.js?v=1';
+import { kitGate, plainLight } from '/shared/future/gatekit.js?v=2';
 import { makeGuide } from '/shared/future/guide.js?v=1';
 import { makeBips } from '/shared/future/bips.js?v=1';
 const LAMP = '<svg viewBox="0 0 24 24"><path d="M3 9.500l6-3v11l-6-3zM9 7.500h3l2 4.500-2 4.500H9" fill="currentColor"/><path d="M16.500 12h5M16 7.500l4-2.500M16 16.500l4 2.500" stroke="currentColor" stroke-width="2.400" stroke-linecap="round"/></svg>', MAGNET = '<svg viewBox="0 0 24 24"><path d="M5 3v9a7 7 0 0 0 14 0V3h-4.500v9a2.500 2.500 0 0 1-5 0V3z" fill="none" stroke="currentColor" stroke-width="2.300" stroke-linejoin="round"/><path d="M5 7.500h4.500M14.500 7.500H19" stroke="currentColor" stroke-width="2.300"/></svg>';
