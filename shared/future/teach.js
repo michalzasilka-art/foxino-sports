@@ -1,5 +1,5 @@
 // FUTURE KIT · THE TEACHER (Coder 5, 24 Dec 2026): the first minute of somebody who has never played. ONE thing to do, ONE place to look at, ONE button that is lit.
-//   import { makeTeacher } from '/shared/future/teach.js?v=4';
+//   import { makeTeacher } from '/shared/future/teach.js?v=5';
 //   build:  D.teach = makeTeacher(G, { id: 'l1', key: SAVE.taught, store, begin(first) { if (first) D.teach.teach('solo', STEPS); } });
 //   start:  D.teach.start();        draw:  D.teach.draw(rdt);        end:  D.teach.stop();
 //   STEPS = [ { say: 'Drag to walk', keys: 'Walk', show: 'stick' },
