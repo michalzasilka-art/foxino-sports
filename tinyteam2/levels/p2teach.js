@@ -11,12 +11,14 @@ export function teach2(G, D) {
   const RAY = { a: { who: 'a', say: 'Melt the ice!', at: { x: -2.5, y: 1.7, z: z0 }, near: 14, mark: true, show: 'power', done: () => D.grip.b, skip: () => D.grip.b }, b: { who: 'b', say: 'Make it cold!', at: { x: 2.5, y: 1.7, z: z0 }, near: 14, mark: true, show: 'power', done: () => D.grip.a, skip: () => D.grip.a } };
   const HELPED = (w) => ({ from: G.other(w), say: 'Now I help you!', done: () => D.grip[w], skip: () => D.grip[w] }), TAKE = (w) => ({ say: 'Go to the handle', at: () => D.ring(w), near: 1.6, then: 'Take it!', show: 'grab', done: () => D.hold[w] || zipped(), skip: zipped });
   const PULL = (w) => ({ say: `Now {${G.other(w)}}!`, done: zipped, skip: zipped }), ZIP = { say: 'The zip closes!', done: () => D.pi > 0 && !D.go, skip: () => D.pi > 0 && !D.go };
-  const WALL = { who: 'a', say: 'Melt the big ice!', at: ice, near: 13, mark: true, show: 'power', done: wall, skip: wall }, LAVA = { who: 'b', say: 'Freeze the lava!', at: lava, near: 15, mark: true, show: 'power', done: () => cold() || over(), skip: () => cold() || over() };
+  // the slider stands in the way: first to a place from where one sees it, then the lens turns to it
+  const COME = (w, skip) => ({ who: w, say: 'Go to the light', at: { x: w === 'a' ? 4.7 : -4.7, y: 0, z: 14.4 }, spot: true, near: 1.2, skip }), see = (w, p) => () => G.look(w, { x: p.x, z: p.z, pitch: 0.24 }), off = (w) => () => { G.look(w, null); return true; };
+  const WALL = { who: 'a', say: 'Melt the big ice!', at: ice, near: 13, mark: true, show: 'power', start: see('a', ice), done: () => wall() && off('a')(), skip: wall }, LAVA = { who: 'b', say: 'Freeze the lava!', at: lava, near: 15, mark: true, show: 'power', start: see('b', lava), done: () => (cold() || over()) && off('b')(), skip: () => cold() || over() };
   const RUN = { who: 'a', say: 'Run across!', at: { x: 8.5, y: 0, z: 26.4 }, near: 1.4, done: over, skip: over, back: () => !cold() && P.a.pos.z < 15.5 }, END = { say: 'That is the game!', secs: 2.2 };
   const go = () => {
-    if (G.mode === 'solo') { T.teach('solo', [RAY.a, HELPED('a'), TAKE('a'), ZIP, WALL, LAVA, RUN, END], () => { T.learned(); store.set(SAVE.taught, { ...(store.get(SAVE.taught, {}) || {}), swap: 1 }); }); return; }
-    T.teach('a', [RAY.a, HELPED('a'), TAKE('a'), PULL('a'), ZIP, WALL, { say: 'Wait for {b}!', done: () => cold() || over(), skip: () => cold() || over() }, RUN, END], () => T.learned());
-    T.teach('b', [RAY.b, HELPED('b'), TAKE('b'), PULL('b'), ZIP, LAVA, { say: 'Wait for {a}!', done: wall, skip: wall }, { say: 'Walk on!', at: { x: -8.5, y: 0, z: 21 }, near: 1.6 }, END], () => T.learned());
+    if (G.mode === 'solo') { T.teach('solo', [RAY.a, HELPED('a'), TAKE('a'), ZIP, COME('a', wall), WALL, COME('b', cold), LAVA, RUN, END], () => { T.learned(); store.set(SAVE.taught, { ...(store.get(SAVE.taught, {}) || {}), swap: 1 }); }); return; }
+    T.teach('a', [RAY.a, HELPED('a'), TAKE('a'), PULL('a'), ZIP, COME('a', wall), WALL, { say: 'Wait for {b}!', done: () => cold() || over(), skip: () => cold() || over() }, RUN, END], () => T.learned());
+    T.teach('b', [RAY.b, HELPED('b'), TAKE('b'), PULL('b'), ZIP, COME('b', cold), LAVA, { say: 'Wait for {a}!', done: wall, skip: wall }, { say: 'Walk on!', at: { x: -8.5, y: 0, z: 21 }, near: 1.6 }, END], () => T.learned());
   };
   return T;
 }

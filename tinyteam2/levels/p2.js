@@ -16,6 +16,7 @@ import { makeBips } from '/shared/future/bips.js?v=1';
 import { makeLife } from './zipalive.js?v=4';
 import { makeFilms } from './zipfilm.js?v=7';
 import { teach2 } from './p2teach.js?v=1';
+import { makeAlone } from './p2alone.js?v=1';
 import { loadPlanets } from '../planets.js?v=3';
 let SPACE = null;
 const SUN = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.6" fill="currentColor"/><path d="M12 1.8v3M12 19.2v3M1.8 12h3M19.2 12h3M4.800 4.800l2.1 2.1M17.100 17.100l2.1 2.1M4.800 19.200l2.1-2.1M17.100 6.900l2.1-2.1" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>', ICE = '<svg viewBox="0 0 24 24"><path d="M12 2v20M3.3 7l17.4 10M3.3 17L20.700 7M9 3.5l3 3 3-3M9 20.5l3-3 3 3M3 11l4-1-1-4M21 13l-4 1 1 4M3 13l4 1-1 4M21 11l-4-1 1-4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -63,16 +64,16 @@ export default {
     G.on('zip', ({ i }) => { if (D.go || i !== D.pi) return; const q = PULLS[i]; D.go = { ...q, i, t: 0, p0: STOP[q.from] - Z0, p1: STOP[q.to] - Z0 }; D.ready = false; D.hk = 0; for (const w of WHO) { D.hold[w] = false; G.hot(w, 'grab', false); G.pose(w, q.grip ? 'hold' : ''); G.tell(w, null); if (q.cord != null) G.freeze(w, true); } G.snd.play('whistle', 2); G.snd.play('roll'); G.big(i === 3 ? 'CLOSE IT!' : 'ZIP!', '', 1000); });
 
     // ---------- the opposites, across the zip: one has the word, the other one the two pictures on his own side; the roles change
-    P0.talk.forEach((q, i) => { const K = { i, state: 'idle', n: 0, tries: 0, reader: (G.rnd() < 0.5 ? 'a' : 'b'), sent: -9, B: {} }; D.talk.push(K);
+    P0.talk.forEach((q, i) => { const K = { i, state: 'idle', n: 0, tries: 0, reader: G.mode === 'solo' ? G.other(G.active) : G.rnd() < 0.5 ? 'a' : 'b', sent: -9, B: {} }; D.talk.push(K);
       for (const w of WHO) K.B[w] = [1, -1].map((e, j) => { const x = SIDE[w] * q.x + e * P0.gap, m = G.cyl({ x, y: q.y, z: q.z, r: 0.8, h: 0.13, color: USE, look: 'glow', name: 'button', ...(D.kit ? { mesh: false, cam: false } : {}) }), b = board(1.9, '#f4f0e6'), B3 = D.kit ? D.K.thing('button', { x, y: q.y, z: q.z, colour: LOOK.TINT[w] }) : null; if (B3) { G.add(B3); b.add(LOOK.frame(1.9).translateY(-1.08)); } b.position.set(x, q.y + 2.05, q.z + 1.15); b.rotation.y = PI; b.visible = false; G.add(b); return { m, b, x, z: q.z, was: false, no: 0, j, cap: B3 && B3.getObjectByName('button-cap'), k3: 0 }; });
       const far = () => WHO.some((w) => Math.abs(G.P[w].pos.y - q.y) > 2 || Math.abs(G.P[w].pos.z - q.z) > 7 || G.P[w].out);
-      const cards = () => { for (const w of WHO) G.card(w, 'gate', null); G.quiet = K.state === 'ask'; if (K.state !== 'ask') return; const r = K.reader, d = G.other(r); G.card(r, 'gate', `Say to ${G.WHO[d]}: <b>${K.q.word}</b>`, 'YOU HAVE THE WORD'); G.card(d, 'gate', `Listen to ${G.WHO[r]}. Stand on the <b>opposite</b>!`, 'YOU HAVE THE PICTURES'); };
+      const cards = () => { for (const w of WHO) G.card(w, 'gate', null); G.quiet = K.state === 'ask'; if (K.state !== 'ask') return; const r = K.reader, d = G.other(r); if (G.mode === 'solo') { G.card(d, 'gate', `“<b>${K.q.word}</b>!” Stand on the <b>opposite</b>!`, `${G.WHO[r]} SAYS`); return; }   /* (alone: the friend says it) */ G.card(r, 'gate', `Say to ${G.WHO[d]}: <b>${K.q.word}</b>`, 'YOU HAVE THE WORD'); G.card(d, 'gate', `Listen to ${G.WHO[r]}. Stand on the <b>opposite</b>!`, 'YOU HAVE THE PICTURES'); };
       G.on('talk' + i, (d) => { if (d.k === 'ask' && K.state !== 'ask' && K.state !== 'done') { K.q = opposites(rng(d.seed), D.used); K.state = 'ask'; const w = G.other(K.reader); K.s = d.s; for (const v of WHO) K.B[v].forEach((b) => { b.b.visible = v === d.s; b.was = true; if (v === d.s) { G.only(w, b.b); b.b.show(K.q.pics[b.j].word); } }); cards(); G.sfx.pop(); return; }
         if (d.k === 'go' && K.state === 'ask') { const w = G.other(K.reader), b = K.B[K.s][d.d], ok = K.q.pics[d.d].ok, at = { x: b.x, y: q.y + 1, z: b.z }; for (const v of WHO) K.B[v].forEach((x) => { x.b.visible = false; });
           if (ok) { G.points(K.tries ? 40 : 100, at); K.n++; K.tries = 0; K.reader = w; G.sfx.star(1); for (const v of WHO) G.say(v, `${K.q.word} and ${K.q.other}!`, 1500); K.state = K.n >= 2 ? 'done' : 'wait'; if (K.state === 'done') { D.ready = true; D.said.step = ''; G.snd.play('found', 1); for (const c of D.cords[i]) c.g.visible = true; for (const v of WHO) for (const x of K.B[v]) x.m.solid.solid = false; } }
           else { K.tries++; K.state = 'wait'; b.no = 1; G.lose(5, at); G.sfx.aww(); for (const v of WHO) G.say(v, `No, that is ${K.q.word}, too.`, 1600); }
           cards(); K.next = G.T + 1.5; } });
-      K.tick = (dt) => { const on = D.pi === i + 1 && !D.go; if (on && G.host && (K.state === 'idle' || K.state === 'wait') && !far() && G.T > (K.next || 0) && G.T - K.sent > 2 && !G._duels.some((d) => d.on) && !(D.lost.at && !D.lost.at.away)) { K.sent = G.T; G.emit('talk' + i, { k: 'ask', seed: Math.floor(Math.random() * 1e9), s: G.P[G.other(K.reader)].pos.x > 0 ? 'a' : 'b' }); }
+      K.tick = (dt) => { if (G.mode === 'solo') { if (K.state === 'ask' && K.reader === G.active) { K.state = 'wait'; K.next = G.T + 0.3; for (const v of WHO) K.B[v].forEach((b) => { b.b.visible = false; }); cards(); } if (K.state !== 'ask') K.reader = G.other(G.active); } const on = D.pi === i + 1 && !D.go; if (on && G.host && (K.state === 'idle' || K.state === 'wait') && !far() && G.T > (K.next || 0) && G.T - K.sent > 2 && !G._duels.some((d) => d.on) && !(D.lost.at && !D.lost.at.away)) { K.sent = G.T; G.emit('talk' + i, { k: 'ask', seed: Math.floor(Math.random() * 1e9), s: G.P[G.other(K.reader)].pos.x > 0 ? 'a' : 'b' }); }
         for (const v of WHO) for (const b of K.B[v]) for (const w of WHO) { const p = G.P[w], is = !p.out && p.on === b.m.solid, came = is && !(b.at && b.at[w]); (b.at = b.at || {})[w] = is; if (!came || K.state !== 'ask' || v !== K.s || !G.moves(w)) continue; if (w === K.reader) G.say(w, `You have the word. Say it to ${G.WHO[G.other(w)]}!`, 1800); else if (G.T - (K.go || -9) > 0.6) { K.go = G.T; G.emit('talk' + i, { k: 'go', d: b.j }); } } }; });
 
     // ---------- the word gates (all doors in one colour: a red door under the word "cold" would teach the wrong thing)
@@ -93,7 +94,7 @@ export default {
     // ---------- the lost Bips, the bubbles, the arrows, the rays
     const B = D.bips = makeBips({ scene: G.root, W: G.W, low: G.E.low, material: D.kit ? (k) => FUTURE.material(k === 'matt' ? 'soft' : k, { vertexColors: true, own: 1, keep: 1 }) : null });
     D.lost = makeLost(G, { places: P0.bips, words: ['ice', 'lamp', 'sock', 'fan', 'kettle', 'candle', 'umbrella'], points: [40, 20], secs: 5, van: P0.van, K: D.K, when: () => !D.go && ![1, 2].includes(D.race.state === 'off' ? 0 : D.race.state === 'over' ? 0 : 1) && !D.talk.some((k) => k.state === 'ask') && !D.calm && G.T > (D.calmT || 0) + 6, bip: (i) => B.figure({ size: 2, color: [0xff8f33, 0x2f9bf0, 0xff78b4, 0x47c46a, 0x8f6bff][i], top: ['lamp', 'cap', 'propeller', 'phones', 'spoon'][i], act: 'wait' }) });
-    if (D.lost.show && D.calm) D.lost.show(false); D.teach = teach2(G, D);
+    if (D.lost.show && D.calm) D.lost.show(false); D.teach = teach2(G, D); D.alone = makeAlone(G, D);
     this.duel(G); D.beam = Object.fromEntries(WHO.map((w) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.09, 1, 10, 1, true).rotateX(PI / 2).translate(0, 0, 0.5), new THREE.MeshBasicMaterial({ color: w === 'a' ? 0xffa640 : 0x9fdcff, transparent: true, opacity: 0.75, depthWrite: false, blending: THREE.AdditiveBlending })); m.visible = false; m.userData.noCast = true; G.add(m); return [w, m]; }));
     D.guide = makeGuide(G, { area: () => 'c', links: {}, goal: (w) => this.goal(G, w) });
     D.ice = D.kit ? LOOK.lumps('ice') : new THREE.Mesh(new THREE.IcosahedronGeometry(0.62, 0), G.mat('jelly', { color: 0x9ccbff })); D.ice.position.set(-2.5, 1, s0); G.add(D.ice); D.fire = D.kit ? LOOK.lumps('fire') : new THREE.Mesh(new THREE.IcosahedronGeometry(0.5, 1), G.mat('glow', { color: 0xff5a1c, own: true })); D.fire.position.set(2.5, 1, s0); G.add(D.fire); if (!D.kit) { D.jetM = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 0.5, 1, 14).translate(0, 0.5, 0), G.mat('jelly', { color: 0x8fd0ff })); D.jetM.position.set(P0.jet.x, F1, P0.jet.z); G.add(D.jetM); D.steam = P0.steps.map((q) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.3, 4.6, 10).translate(0, 2.3, 0), new THREE.MeshBasicMaterial({ color: 0xffe0c8, transparent: true, opacity: 0.4, depthWrite: false })); m.position.set(q.x, 0, q.z); m.userData.noCast = true; G.add(m); return m; }); }
@@ -120,7 +121,7 @@ export default {
     const D = G.data, T = G.T, P = G.P, zip = D.zip, Q = D.race, R = D.raft; for (const w of WHO) if (D.off[w] && T >= D.shine[w]) { D.off[w] = false; this.power(G, w, false); }
     // the first visit: calm until he has crossed the lava; then the clock goes, the small ones and the Bips come
     if (D.calm) { G.S.left += dt; if (D.step > 1 || (P.a.pos.z > 25 && D.walls[0].gone) || T > 180) { D.calm = false; D.calmT = T; if (D.lost.show) D.lost.show(true); } } else if (D.lost.off && D.lost.show) D.lost.show(true);
-    this.alone(G);
+    D.alone();
     for (const w of WHO) { const p = P[w]; if (!G.mine(w)) continue;
       // hover: JUMP held in the air (a stand-in until the engine does it)
       if (G.MOVE.hover == null) { if (p.ground) D.hov[w] = HOVER; else if (p.press.jump && p.vel.y < 0 && D.hov[w] > 0 && !p.pull) { D.hov[w] -= dt; p.vel.y = Math.max(p.vel.y, -0.25); } }
@@ -133,7 +134,7 @@ export default {
       for (const t of D.T) { if (t.w !== w || !t.when() || (t.last && t.until - T > t.last - 2)) continue; const dx = t.x - p.pos.x, dz = t.z - p.pos.z, d = Math.hypot(dx, dz) || 1, dot = (dx * fx + dz * fz) / d; if (d - t.r > t.far || Math.abs(t.y - p.pos.y) > 5 || (!run && dot < -0.15)) continue; const s = d + (1 - dot) * 9; if (s < best) { best = s; b = t; } }
       if (!D.calm) for (const t of D.T) if (t.w === w && t !== b && !t.last) t.k = Math.max(0, t.k - dt * 0.6);
       if (!b) continue; D.aim[w] = b; b.k = Math.min(1, b.k + dt / b.secs); if (!run && G.mine(w) && Math.hypot(p.want.x, p.want.z) < 0.1) { let e = Math.atan2(b.x - p.pos.x, b.z - p.pos.z) - p.yaw; while (e > PI) e -= 2 * PI; while (e < -PI) e += 2 * PI; p.yaw += cl(e, -5 * dt, 5 * dt); } if (b.k >= 1 && G.mine(w) && T - b.sent > 1) { b.sent = T; G.emit('do', { id: b.id }); } }
-    if (R.on) { D.aim.a = D.on.a ? { x: R.x, y: R.y + 1, z: R.z, free: true } : null; D.aim.b = D.on.b ? { x: R.x, y: R.y + 1, z: R.z, free: true } : null; }
+    if (R.on) { D.aim.a = D.on.a ? { x: R.x, y: R.y + 1, z: R.z, free: true } : null; D.aim.b = D.on.b ? { x: R.x, y: R.y + 1, z: R.z, free: true } : null; if (G.mode === 'solo') { const o = G.other(G.active); D.on[o] = !D.on[G.active]; D.puffing = true; } } else if (D.puffing) { D.puffing = false; D.on.a = D.on.b = false; G.pose('a', ''); G.pose('b', ''); }
 
     // ---------- lava, the geyser under {b}, the stairs of ice
     const cold = D.tg.pool.until > T, jet = D.tg.jet.until > T, st = D.tg.stairs, up = st.until > T; D.steps.forEach((m, i) => { const on = up && T > (st.from || 0) + i * 0.16; if (m.solid.solid !== on) m.solid.solid = on; m.visible = on; });
@@ -153,7 +154,7 @@ export default {
 
     // ---------- the raft
     if (!R.on && !R.done && G.host && WHO.every((w) => P[w].ground && P[w].on === D.raftM.solid)) { R.wait += dt; if (R.wait > 0.5 && T - R.sent > 1) { R.sent = T; G.emit('raft', {}); } } else if (!R.on) R.wait = 0;
-    if (R.on) { const q = P0.raft, tv = ((D.on.a ? 1 : 0) - (D.on.b ? 1 : 0)) * 2.7; R.vf += (tv - R.vf) * Math.min(1, dt * 3.2); R.f = cl(R.f + R.vf * dt, q.low, q.high); const z = R.z; R.z = Math.min(q.z1, R.z + q.v * dt * (0.35 + 0.65 * Math.min(sm((R.z - q.z0) / 2 + 0.1), 1)) * (0.4 + 0.6 * sm((q.z1 - R.z) / 3))); if (q.z1 - R.z < 0.02) R.z = q.z1;
+    if (R.on) { const q = P0.raft, tv = (G.mode === 'solo' ? (G.active === 'a' ? (D.on.a ? 1 : -0.85) : D.on.b ? -1 : 0.85) : (D.on.a ? 1 : 0) - (D.on.b ? 1 : 0)) * 2.7;   /* (alone with one button: the friend does the other half) */  R.vf += (tv - R.vf) * Math.min(1, dt * 3.2); R.f = cl(R.f + R.vf * dt, q.low, q.high); const z = R.z; R.z = Math.min(q.z1, R.z + q.v * dt * (0.35 + 0.65 * Math.min(sm((R.z - q.z0) / 2 + 0.1), 1)) * (0.4 + 0.6 * sm((q.z1 - R.z) / 3))); if (q.z1 - R.z < 0.02) R.z = q.z1;
       const e = sm((R.z - q.z0) / 2.5) * sm((q.z1 - R.z) / 5); R.y = F2 + (R.f - F2) * e; R.x = zip.line(R.z); for (const w of WHO) if (G.mine(w)) P[w].safe.set(R.x + SIDE[w] * 1.4, R.y + 0.1, R.z);
       if (G.host) { D.rings.forEach((h, i) => { if (z < h.z && R.z >= h.z) G.emit('hoop', { i, ok: Math.abs(R.y - h.y) < 1.15 }); }); if (G.mode === 'room' && T - (R.rp || 0) > 0.6) { R.rp = T; G.emit('rp', { z: Math.round(R.z * 100) / 100, f: Math.round(R.f * 100) / 100 }); } }
       if (R.z >= q.z1) { R.on = false; R.done = true; R.y = F2; G.snd.play('drop'); } }
@@ -167,23 +168,17 @@ export default {
 
     D.lost.tick(dt); this.words(G);
   },
-  // ALONE the friend answers by himself: he helps back at the first handle, and he comes to his handle when one holds the other
-  alone(G) {
-    const D = G.data; if (G.mode !== 'solo' || D.go || D.over || G.T - D.come < 2.5) return; const w = G.active, o = G.other(w), bot = (l) => { D.come = G.T; G.bot(o, l); };
-    if (D.pi === 0 && D.grip[o] && !D.grip[w] && !D.on[o]) return bot([{ wait: 0.5 }, { power: 'hold', wait: 1.6 }, { wait: 0.15 }]);
-    if (!D.ready || !D.hold[w] || D.hold[o]) return; const r = D.ring(o), p = G.P[o].pos; if (Math.hypot(p.x - r.x, p.z - r.z) < 16 && Math.abs(p.y - r.y) < 1.2) bot([{ to: () => D.ring(o) || p, near: 0.7, max: 6, grab: true, wait: 0.4 }, { wait: 0.15 }]);
-  },
   run(D, p) { D.zip.set(p); D.sit(); D.shut(); },
 
   // one line for each of them: what to do now
   words(G) {
-    const D = G.data, Q = D.race, R = D.raft, far = (w) => G.P[w].pos.z, low = (w) => G.P[w].pos.y < 4.7 && far(w) < 57.5, key = D.go ? 'go' : D.over ? 'over' : D.step + '|' + D.pi + '|' + (D.ready ? 1 : 0) + (D.grip.a ? 1 : 0) + (D.grip.b ? 1 : 0) + (D.tg.wall0.when() ? 1 : 0) + (D.tg.wall1.when() ? 1 : 0) + D.talk.map((k) => k.state[0]).join('') + (D.g[0].open ? 1 : 0) + (R.on ? 1 : R.done ? 2 : 0) + Q.state[0] + (D.step === 2 && low('a') ? 1 : 0) + (D.step === 2 && low('b') ? 1 : 0) + (D.step === 1 && far('a') > 25 ? 1 : 0); if (key === D.said.step) return; D.said.step = key; const say = (a, b, tag = '') => { G.tell('a', a, { tag }); G.tell('b', b, { tag }); };
+    const D = G.data, Q = D.race, R = D.raft, far = (w) => G.P[w].pos.z, solo = G.mode === 'solo', low = (w) => G.P[w].pos.y < 4.7 && far(w) < 57.5, key = D.go ? 'go' : D.over ? 'over' : D.step + '|' + D.pi + '|' + (D.ready ? 1 : 0) + (D.grip.a ? 1 : 0) + (D.grip.b ? 1 : 0) + (D.tg.wall0.when() ? 1 : 0) + (D.tg.wall1.when() ? 1 : 0) + D.talk.map((k) => k.state[0]).join('') + (D.g[0].open ? 1 : 0) + (R.on ? 1 : R.done ? 2 : 0) + Q.state[0] + (D.step === 2 && low('a') ? 1 : 0) + (D.step === 2 && low('b') ? 1 : 0) + (D.step === 1 && far('a') > 25 ? 1 : 0) + (solo ? G.active + (D.teach.on ? 1 : 0) + (D.tg.pool.until > G.T ? 1 : 0) : ''); if (key === D.said.step) return; D.said.step = key; const say = (a, b, tag = '') => { if (G.mode === 'solo') { const w = G.active, o = G.other(w), mine = w === 'a' ? a : b, his = w === 'a' ? b : a; if (!mine && his && !D.teach.on) { G.tell(w, `Be <b>{${o}}</b>! Tap the face.`, { tag: '' }); G.tell(o, his, { tag }); return; } } G.tell('a', a, { tag }); G.tell('b', b, { tag }); };
     if (D.go || D.over || Q.state === 'count' || Q.state === 'run') return say(null, null); if (D.talk.some((k) => k.state === 'ask')) return say(null, null);
     if (D.ready) return say('Take the handle! {grab}', 'Take the handle! {grab}', 'BOTH TOGETHER');
     if (D.step === 0) return say(D.grip.b ? null : "{b}'s handle is too cold. <b>Melt the ice!</b> {power}", D.grip.a ? null : "{a}'s handle is too hot. <b>Make it cold!</b> {power}", 'HOLD THE RAY');
-    if (D.step === 1) return say(D.tg.wall0.when() || D.tg.wall1.when() ? "<b>Melt the ice</b> on {b}'s side! {power}" : null, far('a') > 25 ? null : "<b>Freeze the lava</b> on {a}'s side! {power}", 'HELP ACROSS THE ZIP');
+    if (D.step === 1) return say(D.tg.wall0.when() || D.tg.wall1.when() ? "<b>Melt the ice</b> on {b}'s side! {power}" : null, far('a') > 25 || (solo && D.tg.pool.until > G.T) ? null : "<b>Freeze the lava</b> on {a}'s side! {power}", 'HELP ACROSS THE ZIP');
     if (D.step === 2 && !R.on && !R.done && (low('a') || low('b'))) return say(low('b') ? '<b>Heat the water</b> under {b}! {power}' : null, low('a') ? '<b>Freeze the steam</b> for {a}! {power}' : null, 'HELP ACROSS THE ZIP'); if (D.step === 2 && !D.g[0].open) return say(null, null);
-    if (D.step === 2 && !R.done) return R.on ? say('Hot air goes <b>up</b>. Hold the ray! {power}', 'Cold air goes <b>down</b>. Hold the ray! {power}', 'FLY THROUGH THE RINGS') : say('Go on the raft!', 'Go on the raft!', 'BOTH TOGETHER');
+    if (D.step === 2 && !R.done) return R.on ? solo ? say('Hold: <b>up</b>! {power} Let go: <b>down</b>!', 'Hold: <b>down</b>! {power} Let go: <b>up</b>!', 'FLY THROUGH THE RINGS') : say('Hot air goes <b>up</b>. Hold the ray! {power}', 'Cold air goes <b>down</b>. Hold the ray! {power}', 'FLY THROUGH THE RINGS') : say('Go on the raft!', 'Go on the raft!', 'BOTH TOGETHER');
     if (D.step === 3) return say('Go to the start!', 'Go to the start!', 'THE RACE'); return say(null, null);
   },
   // where the arrows show him the way
