@@ -288,7 +288,7 @@ export default {
   },
 
   // ---------- every picture
-  look(D, dt) { for (const c of [...D.ch, ...D.gapS]) for (const b of c.B) { b.wait = c.state === 'idle'; b.done = !b.wait && c.state !== 'ask'; } for (const b of D.arms.B) { b.wait = D.step < 7; b.done = D.step >= 8; } D.look(dt); },
+  look(D, dt) { for (const c of [...D.ch, ...D.gapS]) for (const b of c.B) { b.wait = c.state === 'idle' || D.step > (c.kind === 'gap' ? 6 : 3); b.done = !b.wait && c.state !== 'ask'; } for (const b of D.arms.B) { b.wait = D.step < 7; b.done = D.step >= 8; } D.look(dt); },
   draw(G, rdt) {
     const D = G.data, T = G.T, K = D.gecko, k = 1 - Math.exp(-8 * rdt); this.look(D, rdt); D.film.tick(rdt); if (G.S.film) { D.beam3.visible = false; return; } if (G.playing) D.guide.draw(rdt);
     const n = D.step === 2 ? 0 : D.step === 5 ? 1 : -1; for (const w of WHO) D.pads[w].forEach((p, i) => { p.visible = i === n && !D.seat[w]; if (p.visible) p.tick(T); });
