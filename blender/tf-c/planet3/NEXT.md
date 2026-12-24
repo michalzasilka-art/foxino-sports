@@ -1,25 +1,18 @@
-# Planet 3, CARGO MOON: where the fine kit stands (23 Dec 2026, in the evening; goes on after the lead's word on 24 Dec)
+# Planet 3, CARGO MOON: where the kit stands (24 Dec 2026)
 Decided by the lead: A, THE FOLDING BOX, is the level; B, THE PARCEL MOON, is the first picture from the van and the last one (the lid opens, all parcels fly home).
 
-## Done, but nobody has looked at it yet
-`build_cg.py <out.glb> <out.json>` builds 64 pieces, 100 nodes without an error (cg_lib, cg_box, cg_parcels, cg_machines, cg_moon). No picture, no check, nothing packed, nothing in tinyteam2/models.
+**The kit is finished.** How to use it, all pieces, nodes, axes, sizes, grips: `PARCELS.md`. Pictures: notes `tinyteam/future/c/planet3/2-folding.jpg`, `3-pieces.jpg`, `4-first-and-last.jpg`.
 
-## Wishes of the lead for the fine kit
-1. Calm: a clear road of 5 m on each side along the tape; big parcels with smooth clean sides as platforms; small ones in heaps at the edges and in the fold; strong colours and picture signs only on the parcels of the task.
-2. A space future: a few pearl machines (sorting belts, gates of light, glowing tape, cranes on rails).
-3. English = places (under, behind, between, in, on, next to): an open box, a shelf, a table, two boxes with a gap. "Under" and "on" are true in the half of the one who looks for it.
-4. The fold takes 2 to 3 seconds, both stand, the horizon stays calm, never more than 45 degrees.
-5. At most six kinds of parcels in three sizes, one instanced drawing for each; under 120 drawings in one view; 25,000 triangles of the kit in High, 14,000 in Low.
-Coder 1 builds the level. A test with moving figures on the turned halves comes before that.
+## Build
+`bash go_cg.sh <work folder>`: build, checks (gaps, joints, one plane, grips), packing into `tinyteam2/models/parcels.glb` + `parcels.json`, table in `PARCELS.md` (from `PARCELS-head.md`). Test page: `page.html` + `server.cjs`.
 
-## Decisions
-- The whole sheet has ONE angle, no twisted pieces. At a word gate the box goes back to flat, so both read it upright.
-- `tinyteam2/fold.js` in the form Coder 2 asked for: `F.k` 0 to 1, `F.mat(1)` and `F.mat(-1)` always the same two Matrix4, right after `F.update(dt)`. The core turns lens, figures, round shadows, carried things and words with it, also the change at x = 0.
-- Pieces go through `K.add` of kit.js (one drawing per kind). kit.js only knows yaw, so fold.js writes the turned matrix into the handle (`h.m`, `h.in`) and sets `h.x, h.y, h.z` to the turned place for near / far. `K.at` needs the flat places.
-- Pieces of a side are built for the left side; turned by 180 degrees they are the right side. `edge` / `edge-r` are the open ends.
-- The body of a parcel is the material "colour": every copy gets its own colour with `color`.
-- The sky turns with each lens: its shader only uses viewMatrix, so it needs one more uniform, set in `onBeforeRender`. Angle from `cam.userData.turn` if it is there, else from the lens.
-- `cargo.json` has `spots` for the place things (in, on, under …).
+## For the others
+- Coder 1 builds the level. `layout` in `cg_scenes.js` is an example to copy from, fuller than a room should be.
+- Coder 2: `fold.js` in the agreed form (`F.k`, `F.mat(1)`, `F.mat(-1)`, always the same matrices, right after `F.update(dt)`).
+- Coder 3: `fold.js` belongs into `shared/future/`; `blender/tf-c/out/kit.glb` + `kit.json` replace `tinyteam2/models/kit.*` (only the far form of the gate is new: 1,310 -> 804 triangles).
 
-## Next
-Look at all pieces, repair, `check` and `same_plane`, Blender asset check, go_cg.sh with pack, fold.js, test page with walking figures (shadows on both sides), measure High and Low and the drawings, guide CARGO.md, pictures, commit, tell the lead, Coder 1 and Coder 2.
+## Not done
+- No level, no sounds, no words, no game rules: only pieces and the sheet.
+- Never run on a real phone or tablet, and not inside the game: only on the test page.
+- Crossing x = 0 while the sheet is folded, and two heroes at one `parcel-l` while it is folded, are not tested.
+- `rough.py`, `scenes.js`, `page-start.js`, `IDEAS.md` belong to the two first ideas.
