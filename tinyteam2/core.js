@@ -18,10 +18,10 @@ import { ROOMS } from './rooms.js?v=3';
 import { makeWorld, MOVE } from '/shared/future/phys.js?v=2';
 import { makeInput, KEYS } from './input.js?v=2';
 import { makeNet } from './net.js?v=4';
-import { makeHud, makeRoomScreen, WHO, FACE, STAR, esc, named } from './ui.js?v=9';
+import { makeHud, makeRoomScreen, WHO, FACE, STAR, esc, named } from './ui.js?v=10';
 import { PAIR } from '/shared/future/heroes.js?v=1';
 import { makeFigures } from '/shared/future/figs.js?v=2';
-import { makeGate, makeDuel, makeSign, makeWall } from './play.js?v=12';
+import { makeGate, makeDuel, makeSign, makeWall } from './play.js?v=13';
 import { makeScatter } from '/shared/future/scatter.js?v=1';
 import { makeHandSign } from '/shared/future/handsign.js?v=1';
 import { makeTurned } from '/shared/future/turned.js?v=1';
@@ -162,12 +162,12 @@ function makeItem(o) {
 }
 const drop = (it) => { for (const w of it.by) { P[w].carry = null; HUD.busy(w, 'grab', false); } it.by = []; };
 const front = (p, d, o = v3) => o.set(p.pos.x + Math.sin(p.yaw) * d, p.pos.y, p.pos.z + Math.cos(p.yaw) * d);
-// what his hands would take now: the nearest thing in front of him, up to 1.4 m away (G.view.reach, 0.95, is counted from his hands) and as high as he can stretch; not through a wall. A thing the partner is holding on to already, or one the level calls useful, wins: useful(G, w, thing) → true.
+// what his hands would take now: the nearest thing in front of him, up to 1.4 m away (G.view.reach, 0.95, is counted from his hands) and as high as he can stretch; not through a wall. What touches him counts from every side (he stands beside the big loaf with his back to it), but what is in front of him comes first. A thing the partner is holding on to already, or one the level calls useful, wins: useful(G, w, thing) → true.
 // The small sign over it (handsign.js) and the button GRAB ask the same question, so what has the sign is what he takes
 function within(w) {
   const p = P[w], L = S.level, R = (G.view.reach ?? 0.95) + 0.45; if (p.carry || p.out || p.pull || p.held || p.frozen) return (p.near = null); let b = null, bd = 1e9;
   for (const it of G.items) { if (it.locked || it.fly || !it.mesh.visible || (it.weight === 1 && it.held) || it.by.includes(w)) continue; const dx = it.pos.x - p.pos.x, dz = it.pos.z - p.pos.z, m = Math.hypot(dx, dz), d = Math.max(0, m - it.r), dy = it.pos.y - p.pos.y; if (d > (it.weight > 1 ? Math.max(R, 1.55) : R) || dy < -1.4 || dy > 2) continue;
-    const a = d < 0.1 ? 0 : Math.abs(turnTo(p.yaw, Math.atan2(dx, dz))); if (a > (d < 0.7 ? 2 : 1.15)) continue; let n = d + a * 0.45 + Math.max(0, Math.abs(dy) - 0.6) * 0.4; if (it.held || (L && L.useful && run(L.useful, G, w, it) === true)) n -= 1; if (it === p.near) n -= 0.2;
+    const a = d < 0.1 ? 0 : Math.abs(turnTo(p.yaw, Math.atan2(dx, dz))); if (a > (d < (it.weight > 1 ? 0.7 : 0.35) ? 9 : d < 0.7 ? 2 : 1.15)) continue; let n = d + a * 0.45 + Math.max(0, Math.abs(dy) - 0.6) * 0.4; if (it.held || (L && L.useful && run(L.useful, G, w, it) === true)) n -= 1; if (it === p.near) n -= 0.2;
     if (n >= bd || (d > 0.6 && W.ray(v3.set(p.pos.x, Math.max(p.pos.y + 0.9, it.pos.y + 0.3), p.pos.z), v4.set(dx / m, 0, dz / m), d, 0.04) < d - 0.05)) continue; bd = n; b = it; }
   return (p.near = b);
 }

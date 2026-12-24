@@ -32,7 +32,7 @@ const codeOf = () => { const shape = (i, x, y, k) => `<path transform="translate
   return `<svg viewBox="0 0 252 104" style="display:block;width:13em;max-width:100%">${[0, 1].map((i) => { const y = 26 + 52 * i; return `${head('b', 24, y)}<path d="M62 ${y - 21}h30a8 8 0 0 1 8 8v26a8 8 0 0 1-8 8H62a8 8 0 0 1-8-8v-7l-7-6 7-6v-7a8 8 0 0 1 8-8z" fill="#fff" stroke="${RING.b}" stroke-width="3" stroke-linejoin="round"/>${shape(i, 61, y - 16, 0.32)}${head('a', 134, y)}<path d="M158 ${y - 4}v8l50 14v-36z" fill="#ffe27a"/>${[0, 1, 2, 3, 4, 5].map((k) => `<circle cx="${(226 + 14 * Math.cos(k * PI / 3)).toFixed(1)}" cy="${(y + 14 * Math.sin(k * PI / 3)).toFixed(1)}" r="9" fill="${MARKS[i].css}"/>`).join('')}<circle cx="226" cy="${y}" r="14" fill="#fff"/>${shape(i, 214, y - 12, 0.24)}`; }).join('')}</svg>`; };
 
 export default {
-  id: 'l4', name: 'SKY RAIL CITY', room: 'space', sky: ['rail', { turn: 180 }], area: { x: -90, z: -110, w: 180, d: 200 }, time: 480, stars: [900, 1400, 1800], how: 'One rail, two sides! {A} rides on top and {b} on the underside. Talk to each other.',
+  id: 'l4', name: 'SKY RAIL CITY', room: 'space', sky: ['rail', { turn: 180 }], area: { x: -90, z: -110, w: 180, d: 200 }, time: 480, stars: [750, 1150, 1500], how: 'One rail, two sides! {A} rides on top and {b} on the underside. Talk to each other.',
   powers: { a: { id: 'lamp', name: 'LAMP', icon: LAMP }, b: { id: 'turbo', name: 'TURBO', icon: TURBO } }, at: { a: { x: -51, z: -101 }, b: { x: 200 + 53, z: -101 }, yaw: 0 },
   load: (G) => Promise.all([ready(), load(G)]),
 

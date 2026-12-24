@@ -7,9 +7,9 @@ import * as THREE from '/penalty/lib/three.module.min.js';
 import { makeProps, makeClay, cl, sm } from '../props.js?v=7';
 import { floorMaterial, lantern, mushroom, string, material } from '../look.js?v=5';
 import { THEMES, rng, listing, word, pic, sheetUrl, SHEET_COLS, SHEET_CELL, ready } from '../words.js?v=8';
-import { drops } from '../things.js?v=12';
-import { WHO } from '../ui.js?v=9';
-import * as PLAY from '../play.js?v=12';
+import { drops } from '../things.js?v=13';
+import { WHO } from '../ui.js?v=10';
+import * as PLAY from '../play.js?v=13';
 import * as ends from '../ends.js?v=10';
 
 const PI = Math.PI, V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), svg = (d) => `<svg viewBox="0 0 24 24"><path d="${d}" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
