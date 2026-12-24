@@ -8,7 +8,7 @@
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { WHO as NAMES } from '../ui.js?v=16';
 import { rng } from '../words.js?v=8';
-import { sign, text, askHtml, pieces, given, told, hear, esc } from './taskview.js?v=2';
+import { sign, text, askHtml, pieces, given, told, hear, esc } from './taskview.js?v=3';
 import * as FUTURE from '/shared/future/future.js?v=1';
 import { go, puffTo } from '/shared/future/mate.js?v=2';
 import { P7, TINT, at, board, part, each } from './canyonland.js?v=3';

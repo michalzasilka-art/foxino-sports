@@ -7,7 +7,7 @@
 // The place: sealand.js. How things look and move: sealook.js. The ride and the whale: searide.js. The test player: tests/bot-p5.js.
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { rng, ready } from '../words.js?v=8';
-import { sign, askHtml, pieces, told, hear, esc } from './taskview.js?v=2';
+import { sign, askHtml, pieces, told, hear, esc } from './taskview.js?v=3';
 import { WHO as NAMES } from '../ui.js?v=16';
 import { place, load, P5, TINT, LOOK } from './sealand.js?v=3';
 import { shade } from './seareef.js?v=1';
@@ -25,7 +25,7 @@ import { seeThrough } from '/shared/future/seethrough.js?v=1';
 import { makeBips } from '/shared/future/bips.js?v=1';
 import * as FUTURE from '/shared/future/future.js?v=1';
 import { makeLost } from '../lost.js?v=12';
-import { makeMate } from '/shared/future/mate.js?v=2';
+import { makeMate, makeLazy, tipGate } from '/shared/future/mate.js?v=2';
 import { teach5 } from './p5teach.js?v=3';
 const PI = Math.PI, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), sm = (t) => { t = cl(t); return t * t * (3 - 2 * t); }, back = (t) => { t = cl(t); return 1 + 2.2 * (t - 1) ** 3 + 1.2 * (t - 1) ** 2; }, WHO = ['a', 'b'], SIDE = { a: 1, b: -1 }, svg = (d) => `<svg viewBox="0 0 24 24"><path d="${d}" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const NET = svg('M4 6c5-3 11-3 16 0-1 8-4 12-8 14-4-2-7-6-8-14zM8 5l5 14M16 5l-5 14M5 10h14M7 14h10'), BUB = svg('M10 21a6 6 0 1 0 0-12 6 6 0 0 0 0 12zM7.500 14a3 3 0 0 1 2-2M18 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19 15.500a1.500 1.500 0 1 0 0-3 1.500 1.500 0 0 0 0 3z');
@@ -71,7 +71,7 @@ export default {
     P5.gates.forEach((q, i) => { const g = kitGate(G, D.K, { ...q, near: 7.5, points: [100, 40], color: 0xa080f2, wallColor: 0xb9a2e6 }); D['k' + i] = g; g.T.asked = true; D.g.push(g.T); });   // (it asks only when the words of its reef are done)
     const B = D.bips = makeBips({ scene: G.root, W: G.W, low, material: (k) => FUTURE.material(k === 'matt' ? 'soft' : k, { vertexColors: true, own: 1, keep: 1 }) });
     D.lost = makeLost(G, { places: P5.bips, points: [40, 20], secs: 5, van: P5.van, K: D.K, when: () => !D.on && D.step < 8 && !D.g.some((g) => g.state === 'ask') && !D.calm && G.T > D.calmT + 6, bip: (i) => B.figure({ size: 2, color: [0xff8f33, 0x2f9bf0, 0xff78b4, 0x47c46a, 0x8f6bff][i], top: ['phones', 'cap', 'propeller', 'lamp', 'spoon'][i], act: 'wait' }) });
-    if (D.lost.show && D.calm) D.lost.show(false); D.teach = teach5(G, D, spot); D.mate = makeMate(G, { goal: (w) => this.goal(G, w), gates: () => D.g, off: () => D.on || D.duel.on || !!D.q });
+    if (D.lost.show && D.calm) D.lost.show(false); D.teach = teach5(G, D, spot); D.mate = makeMate(G, { goal: (w) => this.goal(G, w), gates: () => D.g, off: () => D.on || D.duel.on || !!D.q }); D.lazy = lazy(G, D);
     this.duel(G); D.guide = makeGuide(G, { area: () => 'c', links: {}, goal: (w) => this.goal(G, w) }); D.K.done(); D.line.set(0, null); D.clear = seeThrough(H, /^(coral|kelp|flower|lampweed|terrace)/);
   },
 
@@ -101,7 +101,7 @@ export default {
       D.L.forEach((f, i) => { if (f.st !== 'bub') { f.sent = false; return; } if (T - f.t > HOLD && !f.sent) { f.sent = true; G.emit('free', { i }); } });
       if (D.step === 1 || D.step === 5) { const g = D.g[D.step >> 2]; if (g.state === 'idle' && !S['g' + g.id]) { S['g' + g.id] = true; g.asked = false; } } }
     if (D.step === 1 && D.g[0].open) D.step = 2; if (D.step === 5 && D.g[1].open) { D.step = 6; D.r = 2; D.count = 0; D.nextAt = T + 1.4; }
-    if (G.mode === 'solo') again(G, D);
+    D.lazy();
     D.lost.tick(dt); this.words(G);
   },
 
@@ -150,8 +150,9 @@ function sung(G, D, q) {
 function spot(f, T) {
   if (f.clam) return { x: f.x, y: 1.05 + (f.st === 'bub' ? 0.12 * Math.sin(T * 2) : 0), z: f.z }; const b = 0.13 * Math.sin(T * 1.2 + f.p), up = f.st === 'bub' ? 1.3 * sm((T - f.t) / 0.9) : f.y1 ? f.y1 * (1 - sm((T - f.t) / 1.2)) : 0; const e = f.st === 'bub' ? sm((T - f.t) / 1.5) : f.y1 ? 1 - sm((T - f.t) / 1.2) : 0; return { x: f.x * (1 - 0.55 * e) + 0.22 * Math.sin(T * 0.6 + f.p), y: f.y + b + up, z: f.z };
 }
-// ALONE: nothing new for 20 s: the teacher shows the next piece again (the arrow, the hand on the button)
-function again(G, D) { const q = D.q, k = q ? [q.no, q.bad, q.got.filter(Boolean).length, D.L.some((f) => f.st === 'bub') ? 1 : 0].join('|') : ''; if (!q || k !== D.lazyK || D.teach.on || D.duel.on || G.S.film) { D.lazyK = k; D.lazyT = G.T; return; } if (G.T - D.lazyT > 20) { D.lazyT = G.T; D.teach.again(); } }
+// ALONE, nothing new: after 20 s the teacher shows the next piece again (the arrow, the hand on the button), after 40 s the friend blows the bubble round it, or says what he thinks at a word gate
+const lazy = (G, D) => makeLazy(G, () => { const q = D.q, g = D.g.find((x) => x.state === 'ask' && !x.away); return D.duel.on ? null : q ? [q.no, q.bad, q.got.filter(Boolean).length, D.L.some((f) => f.st === 'bub')].join() : g ? 'gate' + g.id + g.tries : null; },
+  [[20, () => { if (D.q && !D.teach.on) D.teach.again(); else if (!D.q) G.say(G.active, 'Swim through the right door!', 2400); }], [40, () => { const q = D.q; if (!q) return tipGate(G, D.g); const t = q.need[q.got.indexOf(false)], i = D.L.findIndex((f) => f.st === 'swim' && f.ch === t); if (i >= 0 && !D.L.some((f) => f.st === 'bub')) { G.say(G.active, 'I help you! Throw the net!', 2400); G.emit('bub', { i }); } }]]);
 const shellOpen = (f, T) => f.st === 'bub' || (T + f.p) % 5 < 2.5, pipeAt = (D, k) => ({ x: ((D.organ.n - 1) / 2 - k) * STEP * PIPE, z: P5.reefs[D.organ.r].organ });
 function tone(G, D, q, k, secs) { const p = D.P[k]; if (D.alive) D.alive.heard(); p.on = G.T; p.secs = secs; D.song.pipe(q.tune[k] ?? 0, { secs }); const s = pipeAt(D, k); D.B.puff(s.x, 0.6 + p.len * PIPE + 0.8, s.z, { n: 4, r: 0.13, up: 1.8 }); }
 // which jellyfish {b}'s bubble would take, which bubble {a}'s net reaches: roughly before him, the nearest one

@@ -14,5 +14,5 @@ export async function first(TT, o = {}) {
       if (s.show === 'grab') { bot.call(G, w, [{ grab: true, wait: 0.35 }]); busy[w] = t + 1.1; } else if (s.show === 'power') { bot.call(G, w, [{ power: s.hold ? 'hold' : true, wait: s.hold ? 1.5 : 0.4 }]); busy[w] = t + (s.hold ? 1.8 : 1.1); } else if (a) { bot.call(G, w, [{ near: 0.1, max: 0.6, to: () => place(s.at) || a }]); busy[w] = t + 0.5; } }
     T.step(0.1); t += 0.1; if (t - since > calm) break; if (Math.round(t * 10) % 30 === 0) await new Promise((r) => setTimeout(r, 0));
   }
-  for (const w of ['a', 'b']) bot.call(G, w, []); const ok = !on(); return { ok, at: +t.toFixed(1), swaps: sw, said: lines.length, lines, stuck: ok ? null : lines[lines.length - 1] };
+  for (const w of ['a', 'b']) bot.call(G, w, []); const ok = !on(); return { ok: ok && !S.err, err: S.err,   /* (errors of the level that the core caught: one in every picture still lets a planet be won) */ at: +t.toFixed(1), swaps: sw, said: lines.length, lines, stuck: ok ? null : lines[lines.length - 1] };
 }
