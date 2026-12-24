@@ -8,10 +8,10 @@
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { rng, spell, ready } from '../words.js?v=8';
 import { WHO as NAMES } from '../ui.js?v=13';
-import { place, load, P5, TINT, LOOK } from './sealand.js?v=1';
+import { place, load, P5, TINT, LOOK } from './sealand.js?v=2';
 import { shade } from './seareef.js?v=1';
 import { makeRide } from './searide.js?v=4';
-import { ACT } from './seawhale.js?v=1';
+import { ACT } from './seawhale.js?v=2';
 import { makeLife } from './sealife.js?v=1';
 import { makeFilms } from './seafilm.js?v=4';
 import { loadPlanets } from '../planets.js?v=3';
@@ -20,6 +20,7 @@ import { makeSong, tune } from '/shared/future/song.js?v=1';
 import { makeBubbles } from '/shared/future/bubbles.js?v=1';
 import { kitGate, plainLight } from '/shared/future/gatekit.js?v=2';
 import { makeGuide } from '/shared/future/guide.js?v=1';
+import { seeThrough } from '/shared/future/seethrough.js?v=1';
 import { makeBips } from '/shared/future/bips.js?v=1';
 import * as FUTURE from '/shared/future/future.js?v=1';
 import { makeLost } from '../lost.js?v=9';
@@ -63,7 +64,7 @@ export default {
     P5.gates.forEach((q, i) => { const g = kitGate(G, D.K, { ...q, near: 7.5, points: [100, 40], color: 0xa080f2, wallColor: 0xb9a2e6 }); D['k' + i] = g; g.T.asked = true; D.g.push(g.T); });   // (it asks only when the words of its reef are done)
     const B = D.bips = makeBips({ scene: G.root, W: G.W, low, material: (k) => FUTURE.material(k === 'matt' ? 'soft' : k, { vertexColors: true, own: 1, keep: 1 }) });
     D.lost = makeLost(G, { places: P5.bips, words: ['fish', 'duck', 'boat', 'bucket', 'umbrella', 'sock', 'key'], points: [40, 20], secs: 5, van: P5.van, K: D.K, when: () => !D.on && D.step < 8 && !D.g.some((g) => g.state === 'ask') && G.T > 6, bip: (i) => B.figure({ size: 2, color: [0xff8f33, 0x2f9bf0, 0xff78b4, 0x47c46a, 0x8f6bff][i], top: ['phones', 'cap', 'propeller', 'lamp', 'spoon'][i], act: 'wait' }) });
-    this.duel(G); D.guide = makeGuide(G, { area: () => 'c', links: {}, goal: (w) => this.goal(G, w) }); D.K.done(); D.line.set(0, null);
+    this.duel(G); D.guide = makeGuide(G, { area: () => 'c', links: {}, goal: (w) => this.goal(G, w) }); D.K.done(); D.line.set(0, null); D.clear = seeThrough(H, /^(coral|kelp|flower|lampweed|terrace)/);
   },
 
   // the side contest: big bubbles rise from the sand, who swims into one has it
@@ -104,7 +105,7 @@ export default {
 
   draw(G, rdt) {
     const D = G.data; if (!D.H || !D.ride) return; D.t = (D.t || 0) + rdt; reef(G, D, rdt); D.ride.draw(rdt, D.t); if (D.alive) D.alive.draw(rdt); if (D.film) D.film.tick(rdt); D.line.tick(rdt); D.B.update(rdt);
-    const cams = window.TT.view().map((v) => v.cam); D.H.update(rdt, [], cams); shade(D.H); D.K.update(rdt, [G.P.a.pos, G.P.b.pos], cams); LOOK.privates(D.H); D.k0.tick(rdt); D.k1.tick(rdt); D.lost.draw(rdt); D.bips.update(rdt, { t: G.T, people: [G.P.a, G.P.b], cams }); D.guide.draw(rdt); if (D.sea) { D.sea.update(D.t); D.sea.follow(Math.min(G.P.a.pos.z, G.P.b.pos.z)); } },
+    const V = window.TT.view(), cams = V.map((v) => v.cam); D.clear.update(rdt, D.on || D.duel.on || window.TT.S.film ? [] : V.map((v) => ({ cam: v.cam, at: G.P[v.who].pos }))); D.H.update(rdt, [], cams); shade(D.H); D.K.update(rdt, [G.P.a.pos, G.P.b.pos], cams); LOOK.privates(D.H); D.k0.tick(rdt); D.k1.tick(rdt); D.lost.draw(rdt); D.bips.update(rdt, { t: G.T, people: [G.P.a, G.P.b], cams }); D.guide.draw(rdt); if (D.sea) { D.sea.update(D.t); D.sea.follow(Math.min(G.P.a.pos.z, G.P.b.pos.z)); } },
   end(G) { const D = G.data; G.quiet = false; D.line.close(); for (const w of WHO) { const p = G.P[w]; G.pose(w, ''); G.speed(w, 1); p.weight = 1; p.high = 1; p.lift = 0; p.held = false; if (G.FIG[w].gadget) G.FIG[w].gadget(null); G.card(w, 'gate', null); G.look(w, null); } },
 };
 

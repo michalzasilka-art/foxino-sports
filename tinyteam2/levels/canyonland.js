@@ -5,7 +5,7 @@
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { GLTFLoader } from '/penalty/lib/GLTFLoader.js';
 import { MeshoptDecoder } from '/adventures/lib/meshopt_decoder.module.js';
-import { loadKit, makeKit } from '/shared/future/kit.js?v=1';
+import { loadKit, makeKit } from '/shared/future/kit.js?v=2';
 import { lowForms } from '/shared/future/zip.js?v=1';
 import { canyon, dress } from '/shared/future/canyon.js?v=2';
 import { lowSet } from '/shared/future/moth.js?v=2';

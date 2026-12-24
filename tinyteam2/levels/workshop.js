@@ -8,7 +8,7 @@
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { GLTFLoader } from '/penalty/lib/GLTFLoader.js';
 import { MeshoptDecoder } from '/adventures/lib/meshopt_decoder.module.js';
-import { loadKit, makeKit } from '/shared/future/kit.js?v=1';
+import { loadKit, makeKit } from '/shared/future/kit.js?v=2';
 import { lowForms } from '/shared/future/zip.js?v=1';
 import { makeGiant, makeCord, jellyBeat } from '/shared/future/giant.js?v=2';
 const PI = Math.PI, here = (f) => new URL(f, import.meta.url).href, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), WHO = ['a', 'b'];

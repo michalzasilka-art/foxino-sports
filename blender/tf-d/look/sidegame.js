@@ -3,7 +3,7 @@
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { GLTFLoader } from '/penalty/lib/GLTFLoader.js';
 import { MeshoptDecoder } from '/adventures/lib/meshopt_decoder.module.js';
-import { makeKit } from '/shared/future/kit.js?v=1';
+import { makeKit } from '/shared/future/kit.js?v=2';
 const T = window.TT, PI = Math.PI, RED = 0xe0342a, BLUE = 0x2f62e0, GRE = 0x2fae62, HON = 0xf2b632, OUT = 1.62, N = { 'cog-s': 8, 'cog-m': 12, 'cog-l': 17 }, M = 0.416; let bot = null;
 export const bite = (n1, t1, n2, phi) => phi + PI / 2 - (0.5 - (phi - PI / 2 - t1) * n1 / (2 * PI)) * 2 * PI / n2;
 export async function go(k, max = 200) { if (!bot) bot = (await import('/tinyteam2/tests/bot-p8.js')).makeBot({ a: T, b: T }, { wrong: 0, bips: 0, duel: 0 }); let t = 0; while (T.G.data.k < k && t < max) { bot.step(0.5); t += 0.5; if (t % 5 === 0) await new Promise((r) => setTimeout(r, 0)); } return [T.G.data.k, t, T.S.phase]; }

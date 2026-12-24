@@ -5,7 +5,7 @@
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { wordPick, tint } from '/shared/future/wordpick.js?v=3';
 import { plain } from '../play.js?v=16';
-import { PLACES as P0 } from './clockwork.js?v=1';
+import { PLACES as P0 } from './clockwork.js?v=2';
 const PI = Math.PI, cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), sm = (t) => { t = cl(t); return t * t * (3 - 2 * t); }, no = { mesh: false, cam: false };
 export const BOX = { z: P0.box, x: 7, gap: 2.9, s: 1.25 }, SPRING = { z: -5.4, gap: 2.7, s: 1.5 };
 
