@@ -5,7 +5,7 @@
 //           its boards stand upright; every player has some of its words, and only in the right order they fold down
 //   D.stops = makeStops(G, D, cards)   .update(dt)  .draw(rdt, t)  .rest() = where the moth is while nobody flies  .cards()  .say(w) = the hint  .goal(w)
 import * as THREE from '/penalty/lib/three.module.min.js';
-import { WHO as NAMES } from '../ui.js?v=14';
+import { WHO as NAMES } from '../ui.js?v=15';
 import { rng } from '../words.js?v=8';
 import { sign, text, askHtml, pieces, given, told, hear, esc } from './taskview.js?v=2';
 import * as FUTURE from '/shared/future/future.js?v=1';

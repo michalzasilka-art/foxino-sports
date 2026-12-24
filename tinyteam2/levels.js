@@ -19,4 +19,4 @@ const Q = new URLSearchParams(location.search), DEV = Q.get('live') !== '1' && (
 export const LEVELS = ALL.filter((l) => l.live || DEV);
 // the code of a level, when it is needed (then l.level is there). A line that breaks: the next call tries again, with another address, because a browser remembers that a file did not come
 export const bring = (l) => l.level ? Promise.resolve(l.level) : l.going || (l.going = import(l.file + (l.tries ? `&again=${l.tries}` : '')).then((m) => { l.level = m.default; l.name = l.level.name || l.name; l.powers = l.level.powers || l.powers; return l.level; }, (e) => { l.going = null; l.tries = (l.tries || 0) + 1; throw e; }));
-export const MAPFILE = './map.js?v=15';   // (the van map: public since v216; an empty text = the plain list)
+export const MAPFILE = './map.js?v=16';   // (the van map: public since v216; an empty text = the plain list)

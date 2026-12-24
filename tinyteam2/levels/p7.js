@@ -8,7 +8,7 @@ import * as THREE from '/penalty/lib/three.module.min.js';
 import { rng, ready } from '../words.js?v=8';
 import { load, place, P7, TINT, at, frame } from './canyonland.js?v=3';
 import { fleet } from './canyoncars.js?v=3';
-import { makeRide } from './mothride.js?v=3';
+import { makeRide } from './mothride.js?v=4';
 import { makeStops } from './canyonstops.js?v=4';
 import { makeFilm } from './canyonfilm.js?v=3';
 import { northern, makeLine, sparks, wind, moon, air } from './canyonlight.js?v=3';
