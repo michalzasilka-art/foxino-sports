@@ -98,3 +98,9 @@ G.set();                                                  // last: joints, sprin
 ## Checks
 van and Nest: asset QA passes, near and far, also flying and with a bent tail. planets: QA says "floating" for what drifts round them (food, suns, parcels, bubbles, gliders, wheels), that is meant; nothing else.
 clock.glb: `python -B check.py` (no Blender: holes, faces in one plane, loose parts, with open doors and with fists) and `qa.py` (Blender, every distance on its own). Only the stars and the two spirals "float", that is meant. Pictures: look/boss.js in look.html (`bossSheet`, `bossTimes`, `bossWay`, `bossPacked`).
+
+## gecko.py, rails.py: planet 4 SKY RAIL CITY, the FINE kit (idea A, two sides of one rail)
+
+`python gecko.py <out>` and `python rails.py <out>`, then `node pack.cjs <out> gecko rails` -> `tinyteam2/models/gecko.glb`, `rails.glb`. New materials in shape.py: `tint` (F_Colour), `tint1` (F_Colour-1), `use` (F_Use), `way` (F_Way): painted with 1 = the colour of the material, so another game can give other colours.
+Helpers for the game, no imports: `look/gecko.js` (parts on a rail, all its movements), `look/rail.js` (a rail out of one line, points, route), `look/towers.js` (a city with instances and one light mesh). Pictures: in look.html `await import('/blender/tf-d/look/p4.js')`, then `P4.pieces()` and `P4.sheet('sheet.jpg')`; `P4.tally(0 or 1)` counts what one lens draws.
+Traps: never two nodes with exactly the same shape (gltfpack shares it, fit() loses one); PIX's lens needs sun, shadow and sky turned with it.
