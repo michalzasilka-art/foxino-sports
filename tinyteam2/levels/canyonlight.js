@@ -8,7 +8,7 @@
 import * as THREE from '/penalty/lib/three.module.min.js';
 import * as FUTURE from '/shared/future/future.js?v=1';
 import { aurora } from '/shared/future/aurora.js?v=1';
-import { P7, at, frame, part } from './canyonland.js?v=2';
+import { P7, at, frame, part } from './canyonland.js?v=3';
 const VERT = 'attribute vec4 aV; uniform float uT, uFar; varying vec4 vV; varying float vF; void main() { vV = aV; float u = aV.x * 6.2832, t = uT * 0.13 + aV.z * 2.1; vec3 p = position; float k = uFar > 0.5 ? 1.0 : 0.07; p.z += k * (40.0 * sin(u * 1.2 + t) + 16.0 * sin(u * 3.1 - t * 1.7)); p.x += k * 15.0 * sin(u * 2.3 + t * 1.3); p.y += uFar * 12.0 * sin(u * 0.9 + t * 0.8 + aV.z * 2.0); vec4 q; if (uFar > 0.5) { q = projectionMatrix * vec4(mat3(viewMatrix) * p, 1.0); vF = 1.0; gl_Position = q.xyww; } else { vec4 m = modelViewMatrix * vec4(p, 1.0); vF = smoothstep(3.0, 16.0, -m.z) * (1.0 - smoothstep(220.0, 330.0, -m.z)); gl_Position = projectionMatrix * m; } }';
 const FRAG = 'uniform float uT, uK; varying vec4 vV; varying float vF; void main() { float u = vV.x * 34.0 + vV.z * 9.0, t = uT * 0.4, y = vV.y, r = 0.5 + 0.5 * sin(u * 1.7 + 2.2 * sin(u * 0.53 + t) + t); r = 0.32 + 0.68 * r * (0.65 + 0.35 * sin(u * 5.3 - t * 1.9)); float hi = 0.55 + 0.45 * sin(u * 0.31 + t * 0.6 + vV.z * 3.0), a = smoothstep(0.0, 0.08, y) * pow(max(0.0, 1.0 - y / (0.6 + 0.4 * hi)), 1.5) * r * sin(3.1416 * vV.x) * vV.w; vec3 c = mix(vec3(0.42, 1.0, 0.74), vec3(0.40, 0.72, 1.0), smoothstep(0.08, 0.42, y)); c = mix(c, vec3(1.0, 0.42, 0.80), smoothstep(0.30, 0.85, y)); gl_FragColor = vec4(c * a * uK * vF, 1.0);\n#include <colorspace_fragment>\n }';
 export function northern(G, low) {
