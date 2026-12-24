@@ -12,6 +12,10 @@ export function teach5(G, D, spot) {
   const SWIM = (w) => ({ say: 'Swim to the light', keys: 'Go to the light', at: { x: w === 'b' ? -1.4 : 1.4, y: 0, z: z0 }, spot: true, near: 1.6, done: has, skip: has });
   const find = (k, from) => ({ from, get say() { const n = next(k); return !n ? 'Listen!' : `${k ? 'Now' : 'Find'} ${what(n.ch)}!`; }, at: there(k), near: 3, mark: true, show: 'power', then: 'Blow a bubble!', ready: () => { const n = next(k); return !!n && D.aim.b === n.i; }, done: () => home(k)() || (!!next(k) && next(k).f.st === 'bub'), skip: home(k) });
   const net = (k) => ({ say: 'Throw the net!', at: there(k), mark: true, show: 'power', ready: () => { const n = next(k); return !!n && D.aim.a === n.i; }, done: home(k), skip: home(k), back: () => { const n = next(k); return !!n && n.f.st === 'swim'; } });
+  // a piece that hangs high: first up to the platform before it, or into the column of bubbles
+  const step = (f) => { const R = P5.reefs[D.r]; if (!f || f.y < 3) return null; const l = f.y > 6 && R.lifts.find(([x, , z = 0]) => Math.abs(x - f.x) < 3), p = R.pads.find(([x, , z]) => Math.hypot(x - f.x, z - f.z) < 4.2); return l ? { x: l[0], y: 0, z: l[1], lift: 1 } : p ? { x: p[0], y: p[1], z: p[2] } : null; }, high = (k) => { const n = next(k); return n && step(n.f); };
+  const climb = (k) => ({ get say() { const s = high(k); return s && s.lift ? 'Into the bubbles!' : 'Jump up here!'; }, at: () => high(k), near: 4, spot: true, show: 'jump', done: () => { const s = high(k), p = G.P[G.active].pos; return home(k)() || !s || (!!next(k) && D.aim.b === next(k).i) || p.y > (s.lift ? 4 : s.y - 0.4); }, skip: () => !high(k) || next(k).f.st === 'bub' });
+  T.again = () => { const k = D.q ? D.q.got.indexOf(false) : -1; if (k >= 0 && G.mode === 'solo') T.teach('solo', [climb(k), find(k, 'b'), net(k)].map(own)); };
   const END = { say: 'That is the game!', secs: 2.4 }, SONG = { say: 'Listen!', done: () => over(), skip: over };
   const go = () => {
     if (G.mode === 'solo') { T.teach('solo', [{ ...SWIM('a'), who: G.active }, ...[0, 1, 2, 3, 4].flatMap((k) => [find(k, 'b'), net(k)]), SONG, END].map(own), () => T.learned()); return; }

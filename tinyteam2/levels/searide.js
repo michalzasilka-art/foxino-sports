@@ -25,11 +25,12 @@ export function makeRide(G, D, cards) {
   const say = (t, ms) => G.say('ab', t, ms), atBoat = () => { puff.g.position.set(b.x, b.y, b.z); puff.g.updateMatrixWorld(); }, seat = (w, o) => puff.g.localToWorld(o.set(SIDE[w] * 0.55, puff.top.position.y + 0.1, 0.12)), deck = (w, o) => W.g.localToWorld(o.set(SIDE[w] * 1.15, 3.12, 1.75));
 
   // ---------- what happens, on both devices in the same order
-  G.on('off', () => { const o = D.on; if (!o || o.off) return; o.off = true; D.step = 3; G.snd.play('splash'); G.big('ALL ABOARD!', '{a} steers. {b} blows PUFF up and down.', 2000); G.wide({ at: V(0, 0, b.z), come: 1.1, go: 0.9, play: (t, dt, cam, as) => behind(dt, cam, as) }); });
+  G.on('off', () => { const o = D.on; if (!o || o.off) return; o.off = true; D.step = 3; G.snd.play('splash'); G.big('ALL ABOARD!', G.mode === 'solo' ? `You steer. {${G.other(G.active)}} blows PUFF up and down.` : '{a} steers. {b} blows PUFF up and down.', 2000); G.wide({ at: V(0, 0, b.z), come: 1.1, go: 0.9, play: (t, dt, cam, as) => behind(dt, cam, as) }); });
   G.on('hoop', ({ i, ok }) => { const h = hoops[i]; h.hit = ok ? 1 : -1; h.t = G.T; if (!ok) return; rings++; G.points(20, { x: h.x, y: h.y + 1, z: h.z }); D.song.pipe(SCALE[Math.min(7, rings)], { secs: 0.3 }); D.B.puff(h.x, h.y, h.z, { n: 14, r: 0.18, wide: 1.6 }); });
   G.on('bump', ({ i }) => { G.snd.play('boing'); b.hit = G.T; D.B.puff(D.rocks[i].x, b.y, b.z + 1.5, { n: 12, r: 0.18, wide: 1 }); });
   G.on('ask', ({ q, r }) => { if (A.state !== 'idle') return; if (!q) { A.state = 'done'; A.took = 1; return; } Object.assign(A, { state: 'ask', q, r }); A.shut = [0, 1, 2].map((i) => !q.words[i]); if (named(q)) for (const g of asks) g.m.material = FUTURE.material('glow', { color: PLAIN, own: 1 }); cards(); G.snd.play('piece', 2); });
   G.on('wrong', ({ i }) => { if (A.state !== 'ask' || A.shut[i]) return; A.shut[i] = true; A.tries++; A.on = -1; b.push = G.T; G.lose(5, { x: asks[i].x, y: asks[i].y + 2, z: P5.ask.z }); G.snd.play('no'); if (A.tries === 1) G._answer(A.q, false, A.r); say(`No, not "${A.q.words[i].text}".`, 2000); G.after(1.2, cards); });
+  G.on('help', ({ i }) => { if (A.state !== 'ask' || A.shut[i]) return; A.shut[i] = true; A.tries++; A.on = -1; if (A.tries === 1) G._answer(A.q, false, A.r); G.snd.play('no'); say(`Not "${A.q.words[i].text}".`, 2000); G.after(0.6, cards); });   // (alone, and he does nothing for a long time)
   G.on('right', ({ i }) => { if (A.state !== 'ask') return; A.state = 'done'; A.took = i; G.points(A.tries ? 40 : 100, { x: asks[i].x, y: asks[i].y + 2, z: P5.ask.z }); G._answer(A.q, true, A.r); say(`${A.q.right || A.q.words[i].text}!`, 1600); G.snd.play('found'); cards(); });
   G.on('land', () => { if (D.step !== 3) return; D.step = 4; D.r = 1; D.count = 0; D.nextAt = G.T + 2.2; D.on = null; G.wide(null); G.quiet = false; G.snd.play('drop'); for (const w of WHO) { const p = G.P[w]; G.pose(w, ''); p.held = false; if (!G.mine(w)) continue; p.vel.set(0, 0, 0); p.safe.set(SIDE[w] * 1.4, 0.3, 155.4); G.pull(w, { x: SIDE[w] * 1.4, y: 0.6, z: 155.4 }, { speed: 7 }); } });
   G.on('sync', (d) => { if (G.host || !D.on) return; for (const k of ['x', 'y', 'z']) b[k] += (d[k] - b[k]) * 0.5; });
@@ -38,8 +39,13 @@ export function makeRide(G, D, cards) {
 
   // ---------- the boat
   function stick() { if (G.mode === 'solo') { const p = G.P[G.active]; return { x: p.want.x, y: p.press.jump || p.press.power ? 1 : p.want.z }; } const v = (w, k) => cl(G.P[w].vel[k] / STICK, -1, 1); return { x: v('a', 'x'), y: v('b', 'z') }; }
+  // ALONE the friend blows by himself: up to the next ring of light; before the three rings he keeps between them until the player steers, then he goes to the height of the ring the player steers to. The player chooses, and can still push up or down himself
+  const lone = { t: 0, idle: 0, n: 0 }; function friend(s) {
+    if (Math.abs(s.y) > 0.6 && Math.abs(s.y) > Math.abs(s.x)) { lone.t = G.T; return s.y; } if (Math.abs(s.x) > 0.25 && b.z > P5.ask.wait - 8) lone.t = G.T; let y = 0.4;
+    if (A.state === 'ask' && b.z > P5.ask.wait - 8) { if (lone.t && G.T - lone.t < 6) { const to = b.x + s.x * 5; let n = 1e9; asks.forEach((g, i) => { const d = Math.abs(g.x - to); if (!A.shut[i] && d < n) { n = d; y = g.y - 0.9; } }); } } else { const h = hoops.find((q) => !q.hit && q.z > b.z); if (h) y = h.y - 0.9; }
+    const k = cl((y - b.y) * 0.45, -1, 1); return Math.abs(k) > 0.13 ? k : k < 0 ? -0.121 : 0.121; }
   function sail(dt) {
-    const R = P5.ride, T = G.T, s = stick(), done = A.state === 'done'; let vz = R.v * sm((T - D.on.t - 1.3) / 1.4), tx = s.x * 7.6, ty = Math.abs(s.y) > 0.12 ? 5.4 * s.y : -0.9;   // (nobody blows: he sinks slowly)
+    const R = P5.ride, T = G.T, s0 = stick(), s = G.mode === 'solo' ? { x: s0.x, y: friend(s0) } : s0, done = A.state === 'done'; let vz = R.v * sm((T - D.on.t - 1.3) / 1.4), tx = s.x * 7.6, ty = Math.abs(s.y) > 0.12 ? 5.4 * s.y : -0.9;   // (nobody blows: he sinks slowly)
     if (!done && b.z > P5.ask.wait - 12) vz = Math.min(vz, Math.max(0, (P5.ask.wait - b.z) * 0.9)); if (T - b.hit < 0.8) vz *= 0.35;
     if (done && b.z < P5.ask.z + 2) { const g = asks[A.took], dx = g.x - b.x, dy = g.y - 0.9 - b.y; tx = cl(dx * 3.2, -9, 9); ty = cl(dy * 3.2, -7, 7); if (Math.hypot(dx, dy) > 1.6) vz = Math.min(vz, 1.5); }   // (through the right ring he goes by himself, and into the harbour)
     else if (done) { const u = cl((R.z1 - b.z) / 14); tx = tx * u * 0.4 + cl((P5.boat.x - b.x) * 1.4, -8, 8); ty = cl((P5.boat.y - b.y) * 1.4, -6, 6); vz = Math.min(vz, 1 + (R.z1 - b.z) * 1.1); }
@@ -49,7 +55,8 @@ export function makeRide(G, D, cards) {
   // the host looks what they have reached
   function voyage() {
     const T = G.T; hoops.forEach((h, i) => { if (b.z0 < h.z && b.z >= h.z) G.emit('hoop', { i, ok: Math.hypot(b.x - h.x, b.y + 0.9 - h.y) < 2.7 }); }); if (b.z > P5.ask.wait - 20 && !S.ask) { S.ask = true; G.emit('ask', { q: G._question(), r: G._turn() }); }
-    if (A.state === 'ask' && b.z > P5.ask.wait - 1.5) { const i = asks.findIndex((g, j) => !A.shut[j] && Math.hypot(b.x - g.x, b.y + 0.9 - g.y) < 1.9); if (i !== A.on) { A.on = i; A.k0 = T; } if (i >= 0 && T - A.k0 > 0.7 && T - (S.gate ?? -9) > 1.2) { S.gate = T; G.emit(i === A.q.correct ? 'right' : 'wrong', { i }); } }
+    if (A.state === 'ask' && b.z > P5.ask.wait - 1.5) { const i = asks.findIndex((g, j) => !A.shut[j] && Math.hypot(b.x - g.x, b.y + 0.9 - g.y) < 1.9); if (i !== A.on) { A.on = i; A.k0 = T; } if (i >= 0 && T - A.k0 > 0.7 && T - (S.gate ?? -9) > 1.2) { S.gate = T; lone.from = T; lone.n = 0; lone.t = 0; G.emit(i === A.q.correct ? 'right' : 'wrong', { i }); } }
+    if (G.mode === 'solo' && A.state === 'ask' && b.z > P5.ask.wait - 1.5) { const n = [8, 24, 40, 52].filter((q) => T - (lone.from = lone.from || T) > q).length; if (n > lone.n) { lone.n = n; if (n === 1) G.say(G.active, 'Steer to the right word!', 2600); else { const i = A.shut.findIndex((q, j) => !q && j !== A.q.correct); G.emit(i >= 0 ? 'help' : 'right', { i: i >= 0 ? i : A.q.correct }); } } }
     if (b.z >= P5.ride.z1 - 0.06 && !S.land) { S.land = true; G.emit('land', {}); } if (G.mode === 'room' && T - (S.sync || 0) > 0.5) { S.sync = T; G.emit('sync', { x: +b.x.toFixed(2), y: +b.y.toFixed(2), z: +b.z.toFixed(2) }); }
   }
   // the lens of the ride: behind the boat, a little above it; further back before the three rings
@@ -79,9 +86,11 @@ export function makeRide(G, D, cards) {
 
   return { b, ask: A, hoops, asks, puff, whale: W, acts, rest: REST, get out() { return out; }, get rise() { return rise; },
     board() { if (D.step !== 2 || D.on) return; D.on = { t: G.T, off: false }; G.quiet = true; atBoat(); for (const w of WHO) { seat(w, v0); G.pose(w, 'sit'); G.pull(w, { x: v0.x, y: v0.y, z: v0.z }, { speed: 6 }); } G.snd.play('boing'); eye.set(b.x * 0.7, b.y * 0.7, b.z); },
-    cards() { if (A.state !== 'ask') return false; const r = A.r, d = G.other(r), hint = window.FSQ ? window.FSQ.hints : (t) => t; G.card(r, 'gate', `${hint(A.q.before)}<u></u>${hint(A.q.after)}`, `READ IT TO ${NAMES[d].toUpperCase()}`); G.card(d, 'gate', `<div class="ways">${A.q.words.map((x, i) => `<span style="background:${named(A.q) ? CHIP : CSS[i]}${A.shut[i] ? ';opacity:.22' : ''}">${String(x.text).replace(/</g, '&lt;')}</span>`).join('')}</div>`, `LISTEN TO ${NAMES[r].toUpperCase()}: WHICH RING?`); return true; },
+    cards() { if (A.state !== 'ask') return false; const r = A.r, d = G.other(r), hint = window.FSQ ? window.FSQ.hints : (t) => t, ask = `${hint(A.q.before)}<u></u>${hint(A.q.after)}`, ways = `<div class="ways">${A.q.words.map((x, i) => `<span style="background:${named(A.q) ? CHIP : CSS[i]}${A.shut[i] ? ';opacity:.22' : ''}">${String(x.text).replace(/</g, '&lt;')}</span>`).join('')}</div>`; A.who = G.active;
+      if (G.mode === 'solo') { const w = G.active, o = G.other(w); G.card(o, 'gate', null); G.card(w, 'gate', `<div>${ask}</div>${ways}`, `${NAMES[o].toUpperCase()} SAYS: WHICH RING?`); return true; }   // (alone: question and words on one card, nobody has to change only to read)
+      G.card(r, 'gate', ask, `READ IT TO ${NAMES[d].toUpperCase()}`); G.card(d, 'gate', ways, `LISTEN TO ${NAMES[r].toUpperCase()}: WHICH RING?`); return true; },
     update(dt) {
-      const P = G.P, T = G.T; if (D.on && D.on.off) { sail(dt); if (G.host) voyage(); }
+      const P = G.P, T = G.T; if (G.mode === 'solo' && A.state === 'ask' && A.who !== G.active) cards(); if (D.on && D.on.off) { sail(dt); if (G.host) voyage(); }
       if (D.on) { atBoat(); for (const w of WHO) { const p = P[w]; if (!D.on.off && p.pull) continue; seat(w, v0); p.pos.copy(v0); p.yaw = 0; if (!G.mine(w)) continue; const blow = p.press.jump || p.press.power; p.vel.set(p.want.x * STICK, 0, (blow ? 1 : cl(p.want.z, -1, 1)) * STICK); p.ground = true; p.on = null; p.held = true; p.jump = false; p.air = 0; } } if (D.step === 8) ridden();
       if (!G.host) return; if (D.step === 2 && !D.on && !S.board && WHO.every((w) => !P[w].out && P[w].pos.z > P5.dock[1] - 3.6 && Math.abs(P[w].pos.x) < 4.6 && P[w].pos.y > -0.5)) { S.board = true; G.emit('board', {}); } if (D.on && !D.on.off && T - D.on.t > 1.3 && !S.off) { S.off = true; G.emit('off', {}); }
       if (D.step === 7 && !S.up && !D.lost.at && T > D.nextAt - 1 && WHO.every((w) => !P[w].out && P[w].pos.z > P5.quay[1] - 5.4 && Math.abs(P[w].pos.x) < 5.6)) { S.up = true; G.emit('aboard', {}); } },
