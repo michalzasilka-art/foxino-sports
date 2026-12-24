@@ -1,5 +1,5 @@
 // TINY TEAM 2 · the grey room of the engine (Coder 2, 24 Dec 2026): only boxes, one part for each thing the core can do. ?level=grey&split=1&part=hands | fold | ride | flip   (never on fugio.co)
-let MAKE = null;
+let MAKE = null, FLIP = null;
 const PART = new URLSearchParams(location.search).get('part') || 'hands', PARTS = {
   // a fall, turning, the reach of the hands
   hands(G) {
@@ -16,6 +16,26 @@ const PART = new URLSearchParams(location.search).get('part') || 'hands', PARTS 
     const ball = (x, z, word, c) => G.item({ id: word, word, x, y: 0, z, mesh: new T.Mesh(G.paint(new T.SphereGeometry(0.32, 16, 12).translate(0, 0.32, 0), c), G.mat('plastic', { vertexColors: true })) });
     Object.assign(G.data, { l: ball(3, 2, 'apple', 0xe8402c), r: ball(-3, 2, 'plum', 0x8b5cf6), heavy: G.item({ id: 'parcel', word: 'parcel', x: 0, y: 0, z: 5, weight: 2, r: 0.9, h: 0.8, mesh: box(1.8, 0.8, 0.9, 0xd99a55) }) }); G.fold(F); G.on('fold', ({ k }) => F.to(k));
   },
+  // a floor with two sides (flip.js): VOLT on top, PIX on the underside. Windows, pins that go through, a step only the partner can make, a ring where one goes over to the other side. emit('head', { w: 'b', on: true }) = the other way
+  flip(G) {
+    const T = G.THREE, D = G.data, m = (w, h, d, c, o = {}) => { const x = new T.Mesh(G.paint(new T.BoxGeometry(w, h, d), c), G.mat(o.look || 'matt', { vertexColors: true })); return x; }, F = D.F = FLIP({ THREE: T, thick: 0.7 }), top = F.group(1); G.fold(F);
+    const at = (o, x, y, z, g = top) => { o.position.set(x, y, z); g.add(o); return o; };
+    // the floor: mint on top, sand under it, three windows of glass
+    const WIN = [6, 18, 30], glass = new T.MeshBasicMaterial({ color: 0xbfe9ff, transparent: true, opacity: 0.16, depthWrite: false }); const slab = (x, z, w, d) => { at(m(w, 0.35, d, 0x8fe0c4), x, -0.175, z); at(m(w, 0.35, d, 0xf0c98c), x, -0.525, z); };
+    let z0 = -12; for (const z of [...WIN, null]) { const z1 = z == null ? 50 : z - 2; slab(0, (z0 + z1) / 2, 14, z1 - z0); if (z != null) { slab(5.5, z, 3, 4); slab(-5.5, z, 3, 4); at(new T.Mesh(new T.BoxGeometry(8, 0.1, 4), glass), 0, -0.35, z); z0 = z + 2; } }
+    G.box({ x: 0, y: -1, z: 19, w: 14, h: 1, d: 62, mesh: false }); G.box({ ...F.under(0, 19), y: -1, w: 14, h: 1, d: 62, mesh: false });
+    // different things on both sides
+    G.box({ x: -4, y: 0, z: 2, w: 1.6, h: 1, d: 1.6, color: 0xe8402c }); G.cyl({ x: 5, y: 0, z: 12, r: 0.8, h: 1.6, color: 0xffc21f }); G.box({ x: 0, y: 0, z: 24, w: 5, h: 0.7, d: 1, color: 0x8b5cf6 }); G.box({ ...F.under(4, 2), w: 1.6, h: 1, d: 1.6, color: 0x2fb8e8 }); G.cyl({ ...F.under(-5, 12), r: 0.8, h: 1.6, color: 0x3db66b }); G.box({ ...F.under(-3, 25), w: 6, h: 1.6, d: 3, color: 0xe8743c });
+    const ball = (p, word, c) => G.item({ id: word, word, ...p, mesh: new T.Mesh(G.paint(new T.SphereGeometry(0.32, 16, 12).translate(0, 0.32, 0), c), G.mat('plastic', { vertexColors: true })) }); D.l = ball({ x: 1, y: 0, z: -2 }, 'apple', 0xe8402c); D.r = ball(F.under(1, -2), 'plum', 0x8b5cf6);
+    // pins: who stands on one presses it through the floor, on the other side it is a step
+    D.pins = [[3, 12, 0], [-3, 21.5, 0], [2, 36, 1]].map(([x, z, k], i) => { const p = { x, z, k, to: k, i }; for (const s of [1, -1]) { const q = s > 0 ? { x, z } : F.under(x, z), o = G.cyl({ x: q.x, y: -1.1, z: q.z, r: 0.75, h: 1.1, color: 0x1fd6c1 }); G.mover(o, () => ({ y: -1.1 + 0.55 * (s > 0 ? 1 - p.k : p.k) })); G.zone({ x: q.x, z: q.z, y: 0.2, r: 0.6, h: 1 }, () => { p.to = s > 0 ? 1 : 0; }); } return p; });
+    D.update = (dt) => { for (const p of D.pins) p.k += Math.max(-dt * 1.4, Math.min(dt * 1.4, p.to - p.k)); };
+    // the ring: over to the other side
+    for (const s of [1, -1]) { const q = s > 0 ? { x: 0, z: 42 } : F.under(0, 42), r = new T.Mesh(G.paint(new T.TorusGeometry(1.5, 0.16, 10, 36), 0xffc21f), G.mat('glow', { vertexColors: true })); r.position.set(q.x, 1.5, q.z); F.group(s).add(r); G.zone({ ...q, y: 0, w: 2.4, d: 0.8, h: 3 }, (w) => { if (G.mine(w)) G.emit('over', { w }); }); }
+    G.on('over', ({ w }) => { const p = G.P[w].pos, un = F.side(p) < 0, x = un ? F.apart - p.x : p.x; G.put(w, un ? { x, y: 0.05, z: 44.5, turn: 1.4 } : { ...F.under(x, 44.5, 0.05), turn: 1.4 }); }); G.on('head', ({ w, on }) => G.headdown(w, on, 1.4));
+    // a city under each: the other one hangs over his head
+    for (let i = 0; i < 34; i++) { const a = i * 2.4, r = 16 + (i * 7) % 40, h = 10 + (i * 5) % 14, c = [0x7f9dff, 0xb98cf0, 0xf5a65b, 0x5fc7b8][i % 4]; for (const s of [1, -1]) { const t = m(5 + i % 3, h, 5 + i % 2, c); t.userData.noCast = true; t.castShadow = false; at(t, Math.sin(a + (s > 0 ? 0 : 1)) * r, -34 + h / 2, 19 + Math.cos(a + (s > 0 ? 0 : 1)) * r, F.group(s)); if (s < 0) t.position.x = F.apart - t.position.x; } }
+  },
   // a moving ground: a whale that breathes and swims in curves, with a box, a ball, a parcel and a zone on his back; a boat both steer (share); a quiet island
   ride(G) {
     const T = G.THREE, m = (g, c) => new T.Mesh(G.paint(g, c), G.mat('plastic', { vertexColors: true })), D = G.data, A = 4, H = 3.6, L = 13, round = (x, z) => H * (Math.sqrt(Math.max(0.05, 1 - (x / A) ** 2 - (z / L) ** 2)) - 1), q = new URLSearchParams(location.search), v = +(q.get('v') || 3), way = +(q.get('r') || 26);
@@ -31,6 +51,6 @@ const PART = new URLSearchParams(location.search).get('part') || 'hands', PARTS 
     G.on('whale', () => { for (const w of ['a', 'b']) if (G.mine(w)) G.put(w, { on: D.W, x: w === 'a' ? 1 : -1, z: 1, y: 0.05 }, 0); });
   },
 };
-export default { id: 'grey', name: 'GREY ROOM', room: 'space', sky: ['diner1', { turn: 180, planet: [27, 21] }], area: { x: -20, z: -20, w: 40, d: 60 }, time: 3600, stars: [1, 2, 3], how: PART, powers: {}, at: { a: { x: 2.4, z: -6 }, b: { x: -2.4, z: -6 }, yaw: 0 },
-  load: (G) => import('/shared/future/fold.js?v=1').then((m) => { MAKE = m.makeFold; }),
+export default { id: 'grey', name: 'GREY ROOM', room: 'space', sky: ['diner1', { turn: 180, planet: [27, 21] }], area: { x: -20, z: -20, w: 40, d: 60 }, time: 3600, stars: [1, 2, 3], how: PART, powers: {}, at: PART === 'flip' ? { a: { x: 2, z: -6 }, b: { x: 198, z: -6 }, yaw: 0 } : { a: { x: 2.4, z: -6 }, b: { x: -2.4, z: -6 }, yaw: 0 },
+  load: (G) => Promise.all([import('/shared/future/fold.js?v=1').then((m) => { MAKE = m.makeFold; }), import('/shared/future/flip.js?v=1').then((m) => { FLIP = m.makeFlip; })]),
   build(G) { G.data.make = MAKE; G.deep = -6; G.view = { ...G.view, dist: 8, high: 1.8, pitch: 0.24 }; (PARTS[PART] || PARTS.hands)(G); }, update(G, dt) { if (G.data.update) G.data.update(dt); } };
