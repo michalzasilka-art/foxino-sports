@@ -10,7 +10,7 @@
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { GLTFLoader } from '/penalty/lib/GLTFLoader.js';
 import { MeshoptDecoder } from '/adventures/lib/meshopt_decoder.module.js';
-import { material, fit, join, full, LIGHT, PEARL } from './future.js?v=1';
+import { material, fit, join, full, LIGHT, PEARL } from './future.js?v=2';
 
 const FLOOR = /^(tile|round|long|floor|path|ramp|slide)-?/, PLAIN = /word|face/, NOCAST = /^button|word|face|eye|stalk|-way|bubble/, PI = Math.PI;   // (small or flat: no shadow)
 const files = new Map();   // (every file is read once for all levels)

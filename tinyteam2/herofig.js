@@ -6,7 +6,7 @@
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { makeLife } from '/sports/toy/toylife.js?v=1';
 import { dressHero, headRoom } from './hero.js?v=1';
-import * as LOOK from './future.js?v=1';
+import * as LOOK from './future.js?v=2';
 const LIDS = /^(calm|calm_square|surprised|cross|sad|stars)$/, cl = (v, a = 0, b = 1) => (v < a ? a : v > b ? b : v);
 export const HIGH = 1.7;   // (the top of Rob's head in the units of the joints; the helmet of the heroes ends at 1.84)
 

@@ -6,8 +6,8 @@
 //   air       sparks go up on the hot side, snow comes down on the cold one
 //   clouds    steam where something melts, freezes, boils or runs: cloud(x, y, z, hot, n)
 import * as THREE from '/penalty/lib/three.module.min.js';
-import { material } from '../future.js?v=1';
-import { makeClay } from '../forms.js?v=1';
+import { material } from '../future.js?v=2';
+import { makeClay } from '../forms.js?v=2';
 const PI = Math.PI, cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), WHO = ['a', 'b'];
 // where they live: x is mirrored for the cold side
 const HOME = [[5.8, -2.4], [7.4, 4.4], [12.4, 6.6], [10.2, 11.8], [5.9, 11.4], [13.2, 14.2], [5.6, 25.4], [12.6, 27.4], [6.8, 32.2], [13, 34.6], [11.2, 39.6], [5.2, 38.2], [12.8, 45.2], [13.4, 60, 5.2], [7, 65.6, 5.2], [11.8, 65.2, 5.2], [6.4, 103.2, 5.2], [12.8, 103.4, 5.2], [11.9, 112.6, 5.2], [10.6, 126], [11.4, 134], [10.8, 146], [11.6, 152], [11, 163], [11.2, 171], [6, 187.2], [11.6, 189.2], [5.8, 195.4], [9.8, 198.4], [12.6, 203.6], [6.4, 203.8]];

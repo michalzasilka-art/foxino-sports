@@ -7,7 +7,7 @@
 //   zip.hole(x, z) -> true                   here is nothing under the feet: the open part between the two halves
 //   zip.first, zip.last, zip.length          the slider can go from first to last; at last everything is closed
 //   lowForms(scene)              ONLY in Low, before makeKit: every piece moves one step down (near = the middle form, far = the light one). Gives the scene back
-import { fit } from './future.js?v=1';
+import { fit } from './future.js?v=2';
 
 const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 export const ZIP = { open: 4, hem: 2, half: 8, before: 1.6, after: 6.4 };   // open: metres each side moves; hem: where the hem lies when it is closed; half: how far the ground goes; the sides part from p - before to p + after

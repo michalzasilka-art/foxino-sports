@@ -2,7 +2,7 @@
 //   const D = makeDrift({ low, free: [[x0, z0, x1, z1], …], area: [x0, z0, x1, z1], y: [-5, 6], clouds: 9, stones: 12, seed: 3 });  scene.add(D.root);  D.update(dt);
 //   free = the places where people walk: nothing floats over them, only under and beside them. Two drawings, about 2,400 triangles High and 900 Low.
 import * as THREE from '/penalty/lib/three.module.min.js';
-import { material, kindOf } from './future.js?v=1';
+import { material, kindOf } from './future.js?v=2';
 
 const PI = Math.PI;
 function lumps(L, segs, k, flat) {   // round lumps grown together: [x, y, z, radius, colour]; flat = the belly of a cloud is cut off softly

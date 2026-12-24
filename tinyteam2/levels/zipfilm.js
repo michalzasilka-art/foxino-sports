@@ -1,7 +1,7 @@
 // TINY TEAM 2 · planet 2 · HOT & COLD: the first picture (the planet has come open, its heart sleeps between the two halves, the van flies in) and the last one (the zip is closed, the planet smiles, a ring of rainbow) (Coder 4, 23 Dec 2026).
 // Models: Blender C (hotcold.glb: planet-hot, planet-cold, heart, planet-face, rainbow-ring, rainbow-arch), the van: Blender D (space.js). Far behind the level (z 900) and only drawn in the two films.
 import * as THREE from '/penalty/lib/three.module.min.js';
-import { makeEnd, friends, between, out } from '../ends.js?v=7';
+import { makeEnd, friends, between, out } from '../ends.js?v=8';
 const cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), sm = (t) => { t = cl(t); return t * t * (3 - 2 * t); }, FAR = 900, FAST = /[?&]fast=1/.test(location.search), FILM = /[?&]film/.test(location.search);
 let SEEN = false;
 export function makeFilms(G, D, SP) {

@@ -3,9 +3,9 @@
 //   colours = the three doors. When the words are colours (T.plain) all three get the same neutral one
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { gateLife } from './gatelife.js?v=1';
-import { makeClay } from './forms.js?v=1';
-import { PEARL, SMOKE, USE } from './future.js?v=1';
-import { between } from './pieces.js?v=4';
+import { makeClay } from './forms.js?v=2';
+import { PEARL, SMOKE, USE } from './future.js?v=2';
+import { between } from './pieces.js?v=5';
 const HUES = [0xe23a2e, 0xffb01f, 0x2f6cf0], PLAIN = new THREE.Color(0xc9cde0), FONT = "Nunito, 'Segoe UI', sans-serif", SCALE = 2.03 / 2.5, HIDE = new THREE.MeshBasicMaterial({ visible: false }); HIDE.name = 'Future_none';   // (the doors of play.js stand 2.03 m apart, those of the model 2.5)
 const label = () => { const c = document.createElement('canvas'); c.width = 512; c.height = 160; const g = c.getContext('2d'), t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.flipY = false; const m = new THREE.MeshBasicMaterial({ map: t, fog: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6 }); m.name = 'Future_word';
   return { m, say(s) { if (s === m.userData.s) return; m.userData.s = s; g.fillStyle = '#f7faff'; g.fillRect(0, 0, 512, 160); let z = 118; g.font = `900 ${z}px ${FONT}`; while (z > 30 && g.measureText(s).width > 450) { z -= 4; g.font = `900 ${z}px ${FONT}`; } g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#1c2350'; g.fillText(s, 256, 86); t.needsUpdate = true; } }; };

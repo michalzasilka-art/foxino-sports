@@ -1,6 +1,6 @@
 // TINY TEAM 2 · THE LOOK (23 Dec 2026, Coder 3): a bright, clean, shiny space future in full daylight. Everybody uses only this file for light, sky, colours and materials.
 //
-//   import { material, dress, fit, makeDay, makeTiles, USE, WAY, CARE, CSS } from './future.js?v=1';     shapes painted in it: forms.js
+//   import { material, dress, fit, makeDay, makeTiles, USE, WAY, CARE, CSS } from './future.js?v=2';     shapes painted in it: forms.js
 //
 // FIVE MATERIALS    material('shell' | 'colour' | 'dark' | 'metal' | 'glow', { color, vertexColors, mixed, map, … })      no more than these in one picture. And the ground: 'matt' (so the shiny things look shiny)
 //                   shell = satin pearl (70 % of the picture) · colour = the planet's strong colour, same gloss (20 %) · dark = smoked glass and rubber · metal = light, brushed · glow = lines and signs of light (10 %)

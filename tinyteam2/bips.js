@@ -14,7 +14,7 @@
 // lidT = the upper half of a shell round the eye (its edge level), lidB = the lower half. Vertex colours; whatever has a material whose name contains "tint" takes the colour of this Bip, the first word of the name says what it is made of (colour_tint, shell, dark, metal, glow). heart = the lamp on the belly: it beats, quicker when he is excited.
 import * as THREE from '/penalty/lib/three.module.min.js';
 import * as OLD from './look.js?v=5';
-import * as NEW from './future.js?v=1';
+import * as NEW from './future.js?v=2';
 
 const D = Math.PI / 180, TAU = Math.PI * 2, cl = (v, a = 0, b = 1) => (v < a ? a : v > b ? b : v), sm = (t) => { t = cl(t); return t * t * (3 - 2 * t); }, mix = (a, b, t) => a + (b - a) * t, frac = (x) => x - Math.floor(x), wrap = (a) => { a %= TAU; return a > Math.PI ? a - TAU : a < -Math.PI ? a + TAU : a; }, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 export const TALL = 0.46, BALL = 0.085, MAX = 24, COLOURS = [0xe8402c, 0x2fb562, 0xf0762b, 0xd0327f, 0x2f5be0, 0x7addb0];

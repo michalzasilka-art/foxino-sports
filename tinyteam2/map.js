@@ -8,14 +8,14 @@
 //   M.near = the level at whose planet the van is (or null) · M.root = everything
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { makeBlobs } from '/sports/toy/toykit.js?v=4';
-import { PLANETS, USE, WAY, PEARL, SMOKE, STEEL, material, LIGHT, CSS as GLASS } from './future.js?v=1';
-import { makeClay } from './forms.js?v=1';
-import { loadSpace } from './space.js?v=1';
-import { makeDrift } from './drift.js?v=1';
+import { PLANETS, USE, WAY, PEARL, SMOKE, STEEL, material, LIGHT, CSS as GLASS } from './future.js?v=2';
+import { makeClay } from './forms.js?v=2';
+import { loadSpace } from './space.js?v=2';
+import { makeDrift } from './drift.js?v=2';
 import { makeJets } from './jets.js?v=1';
-import { makeBips, COLOURS as SUITS } from './bips.js?v=1';
+import { makeBips, COLOURS as SUITS } from './bips.js?v=2';
 import { PAIR } from './heroes.js?v=1';
-import { icon, drawIcon } from './icons.js?v=2';
+import { icon, drawIcon } from './icons.js?v=3';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), PI = Math.PI, sm = (t) => { t = cl(t); return t * t * (3 - 2 * t); }, lerp = (a, b, t) => a + (b - a) * t, wrap = (a) => { while (a > PI) a -= 2 * PI; while (a < -PI) a += 2 * PI; return a; };
 // the light out here: deeper blue than on a planet, more stars, the horizon still bright

@@ -7,7 +7,7 @@
 //   S.weight = 1 | 0        0 = they hang in the air and drift home (S.rise = metres higher), anything between = the moon. It can change while playing
 // They are only a picture: every device moves its own ones and nothing in the game may depend on where they are.
 import * as THREE from '/penalty/lib/three.module.min.js';
-import { material } from './future.js?v=1';
+import { material } from './future.js?v=2';
 import { makeCrumbs } from './crumbs.js?v=1';
 const star = (n, k) => { const s = new THREE.Shape(); for (let i = 0; i < n * 2; i++) { const a = i * Math.PI / n, r = i % 2 ? k : 1; s[i ? 'lineTo' : 'moveTo'](Math.sin(a) * r, Math.cos(a) * r); } s.closePath(); return s; };
 const thick = (s, d) => { const g = new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: false, curveSegments: 1 }); g.translate(0, 0, -d / 2); return g; };

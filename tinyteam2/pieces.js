@@ -8,7 +8,7 @@
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { GLTFLoader } from '/penalty/lib/GLTFLoader.js';
 import { MeshoptDecoder } from '/adventures/lib/meshopt_decoder.module.js';
-import { fit, full } from './future.js?v=1';
+import { fit, full } from './future.js?v=2';
 const FILES = new Map(), v = new THREE.Vector3();
 // is a thing that stands upright (o = { x, z, yaw, w: its width, lo, hi: from which height to which }) between a lens and the one it looks at?
 export function between(eye, at, o) { const c = Math.cos(o.yaw || 0), s = Math.sin(o.yaw || 0), z = (p) => (p.x - o.x) * s + (p.z - o.z) * c, a = z(eye), b = z(at); if (a * b >= 0) return false; const u = a / (a - b), x = eye.x + (at.x - eye.x) * u - o.x, w = eye.z + (at.z - eye.z) * u - o.z, y = eye.y + (at.y + 0.5 - eye.y) * u, l = x * c - w * s; return Math.abs(l) < o.w / 2 + 0.3 && y > (o.lo || 0) - 0.4 && y < (o.hi || 3) + 0.4; }

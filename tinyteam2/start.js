@@ -4,12 +4,12 @@
 //   const ST = startScene(G, { DAY, low });         opens the day by itself, adds everything to G (the next level clears it)
 //   ST.idle(rdt, { P, FIG, BL });                   every picture of the menu: it puts the two and the lens in their places          ST.close();   before the level is cleared
 import * as THREE from '/penalty/lib/three.module.min.js';
-import { loadSpace } from './space.js?v=1';
-import { loadKit } from './kit.js?v=2';
-import { makeDrift } from './drift.js?v=1';
+import { loadSpace } from './space.js?v=2';
+import { loadKit } from './kit.js?v=3';
+import { makeDrift } from './drift.js?v=2';
 import { makeJets } from './jets.js?v=1';
-import { makeBips } from './bips.js?v=1';
-import { material } from './future.js?v=1';
+import { makeBips } from './bips.js?v=2';
+import { material } from './future.js?v=2';
 import { PAIR } from './heroes.js?v=1';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), PI = Math.PI;

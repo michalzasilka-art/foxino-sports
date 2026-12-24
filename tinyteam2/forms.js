@@ -1,6 +1,6 @@
 // TINY TEAM · clay: shapes in code, painted in the toy kit's way and joined into ONE mesh (23 Dec 2026, Coder 3). A whole room = one or two drawings.
 //   (forms.js, 23 Dec 2026: clay.js in the look of the space future. More shapes: C.capsule, C.dome, C.pipe, C.band = a strip of light round a block, C.block = a block in pieces; k = 'shell' colour dark metal glow matt soft)
-//   import { makeClay } from './forms.js?v=1';
+//   import { makeClay } from './forms.js?v=2';
 //   const C = makeClay();                                            1 metre = 1 centimetre of the house; every shape stands with its foot at y (not its middle)
 //   C.box({ x, y, z, w, h, d, r, color, yaw })                       rounded box (r = how round, seg: 2 = finer for things near the lens)
 //   C.cyl({ x, y, z, r, r2, h, n, color })                           a can, a leg, a coin: r at the foot, r2 at the top, soft edges
@@ -16,7 +16,7 @@
 //   const m = C.mesh({ kind: 'plastic', cast: true, receive: true, name });     joined; C is empty again.  C.geo() = only the geometry
 //   roundRect(w, d, r, n) = the outline, picture(w, h, draw, o) = a texture drawn by code
 import * as THREE from '/penalty/lib/three.module.min.js';
-import { material, kindOf, roundRect, sweepGeo } from './future.js?v=1';
+import { material, kindOf, roundRect, sweepGeo } from './future.js?v=2';
 import { roundBox } from '/sports/toy/toykit.js?v=4';
 export { roundRect };
 // a soft change of light from its foot (a little darker and bluer) to its top, written into the corners

@@ -1,5 +1,5 @@
 // TINY TEAM · small pictures drawn by code (23 Dec 2026, Coder 3): the eight levels, the powers, the two heads, star, lock, bell. No files, no letters in them.
-//   import { icon, drawIcon, ICONS } from './icons.js?v=2';
+//   import { icon, drawIcon, ICONS } from './icons.js?v=3';
 //   el.appendChild(icon('rope', 48));          a canvas, sharp on every screen (48 = its size on the page)
 //   drawIcon(g, 'duck', x, y, size);           into a canvas of your own: x, y = its middle
 // Levels: breakfast sink search train duck fan plane clock · powers: rope spring hot cold torch lantern magnet switch speed paddleL paddleR net bubble glue wind steer updown all

@@ -18,11 +18,11 @@ import { GLTFLoader } from '/penalty/lib/GLTFLoader.js';
 import { MeshoptDecoder } from '/adventures/lib/meshopt_decoder.module.js';
 import { PAIR } from './heroes.js?v=1';
 import { makeHero } from './herofig.js?v=1';
-import { makeActor, mirror, pose, wrap as turn } from './acting.js?v=1';
+import { makeActor, mirror, pose, wrap as turn } from './acting.js?v=2';
 import { makeJets } from './jets.js?v=1';
-import { bothHands } from './touch.js?v=1';
-import { makeBips, loadBips } from './bips.js?v=1';
-import * as OLD from './look.js?v=5'; import * as NEW from './future.js?v=1';
+import { bothHands } from './touch.js?v=2';
+import { makeBips, loadBips } from './bips.js?v=2';
+import * as OLD from './look.js?v=5'; import * as NEW from './future.js?v=2';
 // (gadgets and things wear the light of the place they are in: a planet, the galaxy and the start page have the new one, a room of the old house the old one)
 const day = () => { const S = window.TT && window.TT.S; return !(S && S.level && !S.level.sky && S.phase !== 'menu' && S.phase !== 'map'); };
 const cl = (v, a = 0, b = 1) => (v < a ? a : v > b ? b : v), sm = (t) => { t = cl(t); return t * t * (3 - 2 * t); }, mix = (a, b, t) => a + (b - a) * t, frac = (x) => x - Math.floor(x), TAU = Math.PI * 2, PEOPLE = ['a', 'b'];

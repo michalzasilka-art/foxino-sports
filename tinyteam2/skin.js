@@ -1,5 +1,5 @@
 // TINY TEAM 2 · how everything on top of the picture looks (Coder 3, 23 Dec 2026): one style sheet that lies over the ones of ui.js and toyui.js. No page is built here, only colours, shapes, letters.
-//   import { skin } from './skin.js?v=1';  skin();      once at the start; call it again after another style sheet came in (it goes to the end of the list)
+//   import { skin } from './skin.js?v=2';  skin();      once at the start; call it again after another style sheet came in (it goes to the end of the list)
 // THE RULE, everywhere: WHITE GLASS = read this (words, tasks, panels) · DARK GLASS = how it stands (time, points, names) · YELLOW = go on · TURQUOISE = use it now · white round buttons that go down like real ones.
 // Every gradient has at most four colours and every kind of shadow is used by many things: a new kind costs the browser 70 ms the first time.
 const INK = '#1c2350', F = "Fredoka, Nunito, system-ui, sans-serif";

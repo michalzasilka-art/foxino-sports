@@ -9,8 +9,8 @@
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { GLTFLoader } from '/penalty/lib/GLTFLoader.js';
 import { MeshoptDecoder } from '/adventures/lib/meshopt_decoder.module.js';
-import { fit, material, WAY, USE, PEARL, SMOKE, STEEL } from './future.js?v=1';
-import { makeClay } from './forms.js?v=1';
+import { fit, material, WAY, USE, PEARL, SMOKE, STEEL } from './future.js?v=2';
+import { makeClay } from './forms.js?v=2';
 
 const cl = (v, a = 0, b = 1) => (v < a ? a : v > b ? b : v), PI = Math.PI, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), X = V(1, 0, 0), Y = V(0, 1, 0), q1 = new THREE.Quaternion(), v1 = V(), v2 = V(), v3 = V();
 const soft = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
