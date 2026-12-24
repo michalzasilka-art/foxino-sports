@@ -8,7 +8,8 @@
 // The place and the track: railland.js. The test player: tests/bot-p4.js. The state is worked out on both devices; what somebody decides comes as an event, the host's train corrects the other one twice a second.
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { THEMES, rng, pic, ready } from '../words.js?v=8';
-import { load, place, P1, P2, P3, MARKS, markSvg, pin, sign, flower, perch, pad, flap, wheel, bar, cube, ledge, buds, FU, noCast, V, cl, sm, PI, USE, WAY } from './railland.js?v=1';
+import { FACE } from '../ui.js?v=9';
+import { load, place, STAR, MOON, P1, P2, P3, MARKS, markSvg, pin, sign, flower, perch, pad, flap, wheel, bar, cube, ledge, buds, FU, noCast, V, cl, sm, PI, USE, WAY } from './railland.js?v=1';
 import { makeFilms } from './railfilm.js?v=1';
 import { makeGuide } from '/shared/future/guide.js?v=1';
 
@@ -24,6 +25,11 @@ function sorting(R, ways, used) {
 const LAMP = '<svg viewBox="0 0 24 24"><path d="M9 21h6M10 18h4M12 2.500a6.500 6.500 0 0 0-3.900 11.700c.8.6 1.200 1.300 1.300 2.300h5.200c.1-1 .5-1.700 1.300-2.300A6.500 6.500 0 0 0 12 2.500z" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/></svg>', TURBO = '<svg viewBox="0 0 24 24"><path d="M4 5l7 7-7 7M12.500 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 // D.step: 0 pins for {b} · 1 pins for {a} · 2 get on · 3 ride 1 · 4 cubes · 5 get on · 6 ride 2 · 7 the wheel · 8 the run · 9 over
 const FAST = 11, EASY = 6.5, FOOT = { dist: 8.4, high: 1.9, pitch: 0.3 }, RIDE = { dist: 12.5, high: 2.9, pitch: 0.34 }, WHEEL = { dist: 9.5, high: 3.2, pitch: 0.16 };
+
+// the code between the two, as a picture without words: {b} says star, {a} shines at the flower with the star; the same with the moon. Once per page, before the first ride (CODE seconds)
+const CODE = 3.8, RING = { a: '#ff3b2f', b: '#2f6bff' }; let TOLD = false;
+const codeOf = () => { const shape = (i, x, y, k) => `<path transform="translate(${x} ${y}) scale(${k})" d="${i ? MOON : STAR}" fill="${MARKS[i].css}"/>`, head = (w, x, y) => `<circle cx="${x}" cy="${y}" r="21" fill="#fff" stroke="${RING[w]}" stroke-width="3"/><image href="${FACE[w]}" x="${x - 19}" y="${y - 19}" width="38" height="38"/>`;
+  return `<svg viewBox="0 0 252 104" style="display:block;width:13em;max-width:100%">${[0, 1].map((i) => { const y = 26 + 52 * i; return `${head('b', 24, y)}<path d="M62 ${y - 21}h30a8 8 0 0 1 8 8v26a8 8 0 0 1-8 8H62a8 8 0 0 1-8-8v-7l-7-6 7-6v-7a8 8 0 0 1 8-8z" fill="#fff" stroke="${RING.b}" stroke-width="3" stroke-linejoin="round"/>${shape(i, 61, y - 16, 0.32)}${head('a', 134, y)}<path d="M158 ${y - 4}v8l50 14v-36z" fill="#ffe27a"/>${[0, 1, 2, 3, 4, 5].map((k) => `<circle cx="${(226 + 14 * Math.cos(k * PI / 3)).toFixed(1)}" cy="${(y + 14 * Math.sin(k * PI / 3)).toFixed(1)}" r="9" fill="${MARKS[i].css}"/>`).join('')}<circle cx="226" cy="${y}" r="14" fill="#fff"/>${shape(i, 214, y - 12, 0.24)}`; }).join('')}</svg>`; };
 
 export default {
   id: 'l4', name: 'SKY RAIL CITY', room: 'space', sky: ['rail', { turn: 180 }], area: { x: -90, z: -110, w: 180, d: 200 }, time: 480, stars: [900, 1400, 1800], how: 'One rail, two sides! {A} rides on top and {b} on the underside. Talk to each other.',
@@ -122,9 +128,9 @@ export default {
     const F = D.F, N = D.gecko.N, p2 = (w, q) => { const f = F.flat(SIDE[w], V(q[0], SIDE[w] > 0 ? 0 : -0.7, q[1])); return pad(G, D, SIDE[w], f.x, f.z); };
     D.pads = { a: [p2('a', [P1.x0 + 1.4, P1.head]), p2('a', [P2.x1 - 1.4, P2.head])], b: [p2('b', [P1.x0 + 1.4, P1.head - TAIL]), p2('b', [P2.x1 - 1.4, P2.head + TAIL])] }; D.hands = { a: { name: 'lever', mesh: N.Head_lamp, node: N.Head_lampgrip }, b: { name: 'lever', mesh: D.lev, node: N.Rear_lever } };
     G.on('board', ({ w }) => { if (D.seat[w] || (D.step !== 2 && D.step !== 5)) return; this.hop(G, D, w, 1.0, 2.2); const o = G.other(w); if (!D.seat[o]) { G.say(o, `${G.WHO[w]} is on. Come!`, 1800); if (G.mode === 'solo') G.after(0.8, () => { if (!D.seat[o]) this.hop(G, D, o, 1.0, 2.2); }); } });
-    G.on('go', () => { if (D.step !== 2 && D.step !== 5) return; if (D.step === 2) { D.step = 3; G.big('HERE WE GO!', '', 1200); } else { D.step = 6; for (const p of D.points.tail) p.to = 0; } D.tb.s = D.tr.s - TAIL; G.snd.play('whistle'); });
+    G.on('go', ({ code }) => { if (D.step !== 2 && D.step !== 5) return; const one = D.step === 2, off = () => { if (one) G.big('HERE WE GO!', '', 1200); G.snd.play('whistle'); }; D.tb.s = D.tr.s - TAIL; if (one) D.step = 3; else { D.step = 6; for (const p of D.points.tail) p.to = 0; } if (code) { TOLD = true; D.code = G.T + CODE + 1.2; D.tr.wait = CODE; G.after(CODE, off); } else off(); });
     G.on('stop', ({ n }) => { if (n === 2 && D.step === 3) D.step = 4; else if (n === 3 && D.step === 6) { D.step = 7; D.arms.state = 'go'; } else return; for (const w of WHO) this.off(G, D, w, n); });
-    G.on('sneeze', () => { if (D.sneezed) return; D.sneezed = true; D.gecko.sneeze(() => { D.apart = true; D.tr.v = 12; D.tb.v = Math.min(D.tb.v, 2); G.snd.play('horn'); G.sfx.pop(); G.big('ACHOO!', '', 900); G.E.shakeA = Math.max(G.E.shakeA || 0, 0.5); }); });
+    G.on('sneeze', () => { if (D.sneezed) return; D.sneezed = true; D.gecko.sneeze(() => { D.apart = true; D.still = G.T + 1.4; D.tr.v = 12; D.tb.v = Math.min(D.tb.v, 2); G.snd.play('horn'); G.sfx.pop(); G.big('ACHOO!', '', 900); G.E.shakeA = Math.max(G.E.shakeA || 0, 0.5); }); });
     G.on('join', () => { if (!D.apart) return; D.apart = false; D.joined = true; D.tr.s = D.S.three; D.tr.v = D.tb.v = 0; D.tb.s = D.tr.s + D.more - TAIL; G.points(100, G.P.b.pos); G.snd.play('win'); G.big('TOGETHER AGAIN!', '', 1300); D.happy = 2; if (G.host) G.after(1.2, () => G.emit('stop', { n: 3 })); });
     G.on('back', ({ n }) => { const c = D.ch[n]; if (c.state !== 'wrong') return; G.lose(5, c.F[0].at); G.snd.play('bump'); G.sfx.aww(); G.say('ab', 'The wrong way! Back!', 1500); c.state = 'back'; D.tr.v = -2; });
     G.on('tp', (q) => { if (G.host) return; for (const [t, s, v] of [[D.tr, q.s, q.v], [D.tb, q.b, q.u]]) { const e = s + v * 0.1 - t.s; if (Math.abs(e) > 6) { t.s = s; t.v = v; } else t.fix = e; } });
@@ -141,7 +147,7 @@ export default {
   // a knock on the floor: the partner sees a ring of light at the same place on his own side
   knocks(G, D) { D.kn = {}; for (const w of WHO) { const g = noCast(new THREE.Mesh(new THREE.RingGeometry(0.55, 0.78, 36).rotateX(-PI / 2), new THREE.MeshBasicMaterial({ color: USE, transparent: true, opacity: 0, depthWrite: false, fog: false }))); g.visible = false; D.side(-SIDE[w]).add(g); D.kn[w] = { g, t: 9 }; } },
 
-  start(G) { const D = G.data; if (G.host) for (const j of [0, 1]) G.emit('gapq', { j, q: this.gapQ(G) }); D.film.first(); },
+  start(G) { const D = G.data; if (G.host) for (const j of [0, 1]) G.emit('gapq', { j, q: this.gapQ(G) }); this.look(D, 1); D.film.first(); },   // (who sees what is known before the first picture)
   power(G, w, on) { const D = G.data; D.pw[w] = on; if (!on || D.seat[w]) return; const k = D.kn[w], p = G.P[w].pos, v = D.F.world(SIDE[w], V(p.x, 0, p.z)); v.y = SIDE[w] > 0 ? -0.7 : 0; D.F.flat(-SIDE[w], v); k.g.position.set(v.x, 0.04, v.z); k.t = 0; G.act(w, 'use'); G.snd.play('tock', 2); },
   grab(G, w) { const D = G.data, A = D.arms; if (D.step !== 7 || A.state !== 'turn') return false; if (A.hold[w]) { G.emit('grip', { w, on: false }); return true; } const m = D.lever[w].mesh.position, p = G.P[w].pos; if (Math.hypot(p.x - m.x, p.z - m.z) > 2.6) return false; G.emit('grip', { w, on: true }); return true; },
   useful(G, w, it) { const c = G.data.cubes.find((x) => x.it === it); return !!c && c.state === 'over'; },
@@ -161,7 +167,7 @@ export default {
     const D = G.data, P = G.P; D.T += dt;
     for (const r of D.pinRows) for (const p of r.P) { p.k += cl(p.to - p.k, -dt * 1.6, dt * 1.6); p.jolt = Math.max(0, (p.jolt || 0) - dt * 2.4); p.draw((r.k ? -0.16 : 0.16) * Math.sin(PI * p.jolt)); }
     if (D.step < 2) { const r = D.pinRows[D.step], p = P[r.w]; if (G.moves(r.w)) r.P.forEach((q, i) => { if (p.on && p.on === q.S[SIDE[r.w]] && !r.shut.includes(i) && G.T - (r.sent || -9) > 0.7) { r.sent = G.T; G.emit('pin', { n: r.n, i }); } }); }
-    if (D.step === 2 || D.step === 5) { const n = D.step === 2 ? 0 : 1; for (const w of WHO) { const q = D.pads[w][n].position, p = P[w].pos; if (!D.seat[w] && G.moves(w) && Math.hypot(p.x - q.x, p.z - q.z) < 1 && G.T - (D.sent[w] || -9) > 1) { D.sent[w] = G.T; G.emit('board', { w }); } } if (G.host && WHO.every((w) => D.seat[w] && D.seat[w].k >= 1) && this.once(D, 'go' + D.step)) G.after(0.7, () => G.emit('go', {})); }
+    if (D.step === 2 || D.step === 5) { const n = D.step === 2 ? 0 : 1; for (const w of WHO) { const q = D.pads[w][n].position, p = P[w].pos; if (!D.seat[w] && G.moves(w) && Math.hypot(p.x - q.x, p.z - q.z) < 1 && G.T - (D.sent[w] || -9) > 1) { D.sent[w] = G.T; G.emit('board', { w }); } } if (G.host && WHO.every((w) => D.seat[w] && D.seat[w].k >= 1) && this.once(D, 'go' + D.step)) G.after(0.7, () => G.emit('go', { code: D.step === 2 && !TOLD })); }
     if (D.step === 4) this.cubeStep(G, D, dt); this.crankStep(G, D, dt); this.move(G, D, dt); this.shine(G, D, dt); this.words(G, D); this.eyes(G, D, dt);
   },
   once(D, k) { return D.told[k] ? false : (D.told[k] = true); },
@@ -201,7 +207,7 @@ export default {
     const reverse = (t, to, v) => { t.v += cl(-v * Math.min(1, (t.s - to) / 5 + 0.12) - t.v, -14 * dt, 14 * dt); t.s += t.v * dt; if (t.s > to + 0.05) return false; t.s = to; t.v = 0; return true; };
     for (const t of [tr, tb]) if (t.fix) { const e = t.fix * (1 - Math.exp(-4 * dt)); t.s += e; t.fix -= e; }
     if (D.step === 3) {
-      let lim = S.two, wrong = null; for (const c of D.ch) if (c.fork != null) { if (c.state === 'idle' && tr.s > c.at - 46) { c.state = 'ask'; G.snd.play('net'); } if (c.state === 'wrong') { wrong = c; lim = Math.min(lim, c.at + 33.6); } else if (c.state !== 'open') lim = Math.min(lim, c.at); } tr.lim = lim;
+      let lim = S.two, wrong = null; for (const c of D.ch) if (c.fork != null) { if (c.state === 'idle' && tr.s > c.at - 46 && !(D.code > G.T)) { c.state = 'ask'; G.snd.play('net'); } if (c.state === 'wrong') { wrong = c; lim = Math.min(lim, c.at + 33.6); } else if (c.state !== 'open') lim = Math.min(lim, c.at); } tr.lim = lim;
       const back = D.ch.find((c) => c.state === 'back'), near = D.ch.find((c) => c.fork != null && c.state === 'ask' && c.at - tr.s < 9);
       if (back) { if (reverse(tr, back.at, 8)) { back.state = 'ask'; for (const b of back.buffers) b.show(false); back.F.forEach((f, i) => { if (back.shut[i]) f.to = 0; }); } } else { go(tr, near ? Math.min(gas, 5) : gas); if (wrong && there(tr) && G.host && this.once(D, 'back' + wrong.n + wrong.tries)) G.emit('back', { n: wrong.n }); }
       tb.s = tr.s - TAIL; if (there(tr) && lim === S.two && G.host && this.once(D, 'stop2')) G.emit('stop', { n: 2 });
@@ -209,7 +215,7 @@ export default {
       tr.lim = S.sneeze + 0.8; go(tr, D.sneezed ? 3 : gas < 1 ? 3 : 6); tb.s = tr.s - TAIL; if (tr.s > S.sneeze - 5 && G.host && this.once(D, 'sneeze')) G.emit('sneeze', {});
     } else if (D.step === 6 && D.apart) {   // … and there are two trains
       const s0 = T.s0('tail'), s1 = T.s1('tail'), [p0, p1] = D.points.tail; p0.to = tr.s > s0 + 14 ? 1 : 0; p1.to = tr.s > s1 + 6 ? 1 : 0; const next = D.gapS.find((c) => c.state !== 'open'); tr.lim = next ? next.wait : S.three; go(tr, 9.5, 7);
-      let lim = tr.s + D.more - TAIL; if (p0.now < 0.95) lim = Math.min(lim, s0 - 3.4); if (p1.now < 0.95) lim = Math.min(lim, T.s1('tail', 'b') - 12); for (const c of D.gapS) { if (c.state === 'idle' && c.q && tb.s > c.at - 26) { c.state = 'ask'; G.snd.play('net'); } if (c.state !== 'open') lim = Math.min(lim, c.at); } tb.lim = lim; go(tb, gas);
+      let lim = tr.s + D.more - TAIL; if (p0.now < 0.95) lim = Math.min(lim, s0 - 3.4); if (p1.now < 0.95) lim = Math.min(lim, T.s1('tail', 'b') - 12); for (const c of D.gapS) { if (c.state === 'idle' && c.q && tb.s > c.at - 26 && !(D.still > G.T)) {   /* (not under the big word) */ c.state = 'ask'; G.snd.play('net'); } if (c.state !== 'open') lim = Math.min(lim, c.at); } tb.lim = lim; go(tb, gas);
       if (G.host && !next && there(tr) && tb.s > lim - 0.12 && this.once(D, 'join')) G.emit('join', {});
     } else if (D.step === 7) { const A = D.arms; if (A.state === 'go' && WHO.every((w) => !D.seat[w])) { tr.lim = S.arm; go(tr, 5); if (there(tr)) { A.state = 'turn'; G.snd.play('switch'); } } tb.s = tr.s + D.more - TAIL;
     } else if (D.step === 8) {
@@ -256,10 +262,11 @@ export default {
   // ---------- the cards of both
   put(G, D, w, slot, c) { const k = w + slot, h = c ? c[0] + '|' + (c[1] || '') : ''; if (D.html[k] === h || (!h && !D.html[k])) return; D.html[k] = h; G.card(w, slot, c ? c[0] : null, c ? c[1] || '' : ''); },
   words(G, D) {
-    const N = G.WHO, C = { a: [null, null], b: [null, null] }, set = (w, gate, tell) => { if (gate) C[w][0] = gate; if (tell) C[w][1] = tell; }, pics = (l, s = 28) => `<i style="font-size:${s}px;font-style:normal;white-space:nowrap">${l.map((n) => pic(n, { bare: 1 })).join(' ')}</i>`, SAY = (w) => `LISTEN TO ${caps(N[w])}: SAY STAR OR MOON`;
+    const N = G.WHO, C = { a: [null, null], b: [null, null] }, set = (w, gate, tell) => { if (gate) C[w][0] = gate; if (tell) C[w][1] = tell; }, pics = (l, s = 28) => `<i style="font-size:${s}px;font-style:normal;white-space:nowrap">${l.map((n) => pic(n, { bare: 1 })).join(' ')}</i>`, SAY = (w) => `LISTEN TO ${caps(N[w])}: SAY ${markSvg(0, 20)} OR ${markSvg(1, 20)}`;
     if (D.step < 2) { const r = D.pinRows[D.step]; set(r.o, [`I need a step. Say to ${N[r.w]}: <b>${caps(r.q.theme)}</b>!`, 'YOU HAVE THE WORD']); set(r.w, [`Listen to ${N[r.o]}. Jump on the right pin!`, r.n ? 'YOU HAVE THE WORDS' : 'YOU HAVE THE PICTURES']); }
     else if (D.step === 2 || D.step === 5) { for (const w of WHO) if (!D.seat[w]) set(w, null, ['Jump on the gecko! Stand in the ring.']); }
     else if (D.step === 4) for (const w of WHO) { const q = D.ord[w], o = G.other(w), O = D.ord[o]; set(w, q.i > 1 ? null : [`Say to ${N[o]}: I need <b>${caps(q.list[q.i])}</b>, please!`, `YOU NEED ${q.i + 1} OF 2`], O.i > 1 ? [`${N[o]} has everything. Good!`] : [`Bring ${N[o]} the right cube. Put it into the round flap.`]); }
+    else if (D.step === 3 && D.code > G.T) for (const w of WHO) set(w, [codeOf()]);
     else if (D.step === 3 || D.step === 6) {
       const c = D.ch.find((x) => x.state === 'ask'), col = (f) => `<div class="ways">${[0, 1].map((i) => `<span style="background:#fff;border:3px solid ${MARKS[c.mark[i]].css}${c.shut[i] ? ';opacity:.25' : ''}">${markSvg(c.mark[i], 34)} ${f(i)}</span>`).join('')}</div>`;
       if (c && c.kind === 'sort') { set('a', [`The gecko goes to <b>${caps(c.q.theme)}</b>. Star or moon? Ask ${N.b}!`, 'YOU HAVE THE WORD']); set('b', [col((i) => pics(c.q.ways[i].words)), SAY('a')]); }
@@ -281,11 +288,12 @@ export default {
   },
 
   // ---------- every picture
+  look(D, dt) { for (const c of [...D.ch, ...D.gapS]) for (const b of c.B) { b.wait = c.state === 'idle'; b.done = !b.wait && c.state !== 'ask'; } for (const b of D.arms.B) { b.wait = D.step < 7; b.done = D.step >= 8; } D.look(dt); },
   draw(G, rdt) {
-    const D = G.data, T = G.T, K = D.gecko, k = 1 - Math.exp(-8 * rdt); for (const c of [...D.ch, ...D.gapS]) for (const b of c.B) b.done = c.state !== 'idle' && c.state !== 'ask'; for (const b of D.arms.B) b.done = D.step >= 8; D.look(rdt); D.film.tick(rdt); if (G.S.film) { D.beam3.visible = false; return; } if (G.playing) D.guide.draw(rdt);
+    const D = G.data, T = G.T, K = D.gecko, k = 1 - Math.exp(-8 * rdt); this.look(D, rdt); D.film.tick(rdt); if (G.S.film) { D.beam3.visible = false; return; } if (G.playing) D.guide.draw(rdt);
     const n = D.step === 2 ? 0 : D.step === 5 ? 1 : -1; for (const w of WHO) D.pads[w].forEach((p, i) => { p.visible = i === n && !D.seat[w]; if (p.visible) p.tick(T); });
     for (const w of WHO) { const q = D.kn[w]; q.t += rdt; q.g.visible = q.t < 1.4; if (q.g.visible) { const u = (q.t % 0.7) / 0.7; q.g.scale.setScalar(0.5 + 1.7 * u); q.g.material.opacity = 0.9 * (1 - u); } }
-    for (const r of D.pinRows) { const on = !(r.done && G.P[r.w].pos.z > r.z + 1.9); for (const g of r.G) g.visible = on; }   // (behind him they would only stand before the lens)
+    for (const r of D.pinRows) { const on = !(r.done && G.P[r.w].pos.z > r.z + 1.9); for (const g of r.G) { g.visible = on; g.face.visible = r.n <= D.step; } }   // (behind him they would only stand before the lens)
     for (const c of D.cubes) c.it.mesh.scale.setScalar(c.s);
     // the light of the lamp
     const m = D.beam3, to = D.beamTo, at = to && (to.at || to.p); D.beamK += ((to ? 1 : 0) - D.beamK) * (1 - Math.exp(-10 * rdt)); m.visible = D.beamK > 0.02; if (m.visible) { const N = K.N.Head_light; N.updateWorldMatrix(true, false); N.getWorldPosition(m.position); N.getWorldQuaternion(m.quaternion); m.scale.set(1.5 * D.beamK, 1.5 * D.beamK, at ? Math.min(60, at.distanceTo(m.position)) : 13); m.material.opacity = 0.5 * D.beamK; }
