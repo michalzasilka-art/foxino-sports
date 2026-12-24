@@ -4,7 +4,7 @@
 //   B.step(seconds)  or  await B.run(seconds, TWO.step)      B.log = what happened      wrong = how often a wrong thing · slow = seconds a child thinks before every new job · bips / duel: 1 = they also free the lost Bips, ring the bell
 // The pieces, the pairs and the answers are read from the task of the lesson (D.q), so it plays with every lesson
 import { PLACES as P0 } from '../levels/clockwork.js?v=2';
-import { check, fits } from '/shared/future/lesson.js?v=1';
+import { check, fits } from '/shared/future/lesson.js?v=2';
 export function makeBot(PAGES, o = {}) { o = { bips: 1, duel: 1, ...o };
   const A = PAGES.a, G = A.G, D = (w = 'a') => PAGES[w].G.data, log = [], job = { a: null, b: null }, me = (w) => PAGES[w].P[w], at = (w) => me(w).pos, idle = (w) => !PAGES[w].busyBot(w), say = (t) => log.push(`${G.T.toFixed(1)} ${t}`), WHO = ['a', 'b'], SIDE = { a: 1, b: -1 };
   for (const w of WHO) { const t = PAGES[w]; if (!t.busyBot) { const left = {}, b0 = t.G.bot; t.G.bot = (x, l) => { left[x] = l.length; b0(x, l.map((q, i) => ({ ...q, until: () => { if (q.until && !q.until()) return false; left[x] = l.length - i - 1; return true; } }))); }; t.busyBot = (x) => left[x] > 0; } t.G.bot(w, []); }

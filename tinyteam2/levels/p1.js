@@ -8,16 +8,16 @@ import * as THREE from '/penalty/lib/three.module.min.js';
 import { part } from '../parts.js?v=8';
 import { ready } from '../words.js?v=8';
 import { makeClay } from '/shared/future/forms.js?v=1';
-import { askHtml, giveOf, showRight, sayAsk, rightIndex, want, fits, makeTags } from '/shared/future/tasktags.js?v=1';
+import { askHtml, giveOf, showRight, sayAsk, rightIndex, want, fits, makeTags } from '/shared/future/tasktags.js?v=2';
 import * as FUTURE from '/shared/future/future.js?v=1';
 import { place, live, hide, load, redress, pad, PLACES as P0 } from './diner.js?v=20';
-import { makeLost } from '../lost.js?v=10';
+import { makeLost } from '../lost.js?v=11';
 import { kitGate, plainLight } from '/shared/future/gatekit.js?v=2';
 import { makeGuide } from '/shared/future/guide.js?v=1';
 import { makeBips } from '/shared/future/bips.js?v=1';
 import * as ends from '../ends.js?v=13';
 import { furnish, load as loadAlive } from './dineralive.js?v=49';
-import { teach1 } from './p1teach.js?v=1';
+import { teach1 } from './p1teach.js?v=2';
 import { says, faceKey, noNudge } from './calm.js?v=1';
 const GLOVE = '<svg viewBox="0 0 24 24"><path d="M7 12V6.5a1.5 1.5 0 0 1 3 0V11V4.5a1.5 1.5 0 0 1 3 0V11V5.5a1.5 1.5 0 0 1 3 0V12V8.5a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1-6 6h-1.5a6 6 0 0 1-4.6-2.2L3.6 14.6a1.6 1.6 0 0 1 2.4-2.1L7 13.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>', PAD = '<svg viewBox="0 0 24 24"><path d="M4 15h16M6 15l-2 5M18 15l2 5M12 11V3M8.5 6.5L12 3l3.5 3.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const PI = Math.PI, TRAY = P0.tray, REACH = 12, THROW = 14, UP = 3.9, SECS = 38, BOXES = 6, HELP = 14, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), sm = (t) => { t = cl(t); return t * t * (3 - 2 * t); }, r2 = (v) => Math.round(v * 100) / 100;
@@ -179,7 +179,7 @@ export default {
       if (!q.way && it.weight < 2 && (q.lone = (q.lone || 0) + dt) > 0.8) { q.lone = 0; if (this.noFloor(G, q.f)) this.hang(it, G); }
       const f = q.way ? q.way(G.T) : q.f; it.pos.set(f.x, f.y + 0.09 * Math.sin(G.T * 1.4 + q.ph), f.z); it.vy = 0; it.rest = false; it.on = null; it.yaw += dt * 0.35; }
     D.rides = D.rides.filter((r) => { const b = D.belts[r.i], u = (G.T - r.t) * b.v, it = r.it; if (it.held || it.fly) return false; it.data.f = { x: b.from[0] + b.ux * u, y: 0.62, z: b.from[2] }; if (u < b.L) return true; D.kickT = G.T; D.kickI = r.i; G.snd.play('boing'); it.to(V(TRAY.x + (r.i ? -0.8 : 0.8), TRAY.y + 0.25, TRAY.z), 0.95, 2.6); return false; });
-    for (const w of ['a', 'b']) { const p = G.P[w]; if (!G.mine(w) || p.out) continue; if (!D.calm) G.hot(w, 'grab', !!(p.carry || p.near)); /* (the button that can do something now is lit) */ const v = p.carry && p.carry.weight > 1 ? 1.95 : 1.35; if (p.speed !== v) G.speed(w, v);   // (a big thing has no weight, it is only too big for one)
+    for (const w of ['a', 'b']) { const p = G.P[w]; if (!G.mine(w) || p.out) continue; const v = p.carry && p.carry.weight > 1 ? 1.95 : 1.35; if (p.speed !== v) G.speed(w, v);   // (a big thing has no weight, it is only too big for one)
       // the pad throws up whoever steps on it
       const s = D.spring; if (s && !D.fin && G.T > s.at && p.vel.y <= 0 && G.T - (D['l' + w] || 0) > 0.45 && Math.hypot(p.pos.x - s.x, p.pos.z - s.z) < 0.8 && p.pos.y > s.y - 0.1 && p.pos.y < s.y + 0.45) { D['l' + w] = G.T; G.emit('boing', { w }); }
       // a belt takes him along

@@ -8,15 +8,15 @@
 import * as THREE from '/penalty/lib/three.module.min.js';
 import * as FUTURE from '/shared/future/future.js?v=1';
 import { ready } from '../words.js?v=8';
-import { askHtml, itemOf, fits, showRight, makeTags } from '/shared/future/tasktags.js?v=1';
-import { show } from '/shared/future/show.js?v=1';
-import { check } from '/shared/future/lesson.js?v=1';
+import { askHtml, itemOf, fits, showRight, makeTags } from '/shared/future/tasktags.js?v=2';
+import { show } from '/shared/future/show.js?v=2';
+import { check } from '/shared/future/lesson.js?v=2';
 import { place, load, COL, PLACES as P0 } from './clockwork.js?v=2';
-import { makeLost, freed } from '../lost.js?v=10';
+import { makeLost, freed } from '../lost.js?v=11';
 import { kitGate, plainLight } from '/shared/future/gatekit.js?v=2';
 import { makeGuide } from '/shared/future/guide.js?v=1';
 import { makeBips } from '/shared/future/bips.js?v=1';
-import { makeWords, tint } from './clockwords.js?v=4';
+import { makeWords, tint } from './clockwords.js?v=5';
 import { makeFilms, loadFilms } from './clockfilm.js?v=4';
 import { makeLight } from './clocklight.js?v=1';
 import { makeTeacher } from '/shared/future/teach.js?v=1';
@@ -179,7 +179,7 @@ export default {
   dial(G) { const D = G.data, q = D.q, x = answers(q)[D.cur]; if (x) D.tag.set(q.rows ? { t: x.t } : itemOf(q, x), G.mode === 'solo' ? null : this.turner(G)); },
   next(G, d) { const D = G.data, n = answers(D.q).length; for (let k = 0, i = D.cur; k < n; k++) { i = (i + d + n) % n; if (!D.out.includes(i)) { D.cur = i; break; } } this.dial(G); },
   // a task for the ear is spoken where the question is (again with GRAB)
-  hear(G) { const D = G.data, q = D.q, S = STEPS[D.k] || {}, s = q && (q.rows ? q.rows[D.row].sound : (q.ask || {}).sound); if (!s || S.float) return false; if (live() && (S.pillow || G.mine(this.reader(G)))) show.say(s); return true; },
+  hear(G, tap) { const D = G.data, q = D.q, S = STEPS[D.k] || {}, s = q && (q.rows ? q.rows[D.row].sound : (q.ask || {}).sound); if (!s || S.float) return false; if (live() && (S.pillow || G.mine(this.reader(G)))) show.say(s, { tap }); return true; },
   // one hour more on his face
   strike(G, h = G.data.hour + 1, text = '') { const D = G.data; if (h <= D.hour) return; D.hour = h; D.hourT = D.skyT = G.T; D.him.set(h, 0); G.snd.play('bell'); G.big(text || `${h} / 12`, text ? `${h} / 12` : '', 1200); },
   // the whole task is right
@@ -245,7 +245,7 @@ export default {
     const D = G.data, S = STEPS[D.k] || {}; if (D.k < K0.hop || D.k > K0.jelly) return; const blow = w === 'b' && S.tickle; if (G.mode === 'solo' && blow) { if (on) D.on.b = !D.on.b; } else D.on[w] = on; G.pose(w, D.on[w] ? 'hold' : ''); if (!on || !G.mine(w) || G.T < D.next[w]) return;
     if (w === 'a' && S.hop) { const t = this.target(G); if (t) { D.next.a = G.T + 0.8; G.emit('foot', { i: t.up ? -1 : t.i, x: t.x, z: t.z }); return; } } const i = this.pool(G, w); if (i >= 0) { D.next[w] = G.T + 0.4; G.emit('puff', { j: i, s: w === 'a' ? 0 : 1 }); return; } if (!blow && G.sfx.click) G.sfx.click(); },
   cushion(G, w) { const D = G.data; if (!(STEPS[D.k] || {}).pillow || D.ph !== 'ask') return null; const p = G.P[w].pos; let b = null, best = 2; for (const c of D.C) if (c.on && c.down && !c.back) { const d = Math.hypot(c.x - p.x, c.z - p.z); if (d < best) { best = d; b = c; } } return b; },
-  grab(G, w) { const D = G.data, S = STEPS[D.k]; if (!S || D.over) return false; if (S.words > 0 && D.words[S.words].grab(w)) return true; if (this.use(G, w)) return true; const c = this.cushion(G, w); if (c) { if (G.T > D.next[w]) { D.next[w] = G.T + 0.4; G.emit('back', { w, i: c.i }); } return true; } if (S.time != null && D.ph === 'ask' && (G.mode === 'solo' || w === this.reader(G)) && this.hear(G)) return true; return !!(S.float || S.bells); },
+  grab(G, w) { const D = G.data, S = STEPS[D.k]; if (!S || D.over) return false; if (S.words > 0 && D.words[S.words].grab(w)) return true; if (this.use(G, w)) return true; const c = this.cushion(G, w); if (c) { if (G.T > D.next[w]) { D.next[w] = G.T + 0.4; G.emit('back', { w, i: c.i }); } return true; } if (S.time != null && D.ph === 'ask' && (G.mode === 'solo' || w === this.reader(G)) && this.hear(G, true)) return true; return !!(S.float || S.bells); },
 
   update(G, dt) {
     const D = G.data, T = G.T, P = G.P, S = STEPS[D.k], him = D.him; if (!S) return; const mov = this.moving(G), bump = (w) => { if (T - D.bumped[w] < 1.6 || P[w].out) return; D.bumped[w] = T; G.emit('bump', { w }); }, deck = S.time != null && TIMES[S.time].at === 'deck';
@@ -322,7 +322,7 @@ export default {
     for (const i of [0, 1]) { on(D.wT[i], S.float && ask && D.wst[i] !== 2, solo ? null : D.r); on(D.gT[i], S.float && D.ph && D.order[i] != null && (D.ring[i] == null || T - D.ringT[i] < 1.6), solo || D.ring[i] != null ? null : G.other(D.r)); }
     const done = D.ph === 'right' || D.ph === 'next'; on(D.tag, S.time != null && (ask || D.ph === 'no' || done && T - D.rt < 1.5), solo || done ? null : this.turner(G)); },
   // the lens: him in the picture whenever he plays
-  eye(G, w) { const D = G.data, S = STEPS[D.k] || {}, p = G.P[w].pos; if (D.k < K0.gate || D.k === K0.gate && !(D.gate.T.open && p.z > P0.gate + 0.6)) return null; if (S.float) return { x: 0, z: 6, pitch: 0.04, low: 0.1 }; if (S.time != null && TIMES[S.time].at === 'deck') return { x: -p.x * 0.3, z: 12, pitch: -0.07, low: 0.12 }; if (D.F.k > 0.001 || D.up) return { x: p.x, z: p.z + 10, pitch: S.time != null ? -0.07 : -0.09, low: S.time != null ? 0.17 : 0.1 }; return { x: p.x * 0.4, z: 7, pitch: mix(-0.13, -0.24, sm((p.z + 17) / 13)), low: 0.1 }; },
+  eye(G, w) { const D = G.data, S = STEPS[D.k] || {}, p = G.P[w].pos; if (D.k < K0.gate || D.k === K0.gate && !(D.gate.T.open && p.z > P0.gate + 0.6)) return null; if (S.float) return { x: 0, z: 6, pitch: 0.04, low: 0.1 }; if (S.time != null && TIMES[S.time].at === 'deck') return { x: -p.x * 0.3, z: 12, pitch: -0.07, low: 0.12 }; if (D.F.k > 0.001 || D.up) return { x: p.x, z: p.z + 10, pitch: S.time != null ? -0.07 : -0.09, low: S.time != null ? 0.17 : 0.1 }; return { x: p.x * 0.4, z: 7, pitch: mix(-0.13, (window.TT.CAMS[w] || {}).rh < 440 ? -0.15 : -0.24, sm((p.z + 17) / 13)), low: (window.TT.CAMS[w] || {}).rh < 440 ? 0.03 : 0.1 }; },   /* (a phone on its side is low: looking up so much only the head of the one who plays would be left) */
   // the line between the two pictures is his pendulum: 2.4 % to each side
   line(G) { const D = G.data, c = D.cut = D.cut || document.getElementById('ttCut'); if (G.mode !== 'split' || !c || G.S.film) return; const s = c.style; if (s.getPropertyValue('--w') !== 'pendulum') { s.setProperty('--w', 'pendulum'); s.background = 'linear-gradient(90deg, #a8781c, #ffe08a 45%, #f2b632 55%, #a8781c)'; s.boxShadow = '0 0 12px rgba(30,30,90,.5)'; s.borderRadius = '3px'; } G.split({ k: 0.5 + 0.024 * Math.sin(G.T * 2 * PI / 4), secs: 0.4 }); },
   end(G) { const D = G.data; D.teach.stop(); D.TG.clear(); if (D.film) D.film.stop(); for (const w of WHO) { G.FIG[w].both(null); D.hold[w] = null; G.P[w].lift = 0; G.pose(w, ''); if (G.FIG[w].gadget) G.FIG[w].gadget(null); } if (D.cut) for (const n of ['--w', 'background', 'box-shadow', 'border-radius']) D.cut.style.removeProperty(n); },
