@@ -58,5 +58,5 @@ const PART = new URLSearchParams(location.search).get('part') || 'hands', PARTS 
   },
 };
 export default { id: 'grey', name: 'GREY ROOM', room: 'space', sky: ['diner1', { turn: 180, planet: [27, 21] }], area: { x: -20, z: -20, w: 40, d: 60 }, time: 3600, stars: [1, 2, 3], how: PART, powers: {}, at: PART === 'flip' ? { a: { x: 2, z: -6 }, b: { x: 198, z: -6 }, yaw: 0 } : { a: { x: 2.4, z: -6 }, b: { x: -2.4, z: -6 }, yaw: 0 },
-  load: (G) => Promise.all([import('/shared/future/fold.js?v=1').then((m) => { MAKE = m.makeFold; }), import('/shared/future/flip.js?v=1').then((m) => { FLIP = m.makeFlip; })]),
+  load: (G) => Promise.all([import('/shared/future/fold.js?v=1').then((m) => { MAKE = m.makeFold; }), import('/shared/future/flip.js?v=2').then((m) => { FLIP = m.makeFlip; })]),
   build(G) { G.data.make = MAKE; G.deep = -6; G.view = { ...G.view, dist: 8, high: 1.8, pitch: 0.24 }; (PARTS[PART] || PARTS.hands)(G); }, update(G, dt) { if (G.data.update) G.data.update(dt); } };

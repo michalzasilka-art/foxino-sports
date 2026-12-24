@@ -6,7 +6,7 @@ import { GLTFLoader } from '/penalty/lib/GLTFLoader.js';
 import { MeshoptDecoder } from '/adventures/lib/meshopt_decoder.module.js';
 import { mergeGeometries } from '/penalty/lib/BufferGeometryUtils.js?v=2';
 import * as FU from '/shared/future/future.js?v=1';
-import { makeFlip } from '/shared/future/flip.js?v=1';
+import { makeFlip } from '/shared/future/flip.js?v=2';
 import { line, beam, points } from '/shared/future/rail.js?v=1';
 import { gecko } from '/shared/future/gecko.js?v=1';
 import { city } from '/shared/future/towers.js?v=1';
