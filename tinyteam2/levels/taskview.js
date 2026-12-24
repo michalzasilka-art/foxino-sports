@@ -11,7 +11,7 @@ const it = (x) => { x = x == null ? { t: '' } : typeof x === 'object' ? x : { t:
 export const text = (x) => { const o = x && typeof x === 'object' ? x : { t: x }; return String(o.t || o.text || o.sound || (o.pic && /\p{L}/u.test(o.pic) && !address(o.pic) ? o.pic : '') || ''); };
 export const norm = (t) => String(t || '').trim().replace(/\s+/g, ' ').toLowerCase(), key = (x) => [norm(text(x)), (x && x.pic) || '', (x && x.letters) || ''].join('|'), same = (a, b) => a === b || key(a) === key(b);
 export const mix = (l) => { l = l.slice(); for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; } return l; };
-export function sign(w, h, o = {}) { const m = show.sign({ t: '?' }, { w, h, color: o.rim, pad: 0.05, most: Math.min(160, 512 / Math.max(w, h)) * h * 0.64 }); m.geometry.rotateY(Math.PI); m.show = (x) => { m.set(x); return m; }; return m; }
+export function sign(w, h, o = {}) { const m = show.sign({ t: ' ' }, { w, h, color: o.rim, pad: 0.05, most: Math.min(160, 512 / Math.max(w, h)) * h * 0.64 }); m.geometry.rotateY(Math.PI); m.show = (x) => { m.set(x === '' ? { t: ' ' } : x); return m; };   /* (empty = an empty sign, never a '?') */ return m; }
 export const given = show.answer;
 export const pairOk = (q, w, p, j) => { if (p === j) return true; const v = w === 'a' ? 'b' : 'a', [i, k] = w === 'a' ? [p, j] : [j, p]; return same(q.pairs[p][v], q.pairs[j][v]) || (q.also || []).some((x) => x[0] === i && x[1] === k); };
 // on a card: big when it is short, small when it is a whole sentence; a gap is a box, with the first letters in it when the lesson gives them
