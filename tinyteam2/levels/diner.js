@@ -27,6 +27,8 @@ export const PLACES = {
   carousel: { x: 0, y: F1, z: 24, r: 3 }, slide: { x: 11, z0: 9, z1: 29, w: 2.4, h: F2 }, plate: { x0: -16.3, x1: -21.7, z: -6.4 },
   // the glove catches the hoop (x, y = the floor it stands on, z) and pulls him to `to`
   handles: [{ x: 18.4, y: F1, z: 5, yaw: PI / 2, to: [19.3, F1 + 0.15, 5] }, { x: 20.4, y: F2, z: -0.6, yaw: PI / 2, to: [21.4, F2 + 0.15, -0.6] }, { x: -23.4, y: 0, z: -6.4, yaw: -PI / 2, to: [-24.6, 0.15, -6.4] }, { x: 0.4, y: F2, z: 29.4, yaw: 0, to: [0.4, F2 + 0.15, 30.4] }, { x: -2.2, y: F1, z: 19.9, yaw: 0, to: [-2.2, F1 + 0.15, 20.8] }],
+  // three signs of bright tubes; each stands on two posts on a deck (foot = the height of that deck)
+  signs: [{ kind: 'cup', x: 27.55, y: 3, z: 5.2, yaw: -PI / 2, size: 1.1, foot: 0 }, { kind: 'burger', x: -26.65, y: 3, z: 2.6, yaw: PI / 2, size: 1.1, foot: 0 }, { kind: 'star', x: 8.4, y: F2 + 2.7, z: 32.6, yaw: PI, size: 1.15, foot: F2 }],
   // the five lost Bips (yaw = where the Bip looks; its three plates lie 1.9 m before it)
   bips: [{ x: 2.6, y: 0, z: -13.6, yaw: -PI / 2 - 0.5 }, { x: 26, y: 0, z: 2.4, yaw: 0 }, { x: 22, y: F2, z: -5.2, yaw: 0 }, { x: -25, y: 0, z: 1.8, yaw: PI }, { x: 5, y: F2, z: 31.8, yaw: PI }],
   // where food floats at the start (metres over the floor are added): c = hall and dock, l = shelves, r = on belt 2, b = on the carousel, B = heavy, for two
@@ -106,6 +108,7 @@ export function place(G, D) {
     // round about: giant stools, a shaker, an arrow, clouds and stones
     for (const [x, y, z] of [[8.2, -7.7, -11.5], [-8.6, -8.3, -10], [-6.6, -6.9, -21.5], [15.6, -8.8, 15.5], [-16.5, -8.2, 10.5]]) B('Stool', { x, y, z, cast: false, near: 5 }); B('Shaker', { x: 19.5, y: -7.5, z: 19, yaw: PI + 0.5, cast: false, near: 9 }); D.arrow = null;
     D.cloud = makeDrift({ low: true, clouds: 3, stones: G.E.low ? 4 : 6, area: [-40, -34, 40, 52], free: K.rects.map((r) => [r.x - r.w / 2 - 0.5, r.z - r.d / 2 - 0.5, r.x + r.w / 2 + 0.5, r.z + r.d / 2 + 0.5]).concat([[-3, -13, 3, -4], [-23, -9, -14, 14], [8.6, 5, 13.4, 30], [-9.4, 16, -4, 30]]) }); G.add(D.cloud.root);
+    for (const s of P.signs) clay.in({ x: s.x, z: s.z, yaw: s.yaw }, () => { for (const a of [-1, 1]) { clay.cyl({ x: a * 0.62 * s.size, y: s.foot, z: -0.34, r: 0.08, h: s.y - s.foot + 0.3, n: 8, color: STEEL, k: 'metal' }); clay.box({ x: a * 0.62 * s.size, y: s.foot, z: -0.34, w: 0.42, h: 0.14, d: 0.42, r: 0.05, color: PEARL, k: 'shell' }); } });
     G.add(clay.mesh({ name: 'blocks', cast: false })); G.add(K.done());
   } else { const g = new THREE.Group(), a = new THREE.Mesh(G.paint(new THREE.SphereGeometry(26, 40, 28), 0xe8825a), G.mat('matt', { vertexColors: true })), r = new THREE.Mesh(new THREE.RingGeometry(34, 50, 72, 1).rotateX(-PI / 2), new THREE.MeshBasicMaterial({ color: 0xffd9a8, side: THREE.DoubleSide, transparent: true, opacity: 0.55, fog: false })); for (const m of [a, r]) { m.userData.noCast = true; m.castShadow = false; g.add(m); } g.rotation.set(0.34, 0, 0.3); g.position.set(46, 34, 150); G.add(g); D.planet = g; }
   // handles: {a}'s glove pulls him there
