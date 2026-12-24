@@ -15,6 +15,7 @@ import { says, noNudge } from './calm.js?v=2';
 import { FACE } from '../ui.js?v=18';
 import { load, place, STAR, MOON, P1, P2, P3, MARKS, markSvg, pin, sign, flower, perch, pad, flap, wheel, bar, cube, ledge, buds, FU, noCast, V, cl, sm, PI, USE, WAY } from './railland.js?v=8';
 import { makeFilms } from './railfilm.js?v=8';
+import { makeAlive } from '/shared/future/mate.js?v=6';
 import { makeGuide } from '/shared/future/guide.js?v=3';
 
 const WHO = ['a', 'b'], SIDE = { a: 1, b: -1 }, LEN = 3.42, TAIL = 2 * LEN, BACK = -PI / 2, Z0 = { x: 0, y: 0 }, _o = V(), _d = V(), _t = { p: V(), q: new THREE.Quaternion() };
@@ -49,7 +50,7 @@ export default {
     // the halts of the head, in metres of the way; more = by how much the tail's own way is longer
     D.S = { one: T.s0('L1') + P1.head + 108, f0: T.s0('f0') - 5, f1: T.s0('f1') - 5, two: T.s1('L3') - 10, sneeze: T.s1('L3') - 4, three: T.s1('L4') - 8, arm: T.s0('arm') + P3.arm + 4.4, end: T.s0('arm') + P3.arm + P3.run }; D.more = T.s1('tail', 'b') - T.s1('tail', 'a');
     D.tr = { s: D.S.one, v: 0, lim: D.S.one }; D.tb = { s: D.S.one - TAIL, v: 0, lim: 1e9 }; D.tp = 0;
-    this.pins(G, D); this.choices(G, D); this.cubes(G, D); this.crank(G, D); this.tasks(G, D); D.teach = teach4(G, D, this); D.mate = mate4(G, D, this); this.train(G, D); this.knocks(G, D);
+    this.pins(G, D); this.choices(G, D); this.cubes(G, D); this.crank(G, D); this.tasks(G, D); D.teach = teach4(G, D, this); D.mate = mate4(G, D, this); D.pal = makeAlive(G, { twin: (p) => ({ x: D.F.apart - p.x, y: p.y, z: p.z }), puff: false, off: (m) => !!D.seat[m] || G.S.redo, home: (m) => this.waits(G, m) }); this.train(G, D); this.knocks(G, D);
     D.guide = makeGuide(G, { area: () => 'c', links: {}, goal: (w) => this.goal(G, w) }); D.side(-1).add(D.guide.list[1].m);
     // the beam of the lamp
     const m = D.beam3 = noCast(new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.16, 1, 14, 1, true).rotateX(PI / 2).translate(0, 0, 0.5), new THREE.MeshBasicMaterial({ color: 0xfff0b0, transparent: true, opacity: 0.55, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, fog: false }))); m.visible = false; m.frustumCulled = false; G.add(m);
@@ -189,7 +190,7 @@ export default {
 
   // ---------- every step of the game
   update(G, dt) {
-    const D = G.data, P = G.P; D.T += dt; if (G.host) this.ask(G, D); D.mate.tick(); const solo = G.mode === 'solo';
+    const D = G.data, P = G.P; D.T += dt; if (G.host) this.ask(G, D); D.mate.tick(); D.pal(); const solo = G.mode === 'solo';
     for (const r of D.pinRows) for (const p of r.P) { p.k += cl(p.to - p.k, -dt * 1.6, dt * 1.6); p.jolt = Math.max(0, (p.jolt || 0) - dt * 2.4); p.draw((r.k ? -0.16 : 0.16) * Math.sin(PI * p.jolt)); }
     if (D.step < 2) { const r = D.pinRows[D.step], p = P[r.w], me = solo ? G.active : r.w, press = (i) => { if (r.shut.includes(i) || G.T - (r.sent || -9) < 0.7) return; r.sent = G.T; r.call = null; G.emit('pin', { n: r.n, i }); };
       if (me === r.w) { r.call = null; if (G.moves(r.w)) r.P.forEach((q, i) => { if (p.on && p.on === q.S[SIDE[r.w]]) press(i); }); }
@@ -198,6 +199,10 @@ export default {
     if (D.step === 2 || D.step === 5) { const n = D.step === 2 ? 0 : 1; for (const w of WHO) { const q = D.pads[w][n].position, p = P[w].pos; if (!D.seat[w] && (solo || G.moves(w)) && Math.hypot(p.x - q.x, p.z - q.z) < 1 && G.T - (D.sent[w] || -9) > 1) { D.sent[w] = G.T; G.emit('board', { w }); } } if (G.host && WHO.every((w) => D.seat[w] && D.seat[w].k >= 1) && this.once(D, 'go' + D.step)) G.after(0.7, () => G.emit('go', { code: D.step === 2 && !TOLD && G.mode !== 'solo' })); }
     if (D.step === 4) this.cubeStep(G, D, dt); this.crankStep(G, D, dt); this.move(G, D, dt); this.shine(G, D, dt); this.words(G, D); this.eyes(G, D, dt);
   },
+  // alone: where the friend waits on his side (p4mate.js brings him there), he walks about round it
+  waits(G, m) {
+    const D = G.data, S = SIDE[m], at = (x, z, r) => { const f = D.F.flat(S, V(x, S > 0 ? 0 : -0.7, z)); return { x: f.x, z: f.z, r }; }; if (this.climbs(D, G, m)) return null;
+    if (D.step < 2) { const r = D.pinRows[D.step]; return at(r.w === m ? -52 : -50, r.z - 3.2, 1); } if (D.step === 4) { const f = D.flaps[G.active].far; return { x: f.x, z: f.z + 1.9, r: 1.4 }; } return null; },
   once(D, k) { return D.told[k] ? false : (D.told[k] = true); },
 
   // can he walk to it: is it on (or at the edge of) the floor of the second stop on his own side

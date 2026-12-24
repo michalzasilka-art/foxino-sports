@@ -8,10 +8,10 @@
 // The place is in workshop.js, the test player in tests/bot-p6.js.
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { place, load, COL, PLACES as P0, jellyBeat } from './workshop.js?v=3';
-import { makeLost } from '../lost.js?v=16';
+import { makeLost } from '../lost.js?v=17';
 import { plainLight } from '/shared/future/gatekit.js?v=4';
 import { makeGuide } from '/shared/future/guide.js?v=3';
-import { puffTo } from '/shared/future/mate.js?v=5';
+import { puffTo, makeAlive } from '/shared/future/mate.js?v=6';
 import { makeBips } from '/shared/future/bips.js?v=1';
 import { makeTeacher } from '/shared/future/teach.js?v=5';
 import { SAVE, store } from '../save.js?v=2';
@@ -71,6 +71,7 @@ export default {
     const B = D.bips = makeBips({ scene: G.root, W: G.W, low: G.E.low });
     D.lost = makeLost(G, { places: P0.bips, points: [40, 20], secs: 5, van: D.fly, K: D.K2, when: () => G.T > 6 && !D.over && (D.k < K0.lift || D.inside && !D.outT), bip: (i) => B.figure({ size: 2, color: [0xff8f33, 0x2f9bf0, 0xff78b4, 0x47c46a, 0x8f6bff][i], top: ['lamp', 'cap', 'propeller', 'phones', 'spoon'][i], act: 'wait' }) });
     D.GI.on.snore = () => { if (!D.over && D.k < K0.cord) G.snd.play('roll', 0, { rate: 0.42, vol: D.inside ? 0.3 : 0.16 }); };
+    D.pal = makeAlive(G, { off: () => D.over, stay: () => !!D.inside, puff: () => this.along(G) });   // (alone the friend is alive: mate.js)
     this.duel(G); D.guide = makeGuide(G, { area: () => 'r', links: {}, goal: (w) => { const g = this.goal(G, w); return g && { stop: 1.4, ...g, in: 'r' }; } });
     D.film = makeFilms(G, D); G.film(D.film.end); D.K.done(); D.K2.done(); G.add(D.K2.root);
   },
@@ -249,6 +250,7 @@ export default {
     else if (S.hand) { sub(D.hs >= 2, 1); sub(this.is(G, 'b', 'shoulder'), 2); go(D.sub === 2 && all('shoulder')); }
     else if (S.lung || S.up) go(D.hatT && all('hat'));
     else if (S.cord) { for (const w of WHO) if (D.slide[w] && !D.ball[w] && P[w].ground && Math.abs(P[w].pos.y - D.R.ball.solid.y) < 0.8 && T - (D.bt || -9) > 0.4) { D.bt = T; D.two = T; G.emit('ball', { w }); } if (D.ball.a && D.ball.b && !D.over && T - D.two > 0.7) { D.two = T + 1; G.emit('done', {}); } }
+    D.pal();
   },
 
   draw(G, rdt) {
