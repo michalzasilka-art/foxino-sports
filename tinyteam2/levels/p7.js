@@ -19,7 +19,7 @@ import { makeBips } from '/shared/future/bips.js?v=1';
 import * as FUTURE from '/shared/future/future.js?v=1';
 import { makeLost } from '../lost.js?v=12';
 import { makeMate, makeLazy } from '/shared/future/mate.js?v=2';
-import { teach7 } from './p7teach.js?v=2';
+import { teach7 } from './p7teach.js?v=3';
 const PI = Math.PI, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), sm = (t) => { t = cl(t); return t * t * (3 - 2 * t); }, WHO = ['a', 'b'], SIDE = { a: 1, b: -1 }, svg = (d) => `<svg viewBox="0 0 24 24"><path d="${d}" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const SING = svg('M12 7v11M12 9c-2-5-8-5-8-1 0 4 5 5 8 4M12 9c2-5 8-5 8-1 0 4-5 5-8 4M12 12c-4 0-6 3-5 6 2 1 4-1 5-4M12 12c4 0 6 3 5 6-2 1-4-1-5-4M10 4l2 3 2-3');
 // D.step: 0 to the moth · 1 flight 1 · 2 stop 1 · 5 flight 2 · 6 stop 2 · 7 the last flight · 8 over
