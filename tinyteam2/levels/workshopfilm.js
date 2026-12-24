@@ -2,7 +2,7 @@
 // Everything here is only a lens and what is in the level anyway, so a film loads nothing. The van: Blender D (space.js).
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { loadSpace } from '/shared/future/space.js?v=1';
-import { makeEnd, friends } from '../ends.js?v=10';
+import { makeEnd, friends } from '../ends.js?v=11';
 import { PLACES as P0 } from './workshop.js?v=1';
 const PI = Math.PI, cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), sm = (t) => { t = cl(t); return t * t * (3 - 2 * t); }, ss = (a, b, x) => sm((x - a) / (b - a)), FAST = /[?&]fast=1/.test(location.search), FILM = /[?&]film/.test(location.search), WHO = ['a', 'b'], SIDE = { a: 1, b: -1 };
 let SEEN = false, SPACE = null;

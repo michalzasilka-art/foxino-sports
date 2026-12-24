@@ -10,7 +10,7 @@
 @media(max-height:480px){.task b{font-size:20px}.task small{font-size:12px}.task{padding:7px 18px 8px;top:8px;border-radius:18px}.who{font-size:13px;top:8px;left:8px;padding:4px 10px}.row .ft-btn{font-size:15px;padding:9px 16px 10px}}</style></head>
 <body><canvas id="gl"></canvas><div id="ui"></div>
 <script type="module">
-import * as THREE from '/penalty/lib/three.module.min.js'; import { makeStage } from '/sports/toy/toystage.js?v=2'; import { makeBlobs } from '/sports/toy/toykit.js?v=4'; import { makeFigures } from '/shared/future/figs.js?v=2';
+import * as THREE from '/penalty/lib/three.module.min.js'; import { makeStage } from '/sports/toy/toystage.js?v=2'; import { makeBlobs } from '/sports/toy/toykit.js?v=4'; import { makeFigures } from '/shared/future/figs.js?v=3';
 import { makeDay, makeTiles, material, dress, USE, WAY, CARE, PEARL, SMOKE, STEEL } from '/shared/future/future.js?v=1'; import { makeClay, roundRect } from '/shared/future/forms.js?v=1'; import { CSS } from '/shared/future/glass.js?v=1'; import './days.js?v=2';
 const Q = new URLSearchParams(location.search), V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), err = []; addEventListener('error', (e) => err.push(e.message)); addEventListener('unhandledrejection', (e) => err.push(String(e.reason)));
 document.head.appendChild(Object.assign(document.createElement('style'), { textContent: CSS }));

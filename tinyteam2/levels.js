@@ -1,12 +1,14 @@
 // TINY TEAM · the list of the levels: file, stars it needs. Raise the ?v= of a level file whenever it changes. A file that is not there yet is left out (the map and the list show only what is there)
 // live: true = everybody sees it on fugio.co. The others only show on a local test server, or with ?all=1 (their files are not published). &live=1 on a local server = exactly what the public sees
+// name, powers (what the map and the first card say) stand here too, so nobody waits for the code of all planets before he sees the map: tests/ahead.cjs compares them with the level files. sky: true = it stands on the map as a planet
+const P = (a, b) => ({ a: { name: a }, b: { name: b } });
 const ALL = [
-  { id: 'l1', file: './levels/p1.js?v=71', name: 'SPACE DINER', need: 0, live: true },
-  { id: 'l2', file: './levels/p2.js?v=6', name: 'HOT & COLD', need: 0, live: true },   // (23 Dec 2026, Michal: "publish first 2 levels": both are open from the start; the stars count from level 3 on)
-  { id: 'l3', file: './levels/p3.js?v=2', name: 'CARGO MOON', need: 0, live: true },
-  { id: 'l4', file: './levels/p4.js?v=2', name: 'SKY RAIL CITY', need: 0, live: true },
-  { id: 'l5', file: './levels/p5.js?v=2', name: 'BUBBLE OCEAN', need: 0, live: true },
-  { id: 'l6', file: './levels/p6.js?v=2', name: "GIANT'S WORKSHOP", need: 0, live: true },
+  { id: 'l1', file: './levels/p1.js?v=71', name: 'SPACE DINER', need: 0, live: true, sky: true, powers: P('GLOVE', 'PAD') },
+  { id: 'l2', file: './levels/p2.js?v=6', name: 'HOT & COLD', need: 0, live: true, sky: true, powers: P('SUN RAY', 'FROST RAY') },   // (23 Dec 2026, Michal: "publish first 2 levels": both are open from the start; the stars count from level 3 on)
+  { id: 'l3', file: './levels/p3.js?v=2', name: 'CARGO MOON', need: 0, live: true, sky: true, powers: P('LAMP', 'MAGNET') },
+  { id: 'l4', file: './levels/p4.js?v=2', name: 'SKY RAIL CITY', need: 0, live: true, sky: true, powers: P('LAMP', 'TURBO') },
+  { id: 'l5', file: './levels/p5.js?v=2', name: 'BUBBLE OCEAN', need: 0, live: true, sky: true, powers: P('NET OF LIGHT', 'BUBBLES') },
+  { id: 'l6', file: './levels/p6.js?v=2', name: "GIANT'S WORKSHOP", need: 0, live: true, sky: true, powers: P('GOO', 'FAN') },
   { id: 'l7', file: './levels/l7.js?v=13', name: 'PAPER PLANE', need: 12 },
   { id: 'l8', file: './levels/l8.js?v=11', name: 'THE GRUMPY CLOCK', need: 14 },
   { id: 'test', file: './levels/test.js?v=2', name: 'TEST ROOM', need: 0, test: true },
@@ -15,4 +17,6 @@ const ALL = [
 ];
 const Q = new URLSearchParams(location.search), DEV = Q.get('live') !== '1' && (Q.get('all') === '1' || /^(localhost|127\.|\[::1\])/.test(location.hostname));
 export const LEVELS = ALL.filter((l) => l.live || DEV);
+// the code of a level, when it is needed (then l.level is there). A line that breaks: the next call tries again, with another address, because a browser remembers that a file did not come
+export const bring = (l) => l.level ? Promise.resolve(l.level) : l.going || (l.going = import(l.file + (l.tries ? `&again=${l.tries}` : '')).then((m) => { l.level = m.default; l.name = l.level.name || l.name; l.powers = l.level.powers || l.powers; return l.level; }, (e) => { l.going = null; l.tries = (l.tries || 0) + 1; throw e; }));
 export const MAPFILE = './map.js?v=11';   // (the van map: public since v216; an empty text = the plain list)

@@ -17,8 +17,9 @@ Any server that shows this folder's worktree over the site, then
 - Console: `TT.G` is the G of the running level, `TT.P.a.pos`, `TT.open('l3')`, `TT.S`. In two.html: `TWO.a()`, `TWO.b()`
 - `/tinyteam2/?test` shows the test room in the list
 - `&mplag=250&mploss=3` = bad Wi-Fi: 250 ms on the way, 3 of 100 packets come late, and everything behind them too. `TT.NET.nap(true)` + `TT.E.hold = true` = this phone sleeps
-- `TT.start` = the start page is there, `TT.ready` = the map and all levels are there too (they load behind the start page; who presses sooner sees the bar until they are there)
-- `index.html` has a list of files that are fetched ahead. It is written by a tool: after every change of `?v=` numbers (also in shared files) run `node tinyteam2/tests/ahead.cjs`. A wrong list breaks nothing, it only loads files twice
+- `TT.start` = the start page is there, `TT.ready` = the map is there too (it loads behind the start page; who presses sooner sees the bar until it is there). The code of a planet comes when it is needed, and quietly before that: `soon()` in core.js fetches the next planet (code, models, the sheet of the words) while they are on the map. So `TT.LEVELS[2].level` is empty until somebody opens planet 3
+- `index.html` has a list of files that are fetched ahead. It is written by a tool: after every change of `?v=` numbers (also in shared files) run `node tinyteam2/tests/ahead.cjs`. A wrong list breaks nothing, it only loads files twice. The same tool writes `ahead.js` (what every planet needs), compares the names and powers in `levels.js` with the level files, and packs the models
+- **Models come packed**: beside every `models/X.glb` lies `X.glb.bin`, the same bytes with gzip (the web server does not pack GLB files by itself: 5.3 MB became 2.1). The loaders need nothing for it (`shared/future/packed.js`). After every change of a GLB: `node tinyteam2/tests/ahead.cjs`. On a local test server the plain GLB is read, so you see your new model at once; `&live=1` or `&packed=1` = as the public gets it
 
 ## The one important thing
 **Your code runs on both devices** (and once in split screen and alone). Both must come to the same picture. So:
@@ -27,6 +28,7 @@ Any server that shows this folder's worktree over the site, then
 3. Things a player causes are decided on **his** device: `if (!G.mine(who)) return;` then `G.emit(…)`.
 4. Things nobody causes (a wave comes, a new order) are decided by the host: `if (G.host && …) G.emit(…)`.
 5. `G.T` (seconds since the start) is the same on both, so everything that swings or drives should be calculated from `G.T`: `Math.sin(G.T * 2)`.
+6. **After a reload everything happens again.** A page that was loaded anew (a finger that pulled it down, a phone without memory) builds the level and plays the list of all events again, fast and silent, with the same times (`relive` in core.js), as a guest: `G.host` is false and `emit` does nothing meanwhile. So whatever is not in an event, in `G.T` or in `G.rnd` is lost for him. What the host alone counts must be able to start again from what the events left behind. Test: `back.cjs` (notes, c2)
 
 `G.points`, `G.lose`, `G.win` count once, however many devices call them. Zones, items, gates, duels are events already.
 
