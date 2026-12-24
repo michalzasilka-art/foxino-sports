@@ -20,7 +20,7 @@ export const P7 = {
   wide: 12.8, high: 8.2, wall: 17, sit: 0.60, legs: 1.25,
   legs3: [{ from: 4, to: T1, words: 250, until: 930 }, { from: T1 + HOLD, to: T2, words: T1 + HOLD + 170, until: T2 - 150 }, { from: T2 + 69, to: T2 + 520 }],
   // stop 1: z = metres from the middle of the first pad      (the moth lands at z = 0)
-  one: { s: T1, a: [-9, 9.5], b: [18.5, 41], lamp: [-8.2, 6.6], switch: [-6, -2.5], lantern: { a: [6, -2.5], b: [-6, 25] }, rim: { a: 8.1, b: 19.9 }, posts: [6, 0, -6], lane: 14, wait: HOLD, bell: [8, 27.5] },
+  one: { s: T1, a: [-9, 9.5], b: [18.5, 41], lamp: [-8.2, 6.6], switch: [-6, -2.5], lantern: { a: [6, -2.5], b: [-6, 25] }, rim: { a: 8.1, b: 19.9 }, posts: [4.4, 0, -4.4], lane: 14, wait: HOLD, bell: [8, 27.5] },
   // stop 2: two pads with a road of buses between them, a lorry with a cushion, the high pad with the words, the bridge of boards, the last pad
   two: { s: T2, a: [-9, 8.4], road: [10.6, 15, 19.4], b: [21.6, 28], lorry: 31.6, c: [36, 50], bridge: [50, 62], d: [62, 76], up: 4, light: { a: [6, 5.4], b: [-6, 24.8] }, plates: { a: [7, 4.6, 2.2], b: [-2.2, -4.6, -7] }, z: 43.6, wait: 69 },
   start: { a: { x: 2.2, y: 0, z: -9 }, b: { x: -2.2, y: 0, z: -9 }, yaw: 0 }, pad: [-15, 9.5], lamp: 5.6, van: { x: 0, y: 0, z: -18 },
