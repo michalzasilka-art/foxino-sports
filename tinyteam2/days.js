@@ -17,6 +17,8 @@ addDays({
   within: { light: 2, big: null, moons: [], fog: [90, 420], strong: 0xffb52a, sky: [0x7a4a68, 0xa86e7c, 0xe0a898, 0xe0a898], sun: [0xfff4e4, 2.95, 160, 40], shade: [0xffdfe8, 0xffeccf], stars: 0, ground: 0x7d5a68 },   // planet 6: inside his lungs
   // 4 SKY RAIL CITY: a clear blue morning between two cities, no giant and no moon (they would lie under the feet of the one on the underside)
   rail: { light: 1, sky: [0x16307e, 0x3f86e2, 0xb9e8f4, 0xe9fbf0], stars: 0.6, sun: [0xfff4dc, 2.5, 128, 44], shade: [0xa8c4ff, 0xe2f2dc], fog: [70, 330], strong: 0x4fb53a, ground: 0xdfeedd, big: null, moons: [] },
+  // 8 THE GRUMPY CLOCKWORK: royal blue and gold, stars in the middle of the day; the sun and the moon run on a ring of their own (clockwork.js), so there is none in the sky. This is its first light, evening; the others: levels/clocklight.js
+  clock: { light: 2, sky: [0x080f4a, 0x2244bc, 0xf0bd80, 0xffe0a0], stars: 1.35, sun: [0xeaf0ff, 2.4, 146, 44], shade: [0x90a4ff, 0xe0cfe6], fog: [90, 420], strong: 0xf2b632, ground: 0xe6def2, big: null, moons: [] },
   // the space between the planets (map.js): deeper blue than on a planet, more stars, the horizon still bright
   galaxy: { light: 1, sky: [0x1a0c5e, 0x4046d8, 0x9fc4ff, 0xcfdcff], stars: 1.15, sun: [0xfff4e2, 2.55, 150, 50], shade: [0x9db0ff, 0xd9d0ee], fog: [70, 330], strong: RED, ground: 0xd8d4ec, big: { at: [30, 13], r: 10, tones: [0xffe9d2, 0xf7b48e, 0xffd9b8, 0xe58a74], air: 0xbfe0ff, ring: [1.32, 2.25, 0xfff2dc, 0xd9b8f0], tilt: [0.36, 0.17] }, moons: [[-36, 24, 2.4, 0xd9e6ff], [-22, 15, 1.0, 0xffd6c0]] },
 });

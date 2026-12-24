@@ -5,15 +5,13 @@
 // D.words[n] = the question (T of wordpick.js), D.wordDraw(rdt) in every picture: only the place of the step is drawn
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { makeClay } from '/shared/future/forms.js?v=1';
-import { wordPick } from '/shared/future/wordpick.js?v=1';
-import { plain } from '../play.js?v=14';
+import { wordPick, tint } from '/shared/future/wordpick.js?v=3';
+import { plain } from '../play.js?v=15';
 const PI = Math.PI, cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), sm = (t) => { t = cl(t); return t * t * (3 - 2 * t); }, no = { mesh: false, cam: false }, ROPE = 0xf6e3b6, CLOTH = 0x3f9a7c;
 export const LACE = { x: 9.04, y: 10.08, z: -20.2, gap: 1.75 }, BUTTON = { y: 17.35, z: -10.6, gap: 2.35 }, LAMP = { gap: 2.25, z: 0.86 };
 // a text without a frame, for his dream
 const text = (w, h) => { const c = document.createElement('canvas'), k = 150; c.width = w * k; c.height = h * k; const g = c.getContext('2d', { willReadFrequently: true }), t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, fog: false })); m.userData.noCast = m.userData.own = true; m.renderOrder = 4; let was = null;
   m.say = (s) => { if (s === was) return; was = s; g.clearRect(0, 0, c.width, c.height); let z = 78, L = []; for (; z > 24; z -= 4) { g.font = `900 ${z}px Nunito, 'Segoe UI', sans-serif`; L = []; let l = ''; for (const x of s.split(' ')) { const n = l ? l + ' ' + x : x; if (l && g.measureText(n).width > c.width * 0.96) { L.push(l); l = x; } else l = n; } L.push(l); if (L.length * z * 1.1 < c.height && L.every((x) => g.measureText(x).width < c.width * 0.97)) break; } g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#2a2f63'; L.forEach((x, i) => g.fillText(x, c.width / 2, c.height / 2 + (i - (L.length - 1) / 2) * z * 1.1)); t.needsUpdate = true; }; return m; };
-// a thing that can change its colour later: every mesh keeps how light its corners are
-const tint = (g) => { const L = []; g.traverse((m) => { if (!m.isMesh || !m.geometry.attributes.color) return; m.geometry = m.geometry.clone(); const a = m.geometry.attributes.color, l = new Float32Array(a.count); let top = 0; for (let i = 0; i < a.count; i++) top = Math.max(top, l[i] = Math.max(a.getX(i), a.getY(i), a.getZ(i))); for (let i = 0; i < a.count; i++) l[i] = 0.82 + 0.18 * l[i] / (top || 1); L.push([a, l]); }); const c = new THREE.Color(); return (hex) => { c.set(hex); for (const [a, l] of L) { for (let i = 0; i < a.count; i++) a.setXYZ(i, c.r * l[i], c.g * l[i], c.b * l[i]); a.needsUpdate = true; } }; };
 const kids = (g, n) => { const r = []; g.traverse((q) => { if (q.name === n || q.name === n.replace(/^([a-z]+-[a-z]+)/, '$1-far')) r.push(q); }); return r; };
 
 export function makeWords(G, D, step) {   // step(n) = is it the turn of question n now?

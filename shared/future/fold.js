@@ -1,7 +1,7 @@
 // FUTURE KIT · the folding sheet: a floor in two halves that fold up along the line x = 0, so for each player his own wall is the floor (Blender C, 24 Dec 2026)
 // The pieces come out of a GLB of yours: panel (8 m long, 14 m wide, from the line to the side), hinge, tape, panel-flap (16 m long), panel-end-1, panel-end-2, hinge-end, each also as …-far. How such a set is built: blender/tf-c/planet3/PARCELS.md
 // Nothing here knows a game or a planet. Everything is placed and played FLAT (x > 0 = the left half, side 1; x < 0 = the right half, side -1); only the pictures are turned.
-//   import { makeFold } from '/shared/future/fold.js?v=1';
+//   import { makeFold } from '/shared/future/fold.js?v=2';
 //   const F = makeFold({ THREE, K, z0: -8, z1: 88 });        K = makeKit(the scene of your GLB) (kit.js). Lays panels, hinges, flaps, tape and ends from z0 to z1 (steps of 16 m)
 //   F.add('block', { x: 7, z: 12, color })                   like K.add; its half comes from x (or side: 1 | -1). More: tilt (radians, round its own hinge), sy, slide: { x, y, tilt } = where it lies when the sheet is folded. F.add(name, o, K2) takes it from another kit, F.floor(o, K2) a whole platform
 //   F.group(1).add(thing)                                    trees with moving parts (K.thing), figures, shadows, words: put them where they are flat, the group turns them
@@ -46,7 +46,7 @@ export function makeFold({ THREE, K, z0 = -8, z1 = 56, angle = SHEET.angle, flap
     h.m.compose(p.set(x, y, f.z), q.setFromEuler(e.set(0, f.yaw, t)), s.set(h.sx, f.sy, h.sz)).premultiply(F.mat(f.side)); h.x = h.m.elements[12]; h.y = h.m.elements[13]; h.z = h.m.elements[14]; h.yaw = f.yaw; for (const [im, i] of h.in) { im.setMatrixAt(i, h.m); im.instanceMatrix.needsUpdate = true; } }
   function turn() { M[1].makeRotationZ(F.angle(1)); M[-1].makeRotationZ(F.angle(-1)); for (const i of [1, -1]) G[i].matrixWorldNeedsUpdate = true; for (const h of L) set(h); }
   // the sheet
-  const n = Math.max(1, Math.round((z1 - z0) / 16)), W = SHEET.wide;
+  const n = flaps ? Math.max(1, Math.round((z1 - z0) / 16)) : Math.max(1, Math.round((z1 - z0) / 8)) / 2, W = SHEET.wide;   /* (without the outer walls it goes in steps of 8 m) */
   for (let i = 0; i < n * 2; i++) { const z = z0 + 8 * i + 4; F.put(K.add('hinge', { x: 0, z }), { side: 0 }); for (const sd of [1, -1]) { const yaw = sd > 0 ? 0 : PI; F.add('panel', { x: 0, z, yaw, side: sd }); if (flaps) F.add('hinge', { x: sd * W, z, yaw, side: sd }); if (tape) for (const d of [-2, 2]) F.add('tape', { x: 0, z: z + d, yaw, side: sd }); } }
   if (flaps) for (let i = 0; i < n; i++) for (const sd of [1, -1]) F.add('panel-flap', { x: sd * W, z: z0 + 16 * i + 8, yaw: sd > 0 ? 0 : PI, side: sd, hinge: true });
   if (ends) for (const [z, a] of [[z0, 0], [z0 + 16 * n, 1]]) { for (const sd of [1, -1]) { F.add((sd > 0) === !a ? 'panel-end-1' : 'panel-end-2', { x: 0, z, yaw: sd > 0 ? 0 : PI, side: sd }); if (flaps) F.add('hinge-end', { x: sd * W, z: z + (a ? -0.03 : 0.03), yaw: a ? PI : 0, side: sd }); } F.put(K.add('hinge-end', { x: 0, z: z + (a ? -0.03 : 0.03), yaw: a ? PI : 0 }), { side: 0 }); }

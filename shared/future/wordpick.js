@@ -8,6 +8,8 @@
 // The words always look into the lens that sees them, never get smaller than `min` of the picture's height and stay in the picture when their thing is a little outside of it, so they can be read on a phone.
 import * as THREE from '/penalty/lib/three.module.min.js';
 const HUES = [0xe23a2e, 0xffb01f, 0x2f6cf0], CSS = ['#a8322a', '#a8650c', '#235f9e'], NEUTRAL = 0xc9cde0, CSSPLAIN = '#5e4634', WHO = ['a', 'b'], BIG = { a: '{A}', b: '{B}' }, NAME = { a: '{a}', b: '{b}' }, esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])), cl = (v, a, b) => Math.max(a, Math.min(b, v));
+// a thing that can change its colour later (for paint): const f = tint(tree); f(0xff0000). Every mesh keeps how light its corners are
+export const tint = (g) => { const L = []; g.traverse((m) => { if (!m.isMesh || !m.geometry.attributes.color) return; m.geometry = m.geometry.clone(); const a = m.geometry.attributes.color, l = new Float32Array(a.count); let top = 0; for (let i = 0; i < a.count; i++) top = Math.max(top, l[i] = Math.max(a.getX(i), a.getY(i), a.getZ(i))); for (let i = 0; i < a.count; i++) l[i] = 0.82 + 0.18 * l[i] / (top || 1); L.push([a, l]); }); const c = new THREE.Color(); return (hex) => { c.set(hex); for (const [a, l] of L) { for (let i = 0; i < a.count; i++) a.setXYZ(i, c.r * l[i], c.g * l[i], c.b * l[i]); a.needsUpdate = true; } }; };
 export function wordPick(G, o) {
   // away: for the lens of the game this is no gate (before a gate it goes low on a phone that lies on its side; here the level says where it looks). own: for everything else a question is on
   const T = { id: G._gates.length, sets: o.sets, open: false, state: 'idle', q: null, reader: 'a', tries: 0, away: true, own: true, asked: false, plain: false, last: -1, hit: -1, hitAt: -9, t0: 0, end: 0 }, next = { a: 0, b: 0 }, reach = o.reach || 2.1, W = o.w || 1.9, H = o.h || 0.95, v = new THREE.Vector3(), e = new THREE.Vector3(), q0 = new THREE.Quaternion(), sc = new THREE.Vector3(), L = [];
@@ -25,7 +27,7 @@ export function wordPick(G, o) {
     if (d.k !== 'go' || T.state !== 'ask') return;
     const ok = d.d === T.q.correct, w = G.other(T.reader), set = o.sets.find((s) => !s.who || s.who === w), at = set.spots[d.d].top(v).clone(); G._answer(T.q, ok, T.reader); T.hit = d.d; T.hitAt = G.T; G.act(w, o.act || 'push');
     if (ok) { T.state = 'open'; T.open = true; T.end = G.T; G.points(T.tries ? 40 : 100, at); G.fx.confetti(at.clone().add(e.set(0, 0.5, 0)), 0.8, 20); if (G.sfx.star) G.sfx.star(1); G.snd.play('found', 1); for (const x of WHO) G.say(x, `${T.q.right || T.q.words[T.q.correct].text}!`, 1200); if (o.yes) o.yes(d.d, T.tries === 0); }
-    else { T.tries++; T.last = d.d; T.state = 'no'; G.lose(5, at); if (G.sfx.aww) G.sfx.aww(); G.snd.play('no'); if (o.no) o.no(d.d, T.tries); if (G.host) G.after(o.again || 1.3, () => T.ask()); }
+    else { T.tries++; T.last = d.d; T.state = 'no'; G.lose(5, at); if (G.sfx.aww) G.sfx.aww(); G.snd.play('no'); if (o.no) o.no(d.d, T.tries); G.hostAfter(o.again || 1.3, () => T.ask()); }
     see(); cards(); };
   T._tick = () => { if (!T.open && !T.asked && G.host && o.on() && !G._duels.some((d) => d.on) && !G._gates.some((g) => g !== T && g.state === 'ask' && (!g.away || g.own))) T.ask(); };
   T._again = () => { see(); cards(); };   // (the picture came back, or the players swapped)
