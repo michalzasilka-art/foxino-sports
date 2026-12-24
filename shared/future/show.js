@@ -40,7 +40,7 @@ export function hush() { token++; if (SY && (SY.speaking || SY.pending)) SY.canc
 export function speak(text, { rate = 0.88, tap = false } = {}) { const s = spoken(text); if (!SY || !s || !hasVoice() || (isMuted() && !tap)) return false; const n = ++token, busy = SY.speaking || SY.pending; if (busy) SY.cancel(); const go = () => { if (n !== token) return; const u = new SpeechSynthesisUtterance(s); u.voice = voice; u.lang = voice.lang || 'en-GB'; u.rate = rate; let came = false; const end = () => { came = true; if (n === token) tell(false); }; u.onstart = () => { came = true; deaf = 0; if (n === token) tell(true); }; u.onend = u.onerror = end; setTimeout(() => { if (!came && n === token && !document.hidden) { deaf++; SY.cancel(); } }, 5000); self.__say = u; /* (some browsers forget an utterance nobody holds) */ try { SY.resume(); SY.speak(u); } catch (e) { end(); } }; if (busy) setTimeout(go, 60); else go(); return true; }
 // iPhones speak only after a first word inside a touch
 if (SY && typeof addEventListener !== 'undefined') { const f = () => { if (unlocked) return; unlocked = true; try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; SY.speak(u); } catch (e) { /* no voice */ } for (const n of ['pointerup', 'keydown']) removeEventListener(n, f, true); }; for (const n of ['pointerup', 'keydown']) addEventListener(n, f, true); }
-export const can = { pic: hasPic, get sound() { return hasVoice() && !isMuted(); } };
+export const can = { pic: hasPic, key: rawPic /* the picture itself: two words with the same one never stand in one question */, get sound() { return hasVoice() && !isMuted(); } };
 
 // ---------- what is on it: text, picture, loudspeaker
 export function read(item, fill) {
