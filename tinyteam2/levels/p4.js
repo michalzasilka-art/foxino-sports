@@ -8,7 +8,7 @@
 // The place and the track: railland.js. The test player: tests/bot-p4.js. The state is worked out on both devices; what somebody decides comes as an event, the host's train corrects the other one twice a second.
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { THEMES, rng, pic, ready } from '../words.js?v=8';
-import { FACE } from '../ui.js?v=13';
+import { FACE } from '../ui.js?v=14';
 import { load, place, STAR, MOON, P1, P2, P3, MARKS, markSvg, pin, sign, flower, perch, pad, flap, wheel, bar, cube, ledge, buds, FU, noCast, V, cl, sm, PI, USE, WAY } from './railland.js?v=4';
 import { makeFilms } from './railfilm.js?v=4';
 import { makeGuide } from '/shared/future/guide.js?v=1';
