@@ -1,11 +1,12 @@
 // FUTURE KIT · A TASK OF THE LESSON IN A PLACE (Coder 1, 24 Dec 2026). No planet has words of its own: it asks for a shape (G.task: pick, build, match, share; lesson.js), hangs the answers at its things and shows the question on a card. How a word looks: show.js.
 //   const L = giveOf(task)            the answers (pick) or the pieces (build, share) as items for show.js: { t } | { pic } | { sound }
 //   G.tell(w, askHtml(task, { small: 'Take it: <b>GRAB</b>' }), { tag })      the question as a card: picture, text with the gap, translation, loudspeaker. row = i: that line of a share task. fill = the word in the gap, done = [texts]: what is built already (green), the rest as empty boxes
-//   sayAsk(task)                      a task for the ear is spoken (call it when the card comes, again when somebody asks)
+//   waysHtml(task)                    the answers of a pick as coloured words in a card
+//   sayTo(G, who, task) / sayAsk(task)     a task for the ear is spoken (call it when the card comes, again when somebody asks)
 //   showRight(task) / showRight('text')     after the right answer: the whole sentence in green for 1.5 s, and it is spoken. Nothing waits for it
 //   rightIndex(task) = which one of give is right (pick)       want(task) = the pieces in the right order, as texts (build)       fits(task, i, text) = may this piece come as number i?  (never compare numbers of pieces: the same word can be there twice)
 //   const TG = makeTags(G, { min: 0.03 })      LABELS in the world: they always look into the lens, stay in the picture and are never too small to be read (one for each thing)
-//     const t = TG.add({ at: (v) => v.set(…) | a thing with .pos, up: 0.9 })      up = metres over that place;  k = a size of its own;  clamp: false = it may leave the picture
+//     const t = TG.add({ at: (v) => v.set(…) | a thing with .pos, up: 0.9 })      up = metres over that place;  k = a size of its own;  most = how wide before it takes a second line (2.4 m);  clamp: false = it may leave the picture
 //     t.set(item, who)   who = 'a' | 'b' sees it, null = both       t.mark('right' | 'wrong' | 'off' | '')       t.near = true (bigger)       t.hide()   t.show()   t.look(who)       TG.clear()       TG.draw(rdt) in every picture
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { INK, FONT, sheet } from './glass.js?v=1';
@@ -32,6 +33,10 @@ export function askHtml(q, o = {}) {
   return `<div class="tk${size(main.length)}">${ear}${P}${main || sub ? `<span>${t}${sub ? `<small>${esc(sub)}</small>` : ''}</span>` : ''}</div>${row}${o.small ? `<span class="tk-s">${o.small}</span>` : ''}`;
 }
 export const sayAsk = (q) => { const s = q.ask && q.ask.sound; if (s) show.say(s); };
+// the same for one of the two: on two devices only his own speaks
+export const sayTo = (G, who, q) => { if (G.mode !== 'room' || G.mine(who)) sayAsk(q); };
+// the answers of a pick in one card, each in its colour: red, orange, blue, violet (plates, buttons or doors of the same colours stand in the room)
+export const WAYS = ['#a8322a', '#a8650c', '#235f9e', '#6b3fa0'], waysHtml = (q) => `<div class="ways">${giveOf(q).map((g, j) => `<span style="background:${WAYS[j % 4]}">${g.pic ? picHtml(q.give[j].pic || q.give[j].t) || esc(q.give[j].t) : g.sound && show.hasVoice() ? EAR : esc(q.give[j].t)}</span>`).join('')}</div>`;
 export function showRight(q, o = {}) { const t = typeof q === 'string' ? q : q.full || q.right; if (t) show.full(t, o); }
 
 // ---------- the labels
@@ -42,7 +47,7 @@ export function makeTags(G, o = {}) {
     const t = { m, at: a.at, up: a.up ?? 0.9, k: a.k || 1, near: false, big: 0, on: false, w: 1, h: 0.5, row: 0.3, p: new THREE.Vector3(), item: null, who: null, state: '' }; m.visible = false; m.frustumCulled = false; m.renderOrder = 7; m.name = 'tag'; m.userData.noCast = m.userData.own = true;
     m.onBeforeRender = (r, s, cam) => { const E = cam.projectionMatrix.elements; e.copy(t.p).applyMatrix4(cam.matrixWorldInverse); const d = Math.max(0.5, -e.z), tall = 2 * d / E[5], wide = 2 * d / E[0], k = Math.min(cl(tall * (o.min || 0.03) / t.row, 1, 2.8), wide * (o.wide || 0.44) / t.w) * t.k * (1 + 0.14 * t.big);   /* (a letter is never smaller than 3 hundredths of the picture, no label wider than 44 of it) */
       const hx = wide / 2 - t.w * k * 0.52; if (a.clamp !== false && hx > 0 && Math.abs(e.x) < wide * 0.8) e.x = cl(e.x, -hx, hx); e.y += t.up + t.h * k / 2; q0.setFromRotationMatrix(cam.matrixWorld); e.applyMatrix4(cam.matrixWorld); m.matrixWorld.compose(e, q0, sc.set(t.w * k, t.h * k, 1)); };
-    const draw = () => { const q = show.read(t.item), text = q.t, fs = text.length > 44 ? 0.24 : text.length > 14 ? 0.3 : 0.4, most = text.length > 44 ? 3 : 2.4; g.font = `600 ${fs * PX}px ${FONT}`; const all = g.measureText(text).width / PX, long = Math.max(0, ...text.split(' ').map((x) => g.measureText(x).width / PX)), rows = text ? Math.ceil(all / Math.max(long, most) * 1.12) : 0, tw = text ? (rows > 1 ? Math.max(long, all / rows * 1.22) : all) : 0, P = q.pic || (q.sound && !text) ? 0.95 : 0, beside = P && text;
+    const draw = () => { const q = show.read(t.item), text = q.t, most = a.most || (text.length > 44 ? 3 : 2.4); let fs = text.length > 44 ? 0.24 : text.length > 14 ? 0.3 : 0.4; g.font = `600 ${fs * PX}px ${FONT}`; { const l = Math.max(0.01, ...text.split(' ').map((x) => g.measureText(x).width / PX)); if (l > most) { fs *= Math.max(0.45, most / l); g.font = `600 ${fs * PX}px ${FONT}`; } } const all = g.measureText(text).width / PX, long = Math.max(0, ...text.split(' ').map((x) => g.measureText(x).width / PX)), rows = text ? Math.ceil(all / Math.max(long, most) * 1.12) : 0, tw = text ? (rows > 1 ? Math.max(long, all / rows * 1.22) : all) : 0, P = q.pic || (q.sound && !text) ? 0.95 : 0, beside = P && text;
       t.w = Math.max(0.62, tw + 0.36, P ? P * 0.98 : 0); t.h = beside ? P + rows * fs * 1.16 + 0.12 : P ? P * 0.92 : rows * fs * 1.2 + 0.24; const W = Math.round(t.w * PX), H = Math.round(t.h * PX); if (!tex || c.width !== W || c.height !== H) { c.width = W; c.height = H; if (tex) tex.dispose(); tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4; tex.generateMipmaps = false; tex.minFilter = THREE.LinearFilter; if (!mat.map) mat.needsUpdate = true; mat.map = tex; }
       const now = t.item, again = () => { if (t.item !== now) return; g.clearRect(0, 0, W, H); const l = show.paint(g, W, H, now, { mark: t.state, color: a.color, most: fs * PX, pad: 0.07, again, round: 0.2 }); if (l) t.row = l * 2 / PX; tex.needsUpdate = true; }; again(); };
     t.set = (item, who = null) => { const i = typeof item === 'string' ? { t: item } : item, key = JSON.stringify(i); if (key !== t.key || t.state) { t.key = key; t.item = i; t.state = ''; draw(); } t.on = true; t.near = false; t.look(who); m.visible = true; return t; };
