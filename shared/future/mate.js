@@ -43,6 +43,7 @@ export const tipGate = (G, L) => { const g = L.find((q) => q.state === 'ask' && 
 //      build:  D.pal = makeAlive(G, { … });      update, as the last line:  D.pal();      everything may be left out:
 //      goal      nothing to give: the way is the one of the arrows (guide.js: G.guideWay)
 //      ask()     { x, z } = the place of the question that is open now (by itself: the word gate that asks). Then he stands at the side, never between the player and the answers
+//      pose(m)   the name of a pose in which he may walk about all the same ('hold': he carries a lamp)
 //      stay(m)   true = he is needed where he stands (a plate, a handle): he stays there, and waves and looks about      home(m)  { x, z, r } = he waits there and walks about only so far from it (his own side of a wall), null = he goes with the player
 //      twin(p, m) his ground is not the player's (the other side of a floor, a mirror): the place p of the player as it is on the ground of m
 //      things(w) [{ x, y, z }] what the player has to see now besides the boxes (G.items): he does not stand before it
@@ -125,7 +126,7 @@ export function makeAlive(G, o = {}) {
     if (busy && !mine) { p.speed = q.speed; /* (a job is counted for his usual speed) */ cur = act = face = null; there = false; next = plan = t + 0.3; jump = 0; was = { x: a.x, z: a.z, t }; if (Math.hypot(p.vel.x, p.vel.z) > 0.25 || !p.ground || p.pull || p.held || p.carry || p.press.power || G.FIG[m].pose || !idle) idle = t; else if (t - idle > 1.8) { idle = t + 1; G.act(m, n++ % 2 ? 'look' : 'come'); } return; } idle = 0;   // (a job of the planet; he waits at a button: he waves and looks about)
     // without weight: he swims about near the player (up and down: the level)
     if (G.FIG[m].pose === 'float' && p.lift && !p.pull && !p.held && !p.frozen) { was = { x: a.x, z: a.z, t }; act = null; if (cur && !busy) cur = null; if (!cur || t > plan) { const u = (n += 1) * 2.4 + Math.random(), r = 1.9 + Math.random() * 1.6; plan = t + 2.2; walk(m, { x: b.x + Math.sin(u) * r, z: b.z + Math.cos(u) * r }); } return; }
-    if (p.pull || p.frozen || p.held || G.FIG[m].pose || (o.off && o.off(m)) || G._duels.some((d) => d.on) || (q.carry && q.carry.weight > 1) || (p.carry && p.carry.weight > 1)) { stop(m); there = false; was = { x: a.x, z: a.z, t }; next = plan = t + 0.2; return; }
+    if (p.pull || p.frozen || p.held || (G.FIG[m].pose && !(o.pose && o.pose(m) === G.FIG[m].pose)) || (o.off && o.off(m)) || G._duels.some((d) => d.on) || (q.carry && q.carry.weight > 1) || (p.carry && p.carry.weight > 1)) { stop(m); there = false; was = { x: a.x, z: a.z, t }; next = plan = t + 0.2; return; }
     const lands = (s) => { const f = W.floor(a.x + p.vel.x * s, a.y + 0.5, a.z + p.vel.z * s, 0); return !!f && f.y > a.y - 2.6; };
     if (jump && t >= jump) { jump = 0; if (p.ground && !(cur && cur.leap) && [0.35, 0.6, 0.85].every(lands)) p.jump = true; }   // (only where he comes down on ground again)
     if (!p.ground && !(cur && cur.leap) && p.vel.y < 6 && Math.hypot(p.vel.x, p.vel.z) > 0.6 && !lands(0.22) && lands(0)) { stop(m); p.vel.x = p.vel.z = 0; next = t; plan = t + 0.3; }
