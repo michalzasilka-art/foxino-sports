@@ -17,6 +17,7 @@ import { makeBall } from '/penalty/props.js';
 import { sfx, unlock } from '/penalty/sound.js';
 import { makePost, paintedSky } from './look.js?v=5';
 import { LOW, QL, warm as warmAll, postStates, makeGovernor, pace } from './perf.js?v=4';
+import { WayPeer } from '/shared/future/waypeer.js?v=1';   // (24 Dec 2026, Michal: "I cannot join by the code to my friend": PeerJS's relays are gone, so two homes never met. The same words as PeerJS, but every way at once)
 import { mountQuality } from './quality-ui.js?v=5';   /* (2026-12-04, Prompt Queue "quality check and setting": the level's resolution, look, draw distance and particles come from /sports/perf.js; the Graphics button is /sports/quality-ui.js) */   // (2026-12-03, Prompt Queue: the loading screen stays until every texture is on the GPU and every shader is compiled: /sports/perf.js)
 import { scoreGame, renderPodium } from './podium.js?v=8';   // (2026-11-30: the standings podium after every game)
 
@@ -201,11 +202,11 @@ function toast(html, ms = 2400) { const d = document.createElement('div'); d.inn
 const PT = { peer: null, conn: null, host: false, code: '', friend: null, libs: null, round: 0 };
 const loadJs = (src) => new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = src; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); });
 const libs = () => PT.libs || (PT.libs = Promise.all([window.Peer ? 0 : loadJs('https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js'), window.qrcode ? 0 : loadJs('https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js')]).catch((e) => { PT.libs = null; throw e; }));
-// (2026-11-25, school networks) PeerJS's own servers, plus its relays over TCP for networks that block UDP
-const ICE = { config: { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: ['turn:eu-0.turn.peerjs.com:3478', 'turn:us-0.turn.peerjs.com:3478', 'turn:eu-0.turn.peerjs.com:3478?transport=tcp', 'turn:us-0.turn.peerjs.com:3478?transport=tcp'], username: 'peerjs', credential: 'peerjsp' }] } };
+// (every way at once, shared/future/waypeer.js: the direct line and public message servers. What only the newest of counts may get lost on the way: where the friend is. No typed name goes over a public server)
+const WAY = (again) => ({ name: myName, again, loose: (m) => m.t === 'ping' || (m.t === 'snow' && !(m.st && m.st.done)) || (m.t === 'mp' && !!m.d && /^(st|p|m|i|hb)$/.test(m.d.t)) });
 const inParty = () => !!(PT.conn && PT.conn.open && PT.friend);
 const leader = () => !inParty() || PT.host;
-function pErr(t) { $('pErr').textContent = t || ''; }
+function pErr(t, calm) { $('pErr').textContent = t || ''; $('pErr').style.color = calm ? '#44508c' : ''; }
 function readName() { const n = $('pName').value.trim().replace(/\s+/g, ' ').slice(0, 12); if (n) { myName = n; store.set('tennis-name', n); } return n; }
 // (2026-12-06, Michal: "Dont have create party make that everyone has a code and everyone can type it also under it Join by Class code which
 // will be the code used in teachers version in MTB") opening ADD FRIEND gives you your own code at once (the same one each visit, kept on this
@@ -231,12 +232,12 @@ function openParty(code) {
 function closePeer() { const c = PT.conn, p = PT.peer; PT.conn = null; PT.peer = null; try { c && c.close(); } catch (e) {} try { p && p.destroy(); } catch (e) {} }
 // my own code: listening for a friend who types it
 async function startMine() {
-  try { await libs(); } catch (e) { pErr('No internet connection.'); return; }
+  try { await libs(); } catch (e) { /* without them the public servers do it alone */ }
   if (inParty() || (PT.host && PT.peer)) return;
   closePeer(); PT.host = true; PT.friend = null;
   const go = (fresh, tries = 0) => {   /* (the same code again a few times first: the server frees a just-closed one after a moment) */
     let c = store.get('fs-party-code', ''); if (fresh || !/^\d{6}$/.test(c)) { c = String(100000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 900000)); store.set('fs-party-code', c); }
-    PT.code = c; const peer = new Peer('fugio-party-' + c, ICE); PT.peer = peer;
+    PT.code = c; const peer = new WayPeer('fugio-party-' + c, WAY(!fresh)); PT.peer = peer;
     peer.on('open', () => {
       if (PT.peer !== peer) return;
       $('pQr').innerHTML = ''; partyCard();
@@ -252,21 +253,23 @@ async function startMine() {
   go(false);
 }
 // the joiner lost the link (not a "leave"): try the same code again quietly, every 3 s for a minute
-function rejoin(code, n) { if (PT.friend || PT.byed || n > 20) { if (n > 20) toast('Could not reconnect. Join the party again.'); return; }
+function rejoin(code, n) { if (PT.friend || PT.byed || n > 8) { if (n > 8) toast('Could not reconnect. Join the party again.'); return; }
   if (n === 0) toast('Connection lost… reconnecting');
-  libs().then(() => { if (PT.friend) return; closePeer(); PT.host = false; PT.code = code; const peer = new Peer(ICE); PT.peer = peer;
+  libs().then(() => { if (PT.friend) return; closePeer(); PT.host = false; PT.code = code; const peer = new WayPeer(WAY()); PT.peer = peer;
     peer.on('error', () => { if (PT.peer === peer) { try { peer.destroy(); } catch (e) {} setTimeout(() => rejoin(code, n + 1), 3000); } });
-    peer.on('open', () => { const conn = peer.connect('fugio-party-' + code, { reliable: true }); PT.conn = conn; wire(conn); conn.on('open', () => conn.send({ t: 'hello', name: myName, kit: myKit() })); setTimeout(() => { if (!PT.friend && PT.peer === peer) { try { peer.destroy(); } catch (e) {} rejoin(code, n + 1); } }, 6000); }); }).catch(() => setTimeout(() => rejoin(code, n + 1), 3000)); }
+    peer.on('open', () => { const conn = peer.connect('fugio-party-' + code, { reliable: true }); PT.conn = conn; wire(conn); conn.on('open', () => conn.send({ t: 'hello', name: myName, kit: myKit() })); setTimeout(() => { if (!PT.friend && PT.peer === peer) { try { peer.destroy(); } catch (e) {} rejoin(code, n + 1); } }, 15000); }); }).catch(() => setTimeout(() => rejoin(code, n + 1), 3000)); }
 async function joinParty() { PT.byed = false;
   if (!readName()) { pErr('Type your name first.'); $('pName').focus(); return; }
   const code = $('pCode').value.replace(/\D/g, ''); if (code.length !== 6) { pErr("Type your friend's 6-number code."); return; }
   if (PT.host && code === PT.code) { pErr("That's your own code. Type your friend's code."); return; }
-  pErr('Joining…'); try { await libs(); } catch (e) { pErr('No internet connection.'); return; }
+  pErr('Joining…'); try { await libs(); } catch (e) { /* without them the public servers do it alone */ }
   closePeer(); PT.host = false; PT.code = code; PT.friend = null; $('partyCode').hidden = true; partyCard();
-  const peer = new Peer(ICE); PT.peer = peer;
+  const peer = new WayPeer(WAY()); PT.peer = peer;
+  let asleep = false; const wait = (t) => { if (PT.peer !== peer || PT.friend) return; pErr(t, true); if (!asleep) setTimeout(() => back('Your friend did not answer. Try again.'), 240000); asleep = true; };
+  peer.on('waiting', () => wait('Waiting for your friend. Is Foxino Sports open on the other phone?'));
   const back = (msg) => { if (PT.peer !== peer || PT.friend) return; pErr(msg); try { peer.destroy(); } catch (e) {} PT.peer = null; PT.conn = null; startMine(); };   /* (it did not work: my own code again) */
-  peer.on('error', (e) => back(e.type === 'peer-unavailable' ? "No one with this code. Check the code on your friend's phone." : 'Connection problem. Try again.'));
-  peer.on('open', () => { const conn = peer.connect('fugio-party-' + code, { reliable: true }); PT.conn = conn; wire(conn); conn.on('open', () => conn.send({ t: 'hello', name: myName, kit: myKit() })); setTimeout(() => back('Your friend did not answer. Try again.'), 15000); });
+  peer.on('error', (e) => { if (e.type === 'peer-unavailable') wait(`Nobody there yet. Is Foxino Sports open on the other phone? Check the numbers: ${code.slice(0, 3)} ${code.slice(3)}`); else back('Connection problem. Try again.'); });   /* (never "wrong code": his phone may only sleep. We go on calling for 4 minutes) */
+  peer.on('open', () => { const conn = peer.connect('fugio-party-' + code, { reliable: true }); PT.conn = conn; wire(conn); conn.on('open', () => conn.send({ t: 'hello', name: myName, kit: myKit() })); setTimeout(() => { if (!asleep) back('Your friend did not answer. Try again.'); }, 32000); });
 }
 // the class code: the teacher's Mountain Bike race (its own join page: rider, waiting room, the race)
 function joinClass() {
@@ -276,6 +279,7 @@ function joinClass() {
   location.href = `/sports/mtbclass/?code=${code}`;
 }
 function wire(conn) {
+  conn.on('name', (n) => { if (!PT.friend) return; PT.friend.name = PT.lastFriend = n; $('frName').textContent = n.toUpperCase(); });   /* (his typed name: only the direct line carries it) */
   conn.on('data', (m) => { PT.seen = performance.now(); if (m && typeof m === 'object') { if (LAG) setTimeout(() => onParty(m), LAG * (0.7 + Math.random() * 0.6)); else onParty(m); } });
   conn.on('open', () => { PT.seen = performance.now(); });
   conn.on('close', () => { if (PT.conn !== conn) return; const nm = PT.friend && PT.friend.name, was = !!PT.friend, joiner = !PT.host, code = PT.code; PT.conn = null; friendGone(nm ? `${esc(nm)} left the party` : '');
@@ -283,9 +287,9 @@ function wire(conn) {
 }
 const LAG = +(new URLSearchParams(location.search).get('mplag') || 0);   // (tests: a slow link, both ways)
 const send = (m) => { const go = () => { try { if (PT.conn && PT.conn.open) PT.conn.send(m); } catch (e) {} }; if (LAG) setTimeout(go, LAG * (0.7 + Math.random() * 0.6)); else go(); };
-// (2026-11-25, multiplayer patch) a heartbeat: a link that stops carrying anything for 9 s is treated as gone (WebRTC can take a long time to
+// (2026-11-25, multiplayer patch) a heartbeat: a link that stops carrying anything for 25 s (9 s until 24 Dec 2026: the line now comes back by itself) is treated as gone (WebRTC can take a long time to
 // notice a phone that walked away); the joiner then quietly reconnects to the same party code for a minute
-PT.seen = 0; setInterval(() => { if (!PT.conn || !PT.conn.open || !PT.friend) return; send({ t: 'ping' }); if (PT.seen && performance.now() - PT.seen > 9000) { try { PT.conn.close(); } catch (e) {} } }, 2000);
+PT.seen = 0; setInterval(() => { if (!PT.conn || !PT.conn.open || !PT.friend) return; send({ t: 'ping' }); if (PT.seen && performance.now() - PT.seen > 25000) { try { PT.conn.close(); } catch (e) {} } }, 2000);
 // the sport frames' match channel: frame → friend's frame; what comes before the friend's frame is up waits here
 const MPB = { q: [], ready: -1 };
 function mpToFrame(d) { try { $('frame').contentWindow.postMessage({ mpIn: d }, '*'); } catch (e) {} }
