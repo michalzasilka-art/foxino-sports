@@ -1,5 +1,5 @@
 // FUTURE KIT · THE FRIEND (Coder 4, 24 Dec 2026). ALONE one leads one of the two; the other one is a helper: he comes along by himself, does his own half visibly, and nothing ever waits for a change of faces.
-//   import { makeMate, go, makeLazy, tipGate } from '/shared/future/mate.js?v=3';
+//   import { makeAlive, makeMate, go, makeLazy, tipGate } from '/shared/future/mate.js?v=5';
 //
 // 1  HE COMES ALONG      build:  D.mate = makeMate(G, { goal, gates, off });      update:  D.mate();
 //      goal(m)   where m should go now, { x, z, stop } or null (the same function that shows the arrows, guide.js)      gates()  word gates: he follows through the door with the right word as soon as the other one is through
@@ -7,7 +7,9 @@
 // 2  HE DOES HIS HALF    the level has  friend(G, m, still)  (core.js):  return { id: 'plate', do: [...go(G, m, plate), { wait: 0.5 }], say: 'I press it!' };      null = nothing to do for him now
 //      go(G, m, place, { near, max, hop })  =  steps for G.bot: he walks there (hop: jumps over gaps); is he not there after `max` seconds (4), a puff brings him. So no job can fail because of the way.      place = { x, z, y? } or a function
 // 3  NOTHING STANDS STILL    makeLazy and tipGate, below
+// 4  HE IS ALIVE      makeAlive, at the end: beside the player, ahead, waving, jumping, pointing, glad
 // He never answers a question. As soon as one becomes the other one, his own thumb leads him.
+import { host } from './host.js?v=1';
 const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 export function puffTo(G, m, v) {
   const p = G.P[m]; if (!v || p.out || p.frozen || p.held || p.pull) return false; let y = v.y; if (y == null) { const f = G.W.floor(v.x, Math.max(p.pos.y, G.P[G.other(m)].pos.y) + 0.6, v.z, 0); if (!f) return false; y = f.y; }
@@ -26,9 +28,99 @@ export function makeMate(G, o) {
 }
 // ALONE: no job may stand still for ever.   D.lazy = makeLazy(G, () => key, [[20, again], [40, help]]);   update: D.lazy();
 //   key()  a text that is another one as soon as something has gone on (points, step, tries …), or null = nothing to wait for now (a ride, a film)      again() after 20 s: the teacher shows the way once more      help() after 40 s: the friend does it. Then it begins anew
-//   Does help() return a place { x, z, y? }, then the friend brings him there (a jump that never works, a way he does not find). Is he falling just then, he is brought as soon as he stands again
+//   Does help() return a place { x, z, y? }, then the friend brings him there (a jump that never works, a way he does not find). He only takes hold of a child who stands still on firm ground, or who has just been put back after a fall: never in a run, never in a jump. Does the child get on by himself before that, nobody takes hold of him
 export function makeLazy(G, key, acts) {
-  let was = null, t = 0, n = 0, c = null; return () => { if (G.mode !== 'solo' || !G.playing || G.S.film) { t = G.T; c = null; return; } if (c && (G.T > c.t || puffTo(G, G.active, c.v))) c = null; const k = key(); if (k == null || k !== was) { was = k; t = G.T; n = 0; return; } if (G.T - t < acts[n][0]) return; const v = acts[n++][1](); if (v && v.x != null) { c = { v, t: G.T + 8 }; G.say(G.active, 'Let me help you!', 2400); } if (n >= acts.length) { n = 0; t = G.T; } };
+  let was = null, t = 0, n = 0, c = null, still = 0, fell = false; const calm = () => { const p = G.P[G.active], back = fell && !p.out; fell = p.out > 0; if (!p.ground || Math.hypot(p.vel.x, p.vel.z) > 0.6) still = G.T; return back || G.T - still > 0.6; };
+  return () => { if (G.mode !== 'solo' || !G.playing || G.S.film) { t = G.T; c = null; return; } const ok = calm(), k = key(); if (k == null || k !== was) { was = k; t = G.T; n = 0; c = null; return; } if (c && (G.T > c.t || (ok && puffTo(G, G.active, c.v) && (G.say(G.active, 'Let me help you!', 2400), true)))) c = null; if (G.T - t < acts[n][0]) return; const v = acts[n++][1](); if (v && v.x != null) c = { v, t: G.T + 14 }; if (n >= acts.length) { n = 0; t = G.T; } };
 }
 // a word gate (G.gate, kitGate) nobody goes through: the friend says what he thinks. The player still has to go
 export const tipGate = (G, L) => { const g = L.find((q) => q.state === 'ask' && !q.away); if (g) G.say(G.active, `I think it is "${g.q.words[g.q.correct].text}"!`, 3000); return !!g; };
+// 4 THE FRIEND IS ALIVE (rule 2 of CLEAR-AND-ALIVE.md): whatever the planet has no job for him, he runs beside the player, runs ahead and waves, jumps when the player jumps, points at the question, is glad with him. Never still for more than 4 s.
+//      build:  D.pal = makeAlive(G, { … });      update, as the last line:  D.pal();      everything may be left out:
+//      goal      nothing to give: the way is the one of the arrows (guide.js: G.guideWay)
+//      ask()     { x, z } = the place of the question that is open now (by itself: the word gate that asks). Then he stands at the side, never between the player and the answers
+//      stay(m)   true = he is needed where he stands (a plate, a handle): he stays there, and waves and looks about
+//      off(m)    true = not now (a ride, a seat, a flight)            free(x, z, m)  false = he must not go there (a hole in the ice, the player's own lane)
+//      puff      false = never brings him over with a small puff (each of them has a side of his own)            side: 2.1, front: 0.4   where he runs: metres to the side, metres before the player
+//    The jobs of friend(G, m, still), of helps() and every G.bot(m, …) go first: he waits until they are done.
+//    He finds his way by himself: straight, or in the footsteps of the player, also over gaps; if that does not work for two seconds, a puff brings him.
+const RIM = [[0.45, 0], [-0.45, 0], [0, 0.45], [0, -0.45]], IDLE = ['look', 'hop', 'scratch', 'dance', 'hips', 'stretch'], QUIET = ['point', 'think', 'point', 'look'], turnTo = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a)), len2 = (x, z) => Math.hypot(x, z) || 1e-6;
+export function makeAlive(G, o = {}) {
+  const W = G.W, T = host(), P = G.P, SIDE = o.side ?? 2.1, FRONT = o.front ?? 0.4, trail = [], L0 = { x: 0, y: 0, z: 0 };
+  let who = '', cur = null, there = false, next = 0, plan = 0, side = 1, face = null, act = null, n = 0, ran = -9, up = false, jump = 0, ok = 0, glad = -9, far = false, falls = [], fell = false, was = { x: 0, z: 0, t: 0 }, air = true, broke = true, asked = '';
+  // ---------- the ground
+  const near = (x, z, y) => { const f = W.floor(x, y + 0.6, z, 0); return f && Math.abs(f.y - y) < 0.5 ? f : null; };
+  const firm = (x, z, y) => { const f = near(x, z, y); return f && (!f.s.path || f.s.frame || f.s === P[G.active].on) && RIM.every(([a, c]) => near(x + a, z + c, f.y)) ? f : null; };
+  const straight = (a, x, z, y1 = null) => { const dx = x - a.x, dz = z - a.z, d = len2(dx, dz); let y = a.y; for (let s = 0.45; s < d; s += 0.45) { const f = near(a.x + dx / d * s, a.z + dz / d * s, y); if (!f) return false; y = f.y; } if (y1 != null && Math.abs(y1 - y) > 0.6) return false; return W.ray({ x: a.x, y: a.y + 0.8, z: a.z }, { x: dx / d, y: 0, z: dz / d }, d + 0.35, 0.3) > d + 0.25; };
+  const mix = (l) => l.map((x) => [Math.random(), x]).sort((x, y) => x[0] - y[0]).map((x) => x[1]);
+  const axes = (w) => { const v = T && T.CAMS && T.CAMS[w], c = v ? v.yaw : P[w].yaw; return { fx: Math.sin(c), fz: Math.cos(c), rx: -Math.cos(c), rz: Math.sin(c) }; };
+  let X1 = null, X1t = -1; const X0 = (w) => (X1t === G.T ? X1 : ((X1t = G.T), (X1 = axes(w))));
+  // ---------- where he must not stand: in a door, before the lens, between the player and the question
+  const inDoor = (x, z) => G._gates.some((g) => { const c = Math.cos(g.yaw || 0), s = Math.sin(g.yaw || 0), dx = x - g.x, dz = z - g.z; return Math.abs(dx * s + dz * c) < 1.5 && Math.abs(dx * c - dz * s) < 4; });
+  const covers = (x, z, q, A) => { if (!A) return false; const vx = A.x - q.x, vz = A.z - q.z, d = len2(vx, vz), u = ((x - q.x) * vx + (z - q.z) * vz) / d, e = Math.abs((x - q.x) * vz - (z - q.z) * vx) / d; return u > -0.4 && u < d + 2 && e < 1.3 + 2.1 * Math.max(0, Math.min(1, u / d)); };
+  const lensed = (x, z, q, X) => { const dx = x - q.x, dz = z - q.z; return dx * X.fx + dz * X.fz < 0.4 && Math.abs(dx * X.rx + dz * X.rz) < 1.15; };
+  const can = (x, z, q, X, A, m) => len2(x - q.x, z - q.z) > 1.25 && !lensed(x, z, q, X) && !covers(x, z, q, A) && !inDoor(x, z) && !(o.free && !o.free(x, z, m)) && !!firm(x, z, q.y);
+  // ---------- the footsteps of the player: { s: the moving ground they lie on, x, y, z, gap: he jumped there, cut: nobody can walk there }
+  const at = (c) => (c.s ? W.world(c.s, c, { x: 0, y: 0, z: 0 }) : c);
+  const crumb = (q) => {
+    if (!q.ground || q.out || q.pull || q.held) { if (q.out || q.pull || q.held) broke = true; air = true; return; } const L = trail[trail.length - 1], l = L && at(L), d = l ? len2(q.pos.x - l.x, q.pos.z - l.z) + Math.abs(q.pos.y - l.y) : 99; if (d < 0.6) { air = false; return; }
+    const s = q.on && q.on.frame ? q.on.deck || q.on : null, c = s ? { s, ...W.local(s, q.pos, { x: 0, y: 0, z: 0 }) } : { x: q.pos.x, y: q.pos.y, z: q.pos.z }; trail.push(Object.assign(c, { gap: air || d > 1.5, cut: broke || d > 7.5 })); air = broke = false; if (trail.length > 110) trail.shift(); };
+  const steps = (p, q) => {
+    const I = [], J = []; trail.forEach((c, i) => { if (c.s && !W.S.includes(c.s)) return; const v = at(c); if (Math.abs(v.y - p.y) < 0.9 && len2(v.x - p.x, v.z - p.z) < 2.6) I.push([i, v]); if (Math.abs(v.y - q.y) < 1.4 && len2(v.x - q.x, v.z - q.z) < 2) J.push(i); });
+    let b = null; for (const [i, v] of I) for (const j of J) { const a = Math.min(i, j), e = Math.max(i, j); let cut = false; for (let k = a + 1; k <= e; k++) if (trail[k].cut) { cut = true; break; } if (cut) continue; const s = e - a + 1.5 * len2(v.x - p.x, v.z - p.z); if (!b || s < b.s) b = { s, i, j }; } if (!b) return null;
+    const d = b.j > b.i ? 1 : -1, v0 = at(trail[b.i]), G1 = (k) => trail[d > 0 ? k + 1 : k].gap; if (b.i === b.j) return { v: v0, near: 0.4 };
+    if (G1(b.i)) { if (len2(v0.x - p.x, v0.z - p.z) > 0.5) return { v: v0, near: 0.4 }; const c = trail[b.i + d], v = at(c); return { v: () => at(c), near: 0.45, leap: true, hop: v.y > p.y + 0.35 }; }
+    let k = b.i, best = null; for (let h = 0; h < 7 && k !== b.j; h++) { k += d; const v = at(trail[k]); if (straight(p, v.x, v.z, v.y)) best = trail[k]; if (k !== b.j && G1(k)) break; } if (best) return { v: () => at(best), near: 0.45 }; return { v: len2(v0.x - p.x, v0.z - p.z) > 0.5 ? v0 : at(trail[b.i + d]), near: 0.4 }; };
+  // ---------- moving
+  const walk = (m, to, q = {}) => { const c = { seen: -1, leap: !!q.leap, ...q }; cur = c; act = null; G.bot(m, [{ near: q.near ?? 0.3, max: q.max ?? 2.5, hover: !!q.leap && !q.hop, hop: !!q.hop, wait: 0.05, to() { c.seen = G.T; return typeof to === 'function' ? to() : to; } }]); };
+  const stop = (m) => { if (cur) { cur = null; G.bot(m, []); } };
+  // a place on the way of the arrows, s metres before the player and a little beside it
+  const before = (R, len, s0, a, b, m) => { for (let s = Math.min(len, s0); s > 1.8; s -= 0.8) { const i = Math.min(R.length - 2, Math.round(s / 0.4)), u = R[i], v = R[i + 1], e = len2(v[0] - u[0], v[2] - u[2]); for (const k of [side, -side]) { const x = u[0] + (v[2] - u[2]) / e * 0.95 * k, z = u[2] - (v[0] - u[0]) / e * 0.95 * k; if (len2(x - b.x, z - b.z) < 1.4 || inDoor(x, z) || (o.free && !o.free(x, z, m)) || !firm(x, z, u[1]) || !straight(a, x, z)) continue; return { x, z }; } } return null; };
+  const stand = (secs, a, f) => { next = G.T + secs; act = a ? { n: a, t: G.T + 0.42 } : null; face = f; };
+  // one of some places round the player: [to the side, before him]; the first one that is good, his own side first
+  const pick = (list, p, q, X, A, m, o2 = {}) => { let b = null; const up = innerWidth < innerHeight; list.forEach(([l0, f], i) => { const l = up ? l0 * 0.76 : l0;   /* (a phone held upright shows less to the sides) */ for (const s of [side, -side]) { const x = q.x + X.rx * l * s + X.fx * f, z = q.z + X.rz * l * s + X.fz * f, d = len2(x - p.x, z - p.z); if (d < (o2.min || 0) || !can(x, z, q, X, A, m)) continue; const c = i + (s === side ? 0 : 2.5) + (s > 0 && up ? 1.2 : 0) /* (and the buttons are on the right) */ + (o2.calm ? d * 0.15 : 0); if (b && b.c <= c) continue; if (!straight(o2.from || p, x, z)) continue; b = { c, l, f, s, x, z }; } }); if (b) side = b.s; return b; };
+  // no way to him: somewhere round his own place, as near to the player as it goes
+  const ring = (p, q, X, A, m) => { let b = null; for (let i = 0; i < 15; i++) { const a = i * 2.4 + n, r = [2.4, 1.4, 0.9][i % 3], x = p.x + Math.sin(a) * r, z = p.z + Math.cos(a) * r; if (len2(x - q.x, z - q.z) < 1.25 || inDoor(x, z) || lensed(x, z, q, X) && len2(x - q.x, z - q.z) < 6 || covers(x, z, q, A) || (o.free && !o.free(x, z, m)) || !firm(x, z, p.y) || !straight(p, x, z)) continue; const c = len2(x - q.x, z - q.z) + 1.6 * Math.random(); if (!b || c < b.c) b = { c, x, z }; } return b; };
+  const puff = (m, q, X, A) => { const v = P[G.other(m)].ground && pick([[SIDE, -0.4], [1.6, -1.2], [SIDE, 1], [1.5, 0.6], [1.3, 1.6]], P[m].pos, q, X, A, m, { from: q }) || null; if (v && puffTo(G, m, { x: v.x, z: v.z, y: near(v.x, v.z, q.y).y })) { was = { x: v.x, z: v.z, t: G.T }; falls = []; return true; } return false; };
+  const gate = () => G._gates.find((g) => g.state === 'ask' && !g.away);
+  return () => {
+    if (G.mode !== 'solo' || !G.playing || G.S.film) { cur = null; who = ''; return; }
+    const w = G.active, m = G.other(w), p = P[m], q = P[w], t = G.T, a = p.pos, b = q.pos; if (who !== w) { if (who) { G.bot(w, []); P[w].speed = P[m].speed; } who = w; cur = act = face = null; there = false; next = plan = t + 0.3; ran = -9; was = { x: a.x, z: a.z, t }; ok = G.S.ok; }
+    crumb(q); const busy = G.busy(m), mine = !!cur && (cur.seen === t || cur.seen < 0);
+    if (q.ground) up = false; else if (!up) { up = true; if (q.vel.y > 2.5 && !q.pull && !q.held) jump = t + 0.12 + 0.12 * Math.random(); }   // (the player jumps: he jumps, too)
+    if (p.out) { if (!fell) { fell = true; falls = falls.filter((x) => t - x < 9); falls.push(t); } cur = null; there = false; return; } const back = fell; fell = false;
+    if (busy && !mine) { cur = act = face = null; there = false; next = plan = t + 0.3; jump = 0; was = { x: a.x, z: a.z, t }; return; }   // (a job of the planet)
+    // without weight: he swims about near the player (up and down: the level)
+    if (G.FIG[m].pose === 'float' && p.lift && !p.pull && !p.held && !p.frozen) { was = { x: a.x, z: a.z, t }; act = null; if (cur && !busy) cur = null; if (!cur || t > plan) { const u = (n += 1) * 2.4 + Math.random(), r = 1.9 + Math.random() * 1.6; plan = t + 2.2; walk(m, { x: b.x + Math.sin(u) * r, z: b.z + Math.cos(u) * r }); } return; }
+    if (p.pull || p.frozen || p.held || G.FIG[m].pose || (o.off && o.off(m)) || G._duels.some((d) => d.on) || (q.carry && q.carry.weight > 1) || (p.carry && p.carry.weight > 1)) { stop(m); there = false; was = { x: a.x, z: a.z, t }; next = plan = t + 0.2; return; }
+    if (jump && t >= jump) { jump = 0; if (p.ground && !(cur && cur.leap)) p.jump = true; }
+    const X = axes(w), A = (o.ask && o.ask(w)) || gate() || null, lesson = !!(G.teacher && G.teacher.on), quiet = !!A || lesson, d = len2(b.x - a.x, b.z - a.z), dy = Math.abs(b.y - a.y), run = Math.hypot(q.vel.x, q.vel.z) > 1; if (run) ran = t;
+    if (cur && !busy) { there = !cur.chase; cur = null; }   // (there he is)
+    if (G.S.ok > ok) { glad = t; if (d < 9 && t - ran > 0.2) { stop(m); there = false; next = t + 1.6; jump = t + 0.3; act = { n: 'yay', t: t + 0.12, soft: true }; face = 'him'; } } ok = G.S.ok;
+    if (len2(a.x - was.x, a.z - was.z) > 0.8) was = { x: a.x, z: a.z, t };
+    const key = A ? `${Math.round(A.x)},${Math.round(A.z)}` : ''; if (key !== asked) { asked = key; if (key) { next = t; there = false; if (cur && !cur.leap) stop(m); } }   // (a new question: he comes to the side at once)
+    const follow = (v) => walk(m, () => ({ x: b.x + X0(w).rx * v.l * v.s + X0(w).fx * v.f, z: b.z + X0(w).rz * v.l * v.s + X0(w).fz * v.f }), { chase: true });
+    if (o.stay && o.stay(m)) { stop(m); there = false; was = { x: a.x, z: a.z, t }; if (t >= next) { n++; stand(2.4 + 0.6 * Math.random(), quiet ? QUIET[n % 4] : ['come', 'look', 'hop', 'come', 'dance'][n % 5], n % 2 || !A ? 'him' : A); } }
+    else {
+      if (cur && p.ground && !cur.leap) { const s = Math.hypot(p.vel.x, p.vel.z); if (s > 0.6) { const f = W.floor(a.x + p.vel.x / s * 0.55, a.y + 0.4, a.z + p.vel.z / s * 0.55, 0); if (!f || f.y < a.y - 0.7) { stop(m); p.vel.x = p.vel.z = 0; plan = t + 0.2; next = t; } } }   // (never over an edge by mistake)
+      if (back && falls.length > 1 && o.puff !== false && puff(m, b, X, A)) return;
+      // the way of the arrows, as the player has it before him; ahead = the friend is on it, further than the player
+      const R = !quiet && G.guideWay ? G.guideWay(w) : null, len = R ? (R.length - 1) * 0.4 : 0, ahead = !!R && R.some((c, i) => i > 3 && len2(c[0] - a.x, c[2] - a.z) < 2.2 && Math.abs(c[1] - a.y) < 1);
+      far = d > (ahead ? 9 : far ? 3.4 : 4.8) || dy > (ahead ? 2.5 : 1.2); const chase = (far || t - ran < 0.3) && !(t - glad < 1.2 && d < 8 && t - ran > 0.2);
+      p.speed = q.speed * (cur && !ahead && d > 2.6 ? 1.28 : cur && ahead && run && d < 3 ? 1.2 : 1);
+      if (chase) { there = false; act = null; face = 'him'; if (t >= plan && !(cur && cur.leap)) { plan = t + 0.3;
+        const g = !far && len > 5 ? before(R, len, 4.2, a, b, m) : null, v = g ? null : pick([[SIDE, FRONT], [SIDE, -0.5], [1.7, -1.1], [SIDE, 1.4]], a, b, X, A, m);
+        if (g) { if (len2(g.x - a.x, g.z - a.z) > 0.6) walk(m, g, { chase: true }); }
+        else if (v) follow(v);
+        else if (far && t - was.t > (d > 15 ? 1 : 2.2)) { was.t = t; if (o.puff !== false && puff(m, b, X, A)) return; const r = ring(a, b, X, A, m); if (r) { walk(m, r); plan = t + 1.5; } else stand(1.2, 'come', 'him'); }
+        else { const c = far || d > 2.4 ? steps(a, b) : null; if (c) { walk(m, c.v, { ...c, chase: true, max: c.leap ? 2.2 : 3 }); if (c.leap) plan = t + 2.3; } else if (far && o.puff === false) { const r = ring(a, b, X, A, m); if (r) { walk(m, r); plan = t + 1.5; } } } } }
+      else if (cur) { /* on his way */ }
+      else if (there) { there = false; if (quiet) stand(2.2 + Math.random(), QUIET[n % 4], n % 4 === 1 ? 'him' : A || 'ahead'); else if (len > 3) stand(1.6 + 0.8 * Math.random(), n % 3 ? 'come' : 'hop', 'him'); else stand(1.2 + 1.2 * Math.random(), IDLE[n % 6], n % 2 ? 'him' : 'look'); }
+      else if (t >= next) { n++; let g = null;   // the player stands. A way to go: he runs ahead, waves, comes back a little, runs ahead again; a question: at the side; else he looks about
+        if (len > 3) g = before(R, len, n % 2 ? 5 : 2.8, a, b, m);
+        if (!g) g = pick(mix(quiet ? [[SIDE, -0.4], [SIDE + 0.5, 0.5], [1.7, -1.3], [SIDE + 0.9, -0.6], [1.5, -0.8]] : [[SIDE, 1.4], [SIDE + 0.5, 0], [1.7, 2.6], [SIDE + 1.2, 1.9], [1.8, -0.9], [0.9, 3.4]]), a, b, X, A, m, { min: 0.75, calm: true }) || ring(a, b, X, A, m);
+        if (g && len2(g.x - a.x, g.z - a.z) > 0.5) walk(m, { x: g.x, z: g.z }); else { there = true; if (p.ground) p.jump = true; } }
+    }
+    if (!cur && p.ground) { const f = face === 'him' ? b : face && face.x != null ? face : null, y = f ? Math.atan2(f.x - a.x, f.z - a.z) : face === 'ahead' ? Math.atan2(X.fx, X.fz) : null; if (y != null) p.yaw += Math.max(-0.16, Math.min(0.16, turnTo(p.yaw, y))); if (act && t >= act.t) { if (!(act.soft && G.FIG[m].q)) G.act(m, act.n); act = null; } }
+  };
+}

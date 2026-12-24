@@ -62,6 +62,9 @@ export const JOKES = {
 };
 export const FRIEND = {   // the one who watches: he claps
   clap: { T: 1.7, face: 'laugh', mate: 1, k: [[0, { y: -0.04, c: [2, 0, 0], n: [-6, 0, 0], A: [0.12, -0.02, 0.62], E: [0.9, -0.5, 0], g: 0 }], [1.45, {}]], add(A, t) { const k = sm(t / 0.12) * sm((1.45 - t) / 0.15), a = t * 23; A.add('l0', 0.13 * k * (0.5 + 0.5 * Math.sin(a))); A.add('r0', 0.13 * k * (0.5 + 0.5 * Math.sin(a))); A.add('hy', -0.02 * k * Math.sin(a / 2)); } },
+  // alone, at an open question (mate.js): he points at it twice, with a look at the player in between; or he thinks, his hand at his chin
+  point: { T: 2.1, face: 'happy', k: [[0, { y: -0.03, c: [6, 0, 12], n: [-5, 0, 0], R: [0.02, 0.24, 0.96], L: [0.42, -0.72, 0], g: [0.4, 0.05], i: [0, 1] }], [0.55, { c: [2, 0, 6], R: [0.12, 0.12, 0.72], g: [0.4, 0.05], i: [0, 1] }], [0.8, { y: -0.03, c: [6, 0, 12], n: [-5, 0, 0], R: [0.02, 0.24, 0.96], L: [0.42, -0.72, 0], g: [0.4, 0.05], i: [0, 1] }], [1.8, {}]] },
+  think: { T: 2.6, face: 'focus', k: [[0, { x: 0.05, h: [0, 3, 0], c: [4, -2, 0], n: [-6, 12, 10], R: [-0.3, 0.2, 0.55], ER: [0.6, -0.9, 0.1], L: [-0.26, -0.45, 0.42], EL: [0.8, -0.5, 0], g: [0.6, 0.5], i: [0, 0.6] }], [1.3, { x: -0.04, h: [0, -3, 0], c: [4, 2, 0], n: [-6, -10, -10], R: [-0.3, 0.2, 0.55], ER: [0.6, -0.9, 0.1], L: [-0.26, -0.45, 0.42], EL: [0.8, -0.5, 0], g: [0.6, 0.5], i: [0, 0.6] }], [2.3, {}]] },
   // and the one who waited is glad: there you are!
   there: { T: 1.1, face: 'laugh', mate: 1, k: [[0, { y: 0.02, c: [-5, 0, 0], n: [-10, 0, 0], L: [0.5, 0.72, 0.2], EL: [0.9, -0.2, 0], R: [0.4, -0.6, 0.2], g: 0 }], [0.85, {}]], add(A, t) { const k = sm(t / 0.1) * sm((0.9 - t) / 0.15); A.add('l0', 0.24 * k * Math.sin(t * 17)); A.add('np', 6 * k * Math.sin(t * 13)); } },
 };

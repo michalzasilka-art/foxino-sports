@@ -32,7 +32,7 @@ export function makeWall(G, o = {}) { const C = makeClay(), h = o.h ?? 3.2, d = 
 // · once: true = one try, then it stays as it is and the promise says true or false (else it opens in the end, and true = at the first try)
 export function makeGate(G, o = {}) {
   const id = G._gates.length, W = 1.75, N = 3, H = 2.6, GAP = 0.28, yaw = o.yaw || 0, c = Math.cos(yaw), s = Math.sin(yaw), at = (lx, y, lz) => ({ x: o.x + lx * c + lz * s, y: (o.y || 0) + y, z: o.z - lx * s + lz * c, yaw }), full = N * W + (N + 1) * GAP, col = o.color ?? 0x7a4ad0;
-  let done; const P = new Promise((res) => { done = res; }), T = Object.assign(P, { id, open: false, state: 'idle', q: null, reader: 'a', tries: 0, x: o.x, z: o.z });
+  let done; const P = new Promise((res) => { done = res; }), T = Object.assign(P, { id, open: false, state: 'idle', q: null, reader: 'a', tries: 0, x: o.x, z: o.z, yaw });
   const C = makeClay(), A = makeClay(), S0 = stone(col, 0.34), M = G.mag, Y0 = H + 0.02;   // (all the stone of the gate = one drawing, and the arch: it is not drawn when it is between the lens and him)
   for (let i = 0; i <= N; i++) { const x = -full / 2 + GAP / 2 + i * (W + GAP); G.box({ ...at(x, 0, 0), w: GAP, h: H + 0.1, d: 0.6, mesh: false, cam: true }); for (let j = 0; j < 4; j++) C.box({ x, y: j * (H / 4), w: GAP + (j % 2 ? 0.02 : 0.1), h: H / 4 - 0.03, d: 0.62 + (j % 2 ? 0 : 0.1), hard: 1, color: mix(S0, j % 2 ? 0x3a2440 : 0xffe4c8, 0.12), k: 'stone' }); }
   G.box({ ...at(0, H + 0.6, 0), w: full, h: 7, d: 0.4, mesh: false });
