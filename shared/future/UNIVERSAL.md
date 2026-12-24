@@ -79,7 +79,7 @@ Nothing else glows in these three. On the page: white glass = read this, dark gl
 | `future.js` | light, sky, five materials, glowing tiles, `fit`, `dress` |
 | `forms.js` | shapes made in code, a whole room = one drawing |
 | `lesson.js` | any words and sentences become tasks; what was wrong comes back; no page, no pictures, runs in node |
-| `show.js` | how a word or a sentence looks, everywhere the same: card, sign, box, ball, door, 1 to 90 letters, any language; its picture; its voice (a device without a working voice shows the word) |
+| `show.js` | how a word or a sentence looks, everywhere the same: card, sign, box, ball, door, 1 to 90 letters, any language; its picture; its voice (a device without a working voice shows the word; on a phone that is on silent the word comes beside a lone loudspeaker at the second tap or after 8 seconds, so no question is ever impossible). Two lines for a new game: `show.full.under = '.your-card.on'` (the green sentence never lies on the next question) and `show.watch(draw)` if you paint labels yourself |
 | `pics.js` | 1,660 everyday words with a picture (emoji, small drawings for colours, shapes, places, furniture); `picOf`, `hasPic`, a game adds its own with `usePics` |
 | `lessonbook.js` | which words are played: the ready lessons and MY WORDS, a big field; kept in the browser, sent as a link |
 | `tasktags.js` | a task as a card with its question, answers and pieces hung at the things of a place |
