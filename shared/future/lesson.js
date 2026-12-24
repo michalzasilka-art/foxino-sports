@@ -3,7 +3,7 @@
 //   import { parseLesson, fromPack, makeCourse } from '/shared/future/lesson.js?v=1';
 //   const L = parseLesson(text)     what the teacher typed: one line = one word or sentence        or  fromPack(pack)  one of the 196 packages (merged ones too)
 //   const C = makeCourse(L, { seed, can: { pic: (word) => true | false, sound: true | false } })     the same seed and the same `can` on both devices (the host says it) = the same tasks
-//   const t = C.next('pick' | 'build' | 'match' | 'share', { n, max, of, stage })     always gives a task, with every lesson
+//   const t = C.next('pick' | 'build' | 'match' | 'share', { n, max, of, stage, sound: false })     always gives a task, with every lesson
 //   C.done(t, ok, tries)     at the end of it: wrong = comes back two tasks later and in the last level (C.next(…, { again: 1 })), right = harder the next time
 //   C.report() -> [{ en, full, tr, pic, ok, no, level }] for the result card      C.memory() -> small plain object, makeCourse(L, { mem }) goes on from there
 //
@@ -155,7 +155,7 @@ export function makeCourse(L, o = {}) {
   }
 
   const SHAPES = { pick, build: make, match, share }, C = {
-    lesson: L, next(shape, q = {}) { let t = null; if (q.again && wrongOnes.length) { const x = wrongOnes.shift(); wrongOnes.unshift({ ...x, turn: -9 }); } for (let k = 0; k < 5 && !t; k++) t = SHAPES[shape](q); return finishTask(t); },
+    lesson: L, next(shape, q = {}) { let t = null; const ear = can.sound; if (q.sound === false) can.sound = false; if (q.again && wrongOnes.length) { const x = wrongOnes.shift(); wrongOnes.unshift({ ...x, turn: -9 }); } for (let k = 0; k < 5 && !t; k++) t = SHAPES[shape](q); can.sound = ear; return finishTask(t); },
     done(t, ok = true, tries = 1, key) { for (const k of key ? [key] : t.of) { const m = MEM[k] || [0, 0, 0]; if (ok && tries < 2) { m[0] = Math.min(4, m[0] + 1); m[1]++; } else { m[0] = Math.max(0, m[0] - 1); m[2]++; if (!wrongOnes.some((x) => x.key === k)) wrongOnes.push({ key: k, turn }); } MEM[k] = m; } },
     left: () => wrongOnes.length, memory: () => ({ k: MEM, w: wrongOnes.map((x) => x.key) }), seen: () => ({ ...seen }),
     report() { const out = []; for (const x of [...W, ...S]) if (seen[x.key]) { const m = MEM[x.key] || [0, 0, 0]; out.push({ en: x.en || x.text, full: x.en || x.text, word: !!x.en, tr: x.tr || '', pic: x.has || x.pic || '', ok: m[1], no: m[2], level: m[0] }); } return out; },
