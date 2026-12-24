@@ -14,7 +14,7 @@ import { makeBubble } from '/penalty/props.js';
 import { sfx, unlock, isMuted, setMuted } from '/penalty/sound.js';
 import { paintedSky, makePost } from '../look.js?v=5';
 import { MP } from '../mp.js?v=3';   // (2026-11-25, multiplayer patch: a party game goes through the lobby's link, no second connection)
-import { WayPeer } from '/shared/future/waypeer.js?v=1';   // (24 Dec 2026: as PeerJS, but through every network: two homes, Wi-Fi and mobile data)
+import { WayPeer } from '/shared/future/waypeer.js?v=2';   // (24 Dec 2026: as PeerJS, but through every network: two homes, Wi-Fi and mobile data)
 import { LOW, QL, warm as warmAll, postStates, makeGovernor, pace } from '/sports/perf.js?v=4'; import { quietSteps } from '/sports/quietstep.js?v=1';   /* (23 Dec 2026: the step down to the plain picture without a stop on PCs) */
 import { mountQuality } from '/sports/quality-ui.js?v=1';   /* (2026-12-04, Prompt Queue "quality check and setting": the level's resolution, look, draw distance and particles come from /sports/perf.js; the Graphics button is /sports/quality-ui.js) */   // (2026-12-03, Prompt Queue: the loading screen stays until every texture is on the GPU and every shader is compiled: /sports/perf.js)
 import { makePodiumTN } from './podium-tennis.js?v=2';   // (2026-12-03: the 3D podium scene at the end of a match)
