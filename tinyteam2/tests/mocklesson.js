@@ -1,5 +1,5 @@
 // tests of planets 2, 5, 7 with any lesson, also while the core has no G.task yet:   (await import('/tinyteam2/tests/mocklesson.js')).mock(TT, 'a')      'a' … 'h' = shared/future/tests/lessons, or a text of one's own (| = a new line)
-import { parseLesson, makeCourse, check } from '/shared/future/lesson.js?v=2';
+import { parseLesson, makeCourse, check } from '/shared/future/lesson.js?v=3';
 const FILES = { a: 'a-nouns', b: 'b-be', c: 'c-three', d: 'd-long', e: 'e-nasty', f: 'f-pairs', g: 'g-empty', h: 'h-one' };
 export async function mock(TT, id = 'a', o = {}) {
   const src = FILES[id] ? await (await fetch(`/shared/future/tests/lessons/${FILES[id]}.txt`)).text() : id.replace(/\|/g, '\n'), { show } = await import('/shared/future/show.js?v=2');
