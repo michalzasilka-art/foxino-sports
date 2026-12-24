@@ -7,6 +7,8 @@
 //       p.hold = JUMP is held: after the top of a jump he hovers on two small jets, MOVE.hover seconds in all until he stands again (p.hover = how long already, 0 = not now; p.hovers = false: he cannot)
 //       p.lift = { up, down } metres a second, without weight: JUMP held = up, else down; or a number = an old fan that works against his weight (3.2 makes 0.7 up)     p.slide = the way down as an angle while he slides, else null
 //       a ramp with slide: true (or metres a second) is slippery: he slides down, steers left and right, can jump off, and runs out on the flat ground behind it
+//   a field (ride.js makes it) is the ground of a moving thing: w, d, oval, top(x, z) = its height there, tx, tz = how it leans, sy = its breath; no wall, no ceiling. frame: true = who jumps on it stays over it (his speed counts from the ground he left: p.fr)
+//   W.local(s, place, out), W.world(s, place, out)      a place as seen from a solid (y over its ground) and back
 //   W.floor(x, y, z, pad)    the highest top under a place: { y, s } or null        W.ray(from, dir, len, pad)  how far until the next solid
 export const MOVE = { run: 3.2, jump: 1.25, g: 15, fall: 1.3, coyote: 0.1, early: 0.12, edge: 0.15, r: 0.34, h: 1.5, acc: 24, stop: 30, air: 11, snap: 0.22, hover: 0.6, slide: 7 };
 const cl = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -19,14 +21,20 @@ export function makeWorld() {
   W.clear = () => { S.length = 0; };
   // a new place for a solid (by hand; a path does it by itself)
   W.place = (s, x, y, z, yaw = s.yaw) => { s.x = x; s.y = y; s.z = z; if (yaw !== s.yaw) { s.yaw = yaw; turn(s); } };
-  W.clock = (t) => { W.t = t; for (const s of S) { if (!s.path) continue; const p = s.path(t), x = p.x ?? s.x, y = p.y ?? s.y, z = p.z ?? s.z, a = p.yaw ?? s.yaw; s.mx = x - s.x; s.my = y - s.y; s.mz = z - s.z; s.ma = a - s.yaw; W.place(s, x, y, z, a); } };
+  W.clock = (t) => { W.t = t; for (const s of S) { if (!s.path) continue; const p = s.path(t), x = p.x ?? s.x, y = p.y ?? s.y, z = p.z ?? s.z, a = p.yaw ?? s.yaw; s.mx = x - s.x; s.my = y - s.y; s.mz = z - s.z; s.ma = s.frame ? Math.atan2(Math.sin(a - s.yaw), Math.cos(a - s.yaw)) : a - s.yaw; if (p.tx != null) { s.tx = p.tx; s.tz = p.tz; s.sy = p.sy; } W.place(s, x, y, z, a); } };
 
   // the height of a solid's top over a place, or null when the place is not over it (pad = how far over the edge still counts)
   const over = (s, x, z, pad) => {
     const dx = x - s.x, dz = z - s.z; if (s.kind === 'cyl') return dx * dx + dz * dz <= (s.r + pad) * (s.r + pad) ? s.y + s.h : null;
     const lx = dx * s.c - dz * s.s, lz = dx * s.s + dz * s.c; if (Math.abs(lx) > s.w / 2 + pad || Math.abs(lz) > s.d / 2 + pad) return null;
+    if (s.kind === 'field') { if (s.oval && (lx * lx) / ((s.w / 2 + pad) ** 2) + (lz * lz) / ((s.d / 2 + pad) ** 2) > 1) return null; return s.y + (s.top ? s.top(cl(lx, -s.w / 2, s.w / 2), cl(lz, -s.d / 2, s.d / 2)) * (s.sy ?? 1) : 0) + lx * (s.tx || 0) + lz * (s.tz || 0); }
     return s.kind === 'ramp' ? s.y + s.h * cl((lz + s.d / 2) / s.d, 0, 1) : s.y + s.h; };
   W.over = over;
+  const base = (s, x, z) => (s.kind === 'field' ? over(s, x, z, 1e3) ?? s.y : s.y);
+  W.local = (s, q, o) => { const dx = q.x - s.x, dz = q.z - s.z, b = base(s, q.x, q.z), qy = q.y; o.x = dx * s.c - dz * s.s; o.z = dx * s.s + dz * s.c; o.y = qy - b; return o; };
+  W.world = (s, q, o) => { const lx = q.x, lz = q.z, y = q.y; o.x = s.x + lx * s.c + lz * s.s; o.z = s.z - lx * s.s + lz * s.c; o.y = base(s, o.x, o.z) + y; return o; };
+  // how the ground leans there: a vector that stands on it (o gets x, y, z)
+  W.normal = (s, x, z, o) => { const e = 0.2, h = (a, b) => over(s, a, b, 1e3) ?? s.y, gx = (h(x + e, z) - h(x - e, z)) / (2 * e), gz = (h(x, z + e) - h(x, z - e)) / (2 * e), l = 1 / Math.hypot(gx, 1, gz); o.x = -gx * l; o.y = l; o.z = -gz * l; return o; };
   W.floor = (x, y, z, pad = 0) => { let best = null, on = null; for (const s of S) { if (!s.solid) continue; const h = over(s, x, z, pad); if (h != null && h <= y + 1e-4 && (best == null || h > best)) { best = h; on = s; } } return on ? { y: best, s: on } : null; };
 
   // out of the walls: the nearest point of the solid's outline to the middle of the player; walls no higher than the edge help are stepped on, not run into
@@ -34,7 +42,7 @@ export function makeWorld() {
   function out(p, r, h, low) {
     let hit = null;
     for (const s of S) {
-      if (!s.solid || s.y >= p.pos.y + h || s.y + s.h <= p.pos.y + low) continue; const dx = p.pos.x - s.x, dz = p.pos.z - s.z;
+      if (!s.solid || s.kind === 'field' || s.y >= p.pos.y + h || s.y + s.h <= p.pos.y + low) continue; const dx = p.pos.x - s.x, dz = p.pos.z - s.z;
       if (s.kind === 'cyl') { const R = s.r + r, d2 = dx * dx + dz * dz; if (d2 >= R * R) continue; const d = Math.sqrt(d2) || 1e-6; q.x = dx / d * (R - d); q.z = dz / d * (R - d); }
       else {
         const lx = dx * s.c - dz * s.s, lz = dx * s.s + dz * s.c, hw = s.w / 2, hd = s.d / 2; if (Math.abs(lx) >= hw + r || Math.abs(lz) >= hd + r) continue; const nx = cl(lx, -hw, hw), nz = cl(lz, -hd, hd);
@@ -67,23 +75,28 @@ export function makeWorld() {
     const tx = want.x * sp, tz = want.z * sp, l = Math.hypot(tx - V.x, tz - V.z), go = Math.hypot(want.x, want.z) > 0.05, fast = Math.hypot(V.x, V.z) > sp * 1.15, a = (p.ground ? (p.slide != null ? 6 : go ? M.acc : M.stop) : fast ? 3 : go ? M.air : 5) * dt;   // (in the air with more than his own speed: a push from a spring or a fan runs on)
     if (slope) { /* (done) */ } else if (l > a && l > 0) { V.x += (tx - V.x) / l * a; V.z += (tz - V.z) / l * a; } else { V.x = tx; V.z = tz; }
     p.air = p.ground ? 0 : (p.air || 0) + dt; p.early = p.jump ? M.early : Math.max(0, (p.early || 0) - dt); p.jump = false;
-    if (p.early > 0 && !p.held && (p.ground || (p.air <= M.coyote && !p.jumped))) { V.y = Math.sqrt(2 * M.g * M.jump * (p.high || 1)); if (p.on) { V.x += (p.on.mx || 0) / (p.dtw || dt); V.z += (p.on.mz || 0) / (p.dtw || dt); } p.ground = false; p.on = null; p.jumped = true; p.air = M.coyote + 1e-3; p.early = 0; p.leapt = (p.leapt || 0) + 1; }
+    if (p.early > 0 && !p.held && (p.ground || (p.air <= M.coyote && !p.jumped))) { V.y = Math.sqrt(2 * M.g * M.jump * (p.high || 1)); if (p.on && !p.on.frame) { V.x += (p.on.mx || 0) / (p.dtw || dt); V.z += (p.on.mz || 0) / (p.dtw || dt); } p.ground = false; p.on = null; p.jumped = true; p.air = M.coyote + 1e-3; p.early = 0; p.leapt = (p.leapt || 0) + 1; }
     const was = p.ground, vy0 = V.y; if (!was) V.y = Math.max(-16, V.y - M.g * (p.weight ?? 1) * (V.y < 0 ? M.fall : 1) * dt); else V.y = 0;
     if (li != null) V.y = typeof p.lift === 'number' ? V.y + (li - V.y) * Math.min(1, dt * 6) : vy0 + (li - vy0) * Math.min(1, dt * 5);   // (steam, a fan from below, no weight: set by the level)
     // the two small jets. A new press just above the ground is the next jump, not a hover
     let hov = false; if (was) p.hov = 0; else if (p.hold && li == null && p.hovers !== false && !p.held && V.y < 0.3 && (p.hov || 0) < M.hover) { const g = p.hover > 0 ? null : W.floor(X.x, X.y + 0.05, X.z, R * 0.55); if (!g || X.y - g.y > 0.4) { hov = true; p.hov = (p.hov || 0) + dt; V.y = vy0 + (0.12 * Math.sin(p.hov * 9) - 0.1 - vy0) * Math.min(1, dt * 24); } } p.hover = hov ? p.hov : 0;
     X.x += V.x * dt; X.z += V.z * dt; const y0 = X.y; X.y += (was || li != null || hov ? V.y : (V.y + vy0) / 2) * dt;
     // his head against something
-    if (V.y > 0) for (const s of S) if (s.solid && s.y >= y0 + H - 0.05 && s.y < X.y + H && over(s, X.x, X.z, R * 0.5) != null) { X.y = s.y - H; V.y = Math.min(0, V.y); }
+    if (V.y > 0) for (const s of S) if (s.solid && s.kind !== 'field' && s.y >= y0 + H - 0.05 && s.y < X.y + H && over(s, X.x, X.z, R * 0.5) != null) { X.y = s.y - H; V.y = Math.min(0, V.y); }
     const low = M.edge + (p.on && p.on.kind === 'ramp' ? p.on.h / p.on.d * R + 0.02 : 0); out(p, R, H, low); out(p, R, H, low);   // (on a slope the ground before his toes is higher)
     // the ground: with the edge help he is lifted onto what he only just misses; on the ground he stays on slopes and small steps
     const f = V.y <= 0 ? W.floor(X.x, Math.max(y0, X.y) + M.edge + (was ? 0.02 : 0), X.z, R * 0.55) : null;
     if (f && X.y <= f.y + (was ? M.snap : 0)) { if (!was) p.landed = Math.max(p.landed || 0, -V.y); X.y = f.y; V.y = 0; p.ground = true; p.on = f.s; p.jumped = false; p.hover = 0; } else { p.ground = false; p.on = null; }
   }
+  // a place (and the way somebody looks) goes along with what this solid did in this picture
+  W.carry = (s, o, p = null) => { const dx = o.x + s.mx - s.x, dz = o.z + s.mz - s.z, c = Math.cos(s.ma), n = Math.sin(s.ma); o.x = s.x + dx * c + dz * n; o.z = s.z - dx * n + dz * c; if (p) p.yaw = (p.yaw || 0) + s.ma; };
   // want.x, want.z: where he wants to go in the world; dt = one picture (cut into pieces of at most a hundredth of a second)
   W.step = (p, want, dt) => {
-    if (dt <= 0) return; const s = p.on; p.dtw = dt; p.landed = 0;
-    if (s && s.path) { p.pos.x += s.mx; p.pos.y += s.my; p.pos.z += s.mz; if (s.ma) { const dx = p.pos.x - s.x, dz = p.pos.z - s.z, c = Math.cos(s.ma), n = Math.sin(s.ma); p.pos.x = s.x + dx * c + dz * n; p.pos.z = s.z - dx * n + dz * c; p.yaw = (p.yaw || 0) + s.ma; } }
+    if (dt <= 0) return; const s = p.on; p.dtw = dt; p.landed = 0; if (s) p.fr = s.frame ? s.deck || s : null;
+    // he has jumped from a moving ground: it still takes him along, until he is no longer over it
+    if (!s && p.fr) { const f = p.fr, h = S.includes(f) ? over(f, p.pos.x + f.mx, p.pos.z + f.mz, 1.2) : null; if (h == null || p.pos.y < h - 2.5 || p.pos.y > h + 7) { p.vel.x += f.mx / dt; p.vel.z += f.mz / dt; p.fr = null; } else W.carry(f, p.pos, p); }
+    if (s && s.frame) { W.carry(s, p.pos, p); if (s.kind === 'field') { const h = over(s, p.pos.x, p.pos.z, 0.6); if (h != null) p.pos.y = h; } else p.pos.y += s.my; }
+    else if (s && s.path) { p.pos.x += s.mx; p.pos.y += s.my; p.pos.z += s.mz; if (s.ma) { const dx = p.pos.x - s.x, dz = p.pos.z - s.z, c = Math.cos(s.ma), n = Math.sin(s.ma); p.pos.x = s.x + dx * c + dz * n; p.pos.z = s.z - dx * n + dz * c; p.yaw = (p.yaw || 0) + s.ma; } }
     const n = Math.max(1, Math.ceil(dt / 0.0101)), h = dt / n; for (let i = 0; i < n; i++) one(p, want, h);
   };
   // from a place in a direction (length 1): metres until the first solid, or len

@@ -16,6 +16,20 @@ const PART = new URLSearchParams(location.search).get('part') || 'hands', PARTS 
     const ball = (x, z, word, c) => G.item({ id: word, word, x, y: 0, z, mesh: new T.Mesh(G.paint(new T.SphereGeometry(0.32, 16, 12).translate(0, 0.32, 0), c), G.mat('plastic', { vertexColors: true })) });
     Object.assign(G.data, { l: ball(3, 2, 'apple', 0xe8402c), r: ball(-3, 2, 'plum', 0x8b5cf6), heavy: G.item({ id: 'parcel', word: 'parcel', x: 0, y: 0, z: 5, weight: 2, r: 0.9, h: 0.8, mesh: box(1.8, 0.8, 0.9, 0xd99a55) }) }); G.fold(F); G.on('fold', ({ k }) => F.to(k));
   },
+  // a moving ground: a whale that breathes and swims in curves, with a box, a ball, a parcel and a zone on his back; a boat both steer (share); a quiet island
+  ride(G) {
+    const T = G.THREE, m = (g, c) => new T.Mesh(G.paint(g, c), G.mat('plastic', { vertexColors: true })), D = G.data, A = 4, H = 3.6, L = 13, round = (x, z) => H * (Math.sqrt(Math.max(0.05, 1 - (x / A) ** 2 - (z / L) ** 2)) - 1), q = new URLSearchParams(location.search), v = +(q.get('v') || 3), way = +(q.get('r') || 26);
+    G.box({ x: 0, y: -1, z: 0, w: 14, h: 1, d: 14, color: 0xb9c0cc }); for (let i = 0; i < 40; i++) { const a = i * 0.7, r = i % 2 ? 15 : 38, p = m(new T.BoxGeometry(1.4, 5, 1.4), [0xe8a13c, 0x3db66b, 0xb98cf0][i % 3]); p.position.set(Math.sin(a) * r, -3, Math.cos(a) * r); G.add(p); }
+    const whale = D.whale = new T.Group(), body = m(new T.SphereGeometry(1, 40, 26).scale(A, H, L), 0x3c63dc); whale.add(body); for (const x of [-1.15, 1.15]) { const h = m(new T.TorusGeometry(0.3, 0.07, 8, 18), 0x1fd6c1); h.position.set(x, H + round(x, 5) + 0.25, 5); whale.add(h); }
+    const crate = m(new T.BoxGeometry(1, 0.8, 1).translate(0, 0.4, 0), 0x8b5cf6); crate.position.set(1.2, H + round(1.2, -4), -4); whale.add(crate);
+    D.W = G.ride(whale, { w: 5.4, d: 14, y: H, top: round, move(t) { const a = t * v / way, s = 0.12 * Math.sin(t * 1.9); whale.position.set(Math.sin(a) * way, 0.5 * Math.sin(t * 0.7), Math.cos(a) * way); whale.rotation.set(0.05 * Math.sin(t * 0.8), a + Math.PI / 2 + 0.25 * Math.sin(t * 0.6), 0.05 * Math.sin(t * 1.1), 'YXZ'); body.scale.y = 1; whale.scale.set(1, 1 + 0.35 * s, 1); } }); D.W.box({ x: 1.2, z: -4, w: 1, h: 0.8, d: 1 });
+    D.ball = G.item({ id: 'pearl', word: 'pearl', on: D.W, x: -1, y: 0.1, z: 2, mesh: m(new T.SphereGeometry(0.32, 16, 12).translate(0, 0.32, 0), 0xffe9c8) }); D.heavy = G.item({ id: 'parcel', word: 'parcel', on: D.W, x: 0, y: 0.1, z: -1.5, weight: 2, r: 0.9, h: 0.8, mesh: m(new T.BoxGeometry(1.8, 0.8, 0.9).translate(0, 0.4, 0), 0xd99a55) });
+    D.seen = []; G.zone({ on: D.W, x: 0, y: -0.5, z: 5, w: 3, d: 1.6 }, (w) => D.seen.push(w));
+    const boat = D.boat = new T.Group(); { const b = m(new T.BoxGeometry(3.5, 1, 5).translate(0, 0.5, 0), 0xe8402c), k = m(new T.BoxGeometry(1, 0.5, 0.6).translate(0, 1.25, 2), 0xffc21f); boat.add(b, k); } boat.position.set(0, -0.6, 11); let sp = 0;
+    D.B = G.ride(boat, { w: 3.5, d: 5, y: 1, share: true, move(t, dt) { sp += ((G.P.a.held ? G.stick('a').y * 4 : 0) - sp) * Math.min(1, dt * 2); boat.rotation.y -= (G.P.b.held ? G.stick('b').x : 0) * 0.8 * dt; boat.position.x += Math.sin(boat.rotation.y) * sp * dt; boat.position.z += Math.cos(boat.rotation.y) * sp * dt; boat.position.y = -0.6 + 0.06 * Math.sin(t * 1.6); } });
+    G.on('sit', ({ on }) => { for (const w of ['a', 'b']) { G.P[w].held = on; G.speed(w, on ? 0 : 1); if (on && G.mine(w)) G.put(w, { on: D.B, x: w === 'a' ? 0.7 : -0.7, z: 0, y: 0.05 }, 0); } });
+    G.on('whale', () => { for (const w of ['a', 'b']) if (G.mine(w)) G.put(w, { on: D.W, x: w === 'a' ? 1 : -1, z: 1, y: 0.05 }, 0); });
+  },
 };
 export default { id: 'grey', name: 'GREY ROOM', room: 'space', sky: ['diner1', { turn: 180, planet: [27, 21] }], area: { x: -20, z: -20, w: 40, d: 60 }, time: 3600, stars: [1, 2, 3], how: PART, powers: {}, at: { a: { x: 2.4, z: -6 }, b: { x: -2.4, z: -6 }, yaw: 0 },
   load: (G) => import('/shared/future/fold.js?v=1').then((m) => { MAKE = m.makeFold; }),
