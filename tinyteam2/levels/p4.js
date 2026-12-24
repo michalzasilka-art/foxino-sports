@@ -163,7 +163,7 @@ export default {
   // a knock on the floor: the partner sees a ring of light at the same place on his own side
   knocks(G, D) { D.kn = {}; for (const w of WHO) { const g = noCast(new THREE.Mesh(new THREE.RingGeometry(0.55, 0.78, 36).rotateX(-PI / 2), new THREE.MeshBasicMaterial({ color: USE, transparent: true, opacity: 0, depthWrite: false, fog: false }))); g.visible = false; D.side(-SIDE[w]).add(g); D.kn[w] = { g, t: 9 }; } },
 
-  start(G) { const D = G.data; this.look(D, 1); if (!D.teach.isNew()) D.film.first(); D.teach.start(); },   // (who sees what is known before the first picture)
+  start(G) { const D = G.data; show.full.under = '.ttv.on .ttc.on'; this.look(D, 1); if (!D.teach.isNew()) D.film.first(); D.teach.start(); },   // (who sees what is known before the first picture)
   power(G, w, on) { const D = G.data; D.pw[w] = on; if (!on || D.seat[w]) return; const k = D.kn[w], p = G.P[w].pos, v = D.F.world(SIDE[w], V(p.x, 0, p.z)); v.y = SIDE[w] > 0 ? -0.7 : 0; D.F.flat(-SIDE[w], v); k.g.position.set(v.x, 0.04, v.z); k.t = 0; G.act(w, 'use'); G.snd.play('tock', 2); },
   grab(G, w) { const D = G.data, A = D.arms; if (D.step !== 7 || A.state !== 'turn') return false; if (A.hold[w]) { G.emit('grip', { w, on: false }); return true; } const m = D.lever[w].mesh.position, p = G.P[w].pos; if (Math.hypot(p.x - m.x, p.z - m.z) > 2.6) return false; G.emit('grip', { w, on: true }); return true; },
   useful(G, w, it) { const c = G.data.cubes.find((x) => x.it === it); return !!c && c.state === 'over'; },
