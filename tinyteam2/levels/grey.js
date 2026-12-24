@@ -1,4 +1,4 @@
-// TINY TEAM 2 · the grey room of the engine (Coder 2, 24 Dec 2026): only boxes, one part for each thing the core can do. ?level=grey&split=1&part=hands | fold | ride | flip   (never on fugio.co)
+// TINY TEAM 2 · the grey room of the engine (Coder 2, 24 Dec 2026): only boxes, one part for each thing the core can do. ?level=grey&split=1&part=hands | fold | small | flip | ride   (never on fugio.co)
 let MAKE = null, FLIP = null;
 const PART = new URLSearchParams(location.search).get('part') || 'hands', PARTS = {
   // a fall, turning, the reach of the hands
@@ -15,6 +15,11 @@ const PART = new URLSearchParams(location.search).get('part') || 'hands', PARTS 
     put(6, 0, 8, 2, 1.1, 2, 0x8b5cf6); put(-6, 0, 8, 2, 1.1, 2, 0x3db66b); put(4, 0, 16, 4, 2, 1, 0xe8402c); put(-4, 0, 16, 4, 2, 1, 0x2fb8e8); put(11, 0, 4, 1, 3, 1, 0xffc21f); put(-11, 0, 4, 1, 3, 1, 0xffc21f);
     const ball = (x, z, word, c) => G.item({ id: word, word, x, y: 0, z, mesh: new T.Mesh(G.paint(new T.SphereGeometry(0.32, 16, 12).translate(0, 0.32, 0), c), G.mat('plastic', { vertexColors: true })) });
     Object.assign(G.data, { l: ball(3, 2, 'apple', 0xe8402c), r: ball(-3, 2, 'plum', 0x8b5cf6), heavy: G.item({ id: 'parcel', word: 'parcel', x: 0, y: 0, z: 5, weight: 2, r: 0.9, h: 0.8, mesh: box(1.8, 0.8, 0.9, 0xd99a55) }) }); G.fold(F); G.on('fold', ({ k }) => F.to(k));
+  },
+  // hundreds of small things that roll away from feet, down a slope and round a block (scatter.js)
+  small(G) {
+    G.box({ x: 0, y: -1, z: 8, w: 18, h: 1, d: 34, color: 0xb9c0cc }); G.ramp({ x: 5.5, y: 0, z: 9, w: 4, h: 1.4, d: 6, color: 0x8f98a8 }); G.box({ x: 5.5, y: 0, z: 13.5, w: 4, h: 1.4, d: 3, color: 0x8f98a8 }); G.cyl({ x: -4, y: 0, z: 9, r: 1.2, h: 1.2, color: 0x8f98a8 });
+    const S = G.data.S = G.scatter({ shapes: ['ball', 'star'], r: 0.12 }); S.fill({ x: 0, y: 0, z: 4, w: 9, d: 7, n: 170 }); S.fill({ x: 5.5, y: 1.4, z: 13.5, w: 3, d: 2, n: 40 });
   },
   // a floor with two sides (flip.js): VOLT on top, PIX on the underside. Windows, pins that go through, a step only the partner can make, a ring where one goes over to the other side. emit('head', { w: 'b', on: true }) = the other way
   flip(G) {
