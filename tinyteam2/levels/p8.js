@@ -76,7 +76,8 @@ export default {
 
     // ---------- the lost Bips, the side contest, the arrows
     const B = D.bips = makeBips({ scene: G.root, W: G.W, low: G.E.low });
-    D.lost = makeLost(G, { places: P0.bips, words: ['key', 'cup', 'book', 'shoe', 'ball', 'lamp', 'umbrella'], points: [40, 20], secs: 5, van: P0.van, K: D.K2, when: () => G.T > 4 && !this.moving(G) && !D.over && !D.up && (D.k <= K0.gate || D.k === K0.pillow || D.k === K0.hop || D.k === K0.tickle || D.k === K0.jelly), /* (never while the book is folded: the friend could not come) */ bip: (i) => B.figure({ size: 2, color: [0xff8f33, 0x2f9bf0, 0xff78b4, 0x47c46a, 0x8f6bff][i], top: ['lamp', 'cap', 'propeller', 'phones', 'spoon'][i], act: 'wait' }) });
+    const bipOK = () => D.k <= K0.gate || D.k === K0.pillow || D.k === K0.hop || D.k === K0.tickle || D.k === K0.jelly;   /* (never while the book is folded: the friend could not come) */
+    D.lost = makeLost(G, { places: P0.bips, words: ['key', 'cup', 'book', 'shoe', 'ball', 'lamp', 'umbrella'], points: [40, 20], secs: 5, van: P0.van, K: D.K2, when: () => G.T > 4 && !this.moving(G) && !D.over && !D.up && bipOK(), off: () => !bipOK(), bip: (i) => B.figure({ size: 2, color: [0xff8f33, 0x2f9bf0, 0xff78b4, 0x47c46a, 0x8f6bff][i], top: ['lamp', 'cap', 'propeller', 'phones', 'spoon'][i], act: 'wait' }) });
     for (const q of D.lost.list) if (q.p.z > P0.z0) { const s = q.p.x < 0 ? -1 : 1; for (const o of [q.root, ...q.plates.flatMap((p) => [p.m, p.S])]) half(o, s); if (q.ask.parent === G.root) half(q.ask, s); }
     this.duel(G); D.guide = makeGuide(G, { area: () => 'r', links: {}, goal: (w) => { const g = this.goal(G, w); return g && { stop: 1.4, ...g, in: 'r' }; } });
     D.film = makeFilms(G, D); G.film(D.film.end); D.K.done(); D.K2.done(); G.add(D.K.root); G.add(D.K2.root); G.fold(F); F.calm(D.sky);

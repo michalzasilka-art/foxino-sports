@@ -3,7 +3,7 @@
 //   in build:   D.lost = makeLost(G, { places: [{ x, y, z, yaw }, …5], words: ['carrot', …], points: [40, 20], secs: 5, van: { x, y, z }, bip: (i) => ({ root, act(name) }), done(i, all) {} })
 //   in update:  D.lost.tick(dt)          in draw:  D.lost.draw(rdt)
 //   yaw = where the Bip looks; its plates lie 1.9 m before it (x -1.05, 0, 1.05), so keep 3 x 3 m free there. words = names with a model in parts.js; every Bip gets one of them, never twice
-//   when() = from when on they may ask (before it they only wave)
+//   when() = from when on they may ask (before it they only wave)      off() = true: also one that has asked already is quiet now (the friend could not come to its plates)
 //   K = the kit (kit.js): then the Bip sits in Blender C's bubble, which pops, and the plates are real buttons
 //   bip(i) = the figure: act('wait' | 'show' | 'no' | 'free' | 'home') is called at the right moments (Coder 5's bips.js; without it a grey bean stands there)
 //   D.lost.free = [false, …] who is free; D.lost.count = how many
@@ -36,7 +36,7 @@ export function makeLost(G, o) {
     if (e.k === 'go' && D.state === 'ask') { const q = D.plates[e.d]; q.down = 1; if (q.n === D.right) { D.state = 'free'; D.t = 0; L.free[D.i] = true; L.count++; L.at = null; see(D); cards(null); D.B.act('free'); G.points(D.tries ? (o.points || [40, 20])[1] : (o.points || [40, 20])[0], D.at); if (o.secs) G.lose(-o.secs); G.snd.play('win'); G.sfx.cheer && G.sfx.cheer(); G.big(`${word(D.right).word.toUpperCase()}!`, `Bip number ${L.count} is free`, 1300); G.fx.confetti(V(D.p.x, D.p.y + 1.6, D.p.z), 0.8, 22); if (o.done) o.done(D.i, L.count); }
       else { D.tries++; D.wait = 1.2; D.B.act('no'); G.snd.play('no'); G.say(G.other(D.r), 'No! Ask again.', 1300); } } });
   const dist = (D, w) => { const p = G.P[w].pos; return G.P[w].out || Math.abs(p.y - D.p.y) > 1.6 ? 99 : Math.hypot(p.x - D.front.x, p.z - D.front.z); };
-  L.tick = (dt) => { const A = L.at; if (A) { const far = Math.min(dist(A, 'a'), dist(A, 'b')) > (A.away ? NEAR : AWAY) || gate(); if (far !== !!A.away) { A.away = far; cards(A); } A.wait -= dt;
+  L.tick = (dt) => { const A = L.at; if (A) { const far = Math.min(dist(A, 'a'), dist(A, 'b')) > (A.away ? NEAR : AWAY) || gate() || !!(o.off && o.off()); if (far !== !!A.away) { A.away = far; cards(A); } A.wait -= dt;
       for (const w of ['a', 'b']) { if (!G.moves(w)) continue; const p = G.P[w], j = p.ground ? A.plates.findIndex((q) => Math.hypot(p.pos.x - q.x, p.pos.z - q.z) < 0.5 && Math.abs(p.pos.y - q.y) < 0.3) : -1; if (j !== A.on[w]) { A.on[w] = j; A.stand[w] = 0; A.no[w] = false; } if (j < 0 || A.away || A.wait > 0 || A.no[w]) { A.stand[w] = 0; continue; }   /* (no: this plate has said No; it counts again only after he has left it, so nobody who stands still hears No for ever) */ A.stand[w] += dt; if (A.stand[w] < 0.22) continue; A.stand[w] = 0; if (w === A.r) { if (G.T - (A.told ?? -9) > 2.5) { A.told = G.T; G.say(w, `You see the thing. ${G.WHO[G.other(w)]} has the words!`); } continue; }   /* (his hint has its own pause: it must never hold up the plate of the other one) */ A.wait = 1; A.no[w] = A.plates[j].n !== A.right; G.emit('lost', { k: 'go', i: A.i, d: j }); } }
     if (!G.host || G.quiet && !A || gate() || (o.when && !o.when())) return; if (A && !A.away) return;
     for (const D of list) if (D.state === 'idle') { const a = dist(D, 'a'), b = dist(D, 'b'); if (Math.min(a, b) < NEAR && G.T - (L.asked ?? -9) > 1) { L.asked = G.T; G.emit('lost', { k: 'ask', i: D.i, r: a <= b ? 'a' : 'b' }); break; } } };
