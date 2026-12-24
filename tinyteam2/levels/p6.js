@@ -6,7 +6,7 @@
 // The place is in workshop.js, the test player in tests/bot-p6.js.
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { action, ready } from '../words.js?v=8';
-import { place, load, COL, PLACES as P0, VERB, jellyBeat } from './workshop.js?v=2';
+import { place, load, COL, PLACES as P0, VERB, jellyBeat } from './workshop.js?v=3';
 import { makeLost } from '../lost.js?v=9';
 import { plainLight } from '/shared/future/gatekit.js?v=2';
 import { makeGuide } from '/shared/future/guide.js?v=1';

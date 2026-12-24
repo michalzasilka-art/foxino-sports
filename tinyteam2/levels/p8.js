@@ -7,7 +7,7 @@
 import * as THREE from '/penalty/lib/three.module.min.js';
 import * as FUTURE from '/shared/future/future.js?v=1';
 import { timeText, clockPic, ready } from '../words.js?v=8';
-import { place, load, COL, PLACES as P0 } from './clockwork.js?v=1';
+import { place, load, COL, PLACES as P0 } from './clockwork.js?v=2';
 import { makeLost, freed } from '../lost.js?v=9';
 import { kitGate, plainLight } from '/shared/future/gatekit.js?v=2';
 import { makeGuide } from '/shared/future/guide.js?v=1';

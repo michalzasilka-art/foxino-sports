@@ -73,6 +73,7 @@ Nothing else glows in these three. On the page: white glass = read this, dark gl
 | `glass.js` | panels and buttons of the page |
 | `icons.js` | small pictures drawn in code |
 | `kit.js` + `models/kit.glb` | platforms of any size, ramps, slides, rails, pipes, things (sizes: `models/kit.json`, `blender/tf-c/KIT.md`) |
+| `seethrough.js` | big scenery that is not solid (gate, hill, tall plant) is left out of a player's picture while it stands between the lens and the hero; its shadow stays |
 | `gatelife.js`, `gatekit.js` | the word gate that wakes, says yes and no, falls asleep; `thingLife` for button, lever, wheel, spring |
 | `phys.js` | the solid world and the bodies in it: walk, jump, hover, slide, moving floors |
 | `figs.js`, `acting.js`, `jets.js` | the two figures: steps, moves, feelings, light under the feet |
