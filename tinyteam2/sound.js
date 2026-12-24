@@ -29,7 +29,7 @@ export function makeSound(o = {}) {
     g.gain.setTargetAtTime(1, t, 0.25); now = { id: want, g, P, src, fade: 0.9 }; for (const id of T.keys()) if (T.size > 2 && id !== want) { T.delete(id); break; } }
   const M = {
     early() { make(); if (A && !tapped) A.suspend().catch(() => {}); },   // (some browsers would let it sound at once: it still waits for the first tap)
-    get context() { return A; }, get ready() { return !!S; }, get playing() { return now ? now.id : null; }, open,
+    get context() { return A; }, get fx() { return fx; }, get ready() { return !!S; }, get playing() { return now ? now.id : null; }, open,
     music(id, q = {}) { want = id === 'test' ? 'map' : id || null; id = want; if (now) now.fade = q.fade ?? 0.9; if (id && !T.has(id) && !wait.has(id)) { wait.add(id); ask({ id }); } begin(); },
     load(id) { if (!T.has(id) && !wait.has(id)) { wait.add(id); ask({ id }); } },
     mood(q) { if ((q.beat ?? beat) === beat && (q.quiet ?? quiet) === quiet) return; beat = q.beat ?? beat; quiet = q.quiet ?? quiet; if (!A) return; to(mus.gain, (o.music ?? 0.5) * (1 - 0.6 * quiet), 0.2); if (now) to(now.P.beat.gain, MIX.beat * beat, 0.6); },
