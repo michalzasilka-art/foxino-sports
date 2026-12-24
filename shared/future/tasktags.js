@@ -41,14 +41,16 @@ export const WAYS = ['#a8322a', '#a8650c', '#235f9e', '#6b3fa0'], waysHtml = (q)
 export function showRight(q, o = {}) { const t = typeof q === 'string' ? q : q.full || q.right; if (t) show.full(t, o); }
 
 // ---------- the labels
+const ALL = [];   // (the labels of the planet before are not watched any more: show.watch)
 export function makeTags(G, o = {}) {
-  const L = [], e = new THREE.Vector3(), q0 = new THREE.Quaternion(), sc = new THREE.Vector3(), plane = new THREE.PlaneGeometry(1, 1), PX = G.E && G.E.low ? 130 : 180, T = { list: L };
+  for (let i = ALL.length - 1; i >= 0; i--) if (ALL[i].data !== G.data) { ALL[i].T.free(); ALL.splice(i, 1); }
+  const L = [], e = new THREE.Vector3(), q0 = new THREE.Quaternion(), sc = new THREE.Vector3(), plane = new THREE.PlaneGeometry(1, 1), PX = G.E && G.E.low ? 130 : 180, T = { list: L }; ALL.push({ T, data: G.data });
   T.add = (a = {}) => {
     const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = 64; c.height = 32; let tex = null; const mat = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, depthTest: false, fog: false, alphaTest: 0.02 }), m = new THREE.Mesh(plane, mat);
-    const t = { m, at: a.at, up: a.up ?? 0.9, k: a.k || 1, near: false, big: 0, on: false, w: 1, h: 0.5, row: 0.3, p: new THREE.Vector3(), item: null, who: null, state: '' }; m.visible = false; m.frustumCulled = false; m.renderOrder = 7; m.name = 'tag'; m.userData.noCast = m.userData.own = true;
+    const t = { m, at: a.at, up: a.up ?? 0.9, k: a.k || 1, near: false, big: 0, on: false, w: 1, h: 0.5, row: 0.3, p: new THREE.Vector3(), item: null, who: null, state: '' }; let see = null; m.visible = false; m.frustumCulled = false; m.renderOrder = 7; m.name = 'tag'; m.userData.noCast = m.userData.own = true;
     m.onBeforeRender = (r, s, cam) => { const E = cam.projectionMatrix.elements; e.copy(t.p).applyMatrix4(cam.matrixWorldInverse); const d = Math.max(0.5, -e.z), tall = 2 * d / E[5], wide = 2 * d / E[0], k = Math.min(cl(tall * (o.min || 0.03) / t.row, 1, 2.8), wide * (o.wide || 0.44) / t.w) * t.k * (1 + 0.14 * t.big);   /* (a letter is never smaller than 3 hundredths of the picture, no label wider than 44 of it) */
-      const hx = wide / 2 - t.w * k * 0.52; if (a.clamp !== false && hx > 0 && Math.abs(e.x) < wide * 0.56) e.x = cl(e.x, -hx, hx); e.y += t.up + t.h * k / 2; q0.setFromRotationMatrix(cam.matrixWorld); e.applyMatrix4(cam.matrixWorld); m.matrixWorld.compose(e, q0, sc.set(t.w * k, t.h * k, 1)); };
-    const draw = () => { const q = show.read(t.item), text = q.t, most = a.most || (text.length > 44 ? 3 : 2.4), fs = text.length > 44 ? 0.24 : text.length > 14 ? 0.3 : 0.4; g.font = `600 ${fs * PX}px ${FONT}`; const W1 = text.split(' ').filter(Boolean).map((x) => Math.max(g.measureText(x).width / PX, /__/.test(x) ? fs * 2.2 : 0)), sp = g.measureText(' ').width / PX, all = W1.reduce((n, x) => n + x + sp, -sp), cut = W1.some((x) => x > most);
+      const hx = wide / 2 - t.w * k * 0.52; if (a.clamp !== false && hx > 0 && Math.abs(e.x) < wide * 0.56) e.x = cl(e.x, -hx, hx); e.y += t.up + t.h * k / 2; q0.setFromRotationMatrix(cam.matrixWorld); e.applyMatrix4(cam.matrixWorld); m.matrixWorld.compose(e, q0, sc.set(t.w * k, t.h * k, 1)); if (see) see.seen(cam, m); };   /* (a lone loudspeaker that nobody can hear gets its word after 8 seconds in the picture) */
+    const draw = () => { if (see) see.now(t.item); const q = show.read(t.item), text = q.t, most = a.most || (text.length > 44 ? 3 : 2.4), fs = text.length > 44 ? 0.24 : text.length > 14 ? 0.3 : 0.4; g.font = `600 ${fs * PX}px ${FONT}`; const W1 = text.split(' ').filter(Boolean).map((x) => Math.max(g.measureText(x).width / PX, /__/.test(x) ? fs * 2.2 : 0)), sp = g.measureText(' ').width / PX, all = W1.reduce((n, x) => n + x + sp, -sp), cut = W1.some((x) => x > most);
       // how many lines: a word too long for the label goes on in the next line (show.js puts the hyphen)
       let rows = text ? 1 : 0, x = 0, tw = 0; const goal = all > most ? Math.max(...W1.map((v) => Math.min(v, most)), Math.min(most, all / Math.ceil(all / most) * 1.12)) : all; for (const v of W1) { if (v > goal + 0.01) { if (x) rows++; const n = Math.ceil(v * 1.12 / goal); rows += n - 1; x = v - (n - 1) * goal * 0.9; tw = goal; continue; } if (x && x + sp + v > goal + 0.01) { rows++; x = 0; } x += (x ? sp : 0) + v; tw = Math.max(tw, x); }
       const P = q.pic || (q.sound && !text) ? 0.95 : 0, beside = P && text;
@@ -56,10 +58,10 @@ export function makeTags(G, o = {}) {
       const now = t.item, again = () => { if (t.item !== now) return; g.clearRect(0, 0, W, H); const l = show.paint(g, W, H, now, { mark: t.state, color: a.color, most: fs * PX, pad: 0.07, again, round: 0.2, ...(cut ? { least: fs * PX * 0.92 } : {}) }); g.globalCompositeOperation = 'destination-in'; g.fillStyle = '#000'; g.beginPath(); g.roundRect(0, 0, W, H, Math.min(W, H) * 0.24); g.fill(); g.globalCompositeOperation = 'source-over'; if (l) t.row = l * 2 / PX; tex.needsUpdate = true; }; again(); };
     t.set = (item, who = null) => { const i = typeof item === 'string' ? { t: item } : item, key = JSON.stringify(i); if (key !== t.key || t.state) { t.key = key; t.item = i; t.state = ''; draw(); } t.on = true; t.near = false; t.look(who); m.visible = true; return t; };
     t.mark = (s) => { if (t.state === (s || '')) return t; t.state = s || ''; draw(); return t; }; t.look = (who) => { t.who = who; G.only(who, m); }; t.hide = () => { t.on = m.visible = false; }; t.show = (on = true) => { t.on = m.visible = !!on; };
-    t.item = { t: 'word' }; draw(); G.add(m); L.push(t); return t;
+    see = show.watch(draw); t.free = () => see.free(); t.item = { t: 'word' }; draw(); G.add(m); L.push(t); return t;
   };
   T.draw = (rdt) => { for (const t of L) { if (!t.on) continue; if (typeof t.at === 'function') t.at(t.p); else if (t.at) t.p.copy(t.at.pos || t.at.position || t.at); t.m.position.copy(t.p); t.big += ((t.near ? 1 : 0) - t.big) * (1 - Math.exp(-12 * rdt)); } };
-  T.clear = () => { for (const t of L) t.hide(); }; return T;
+  T.clear = () => { for (const t of L) t.hide(); }; T.free = () => { for (const t of L) t.free(); }; return T;
 }
 // for a step of the teacher (teach.js): { say, pic } = the question in his one line
 export function askStep(q, row) { const R = row != null ? q.rows[row] : null, a = R ? { ...R, text: R.before || R.after ? `${R.before}____${R.after}` : '' } : q.ask || {}, P = picHtml(a.pic), L = a.letters; put(); return { pic: (a.sound && show.hasVoice() ? `<span class="ico">${EAR}</span>` : '') + (P ? `<span style="font-size:22px;flex:none" class="tk-p">${P}</span>` : ''), say: (a.text || a.tr || (P ? '?' : a.sound || L || '?')).replace(GAP, L || '____') }; }
