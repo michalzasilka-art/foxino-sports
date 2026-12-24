@@ -148,7 +148,7 @@ const G = { DAY, THREE, E, W, P, FIG, S, HUD, NET, fx: FX, sfx, snd: SND, MOVE, 
   stick(w) { const p = P[w]; if (p.far) return p.stick; const i = IN[w]; p.stick.x = i.x; p.stick.y = i.y; return p.stick; },
   item: (o) => makeItem(o), zone(o, f) { const z = { ...o, f, in: new Set(), what: o.what || 'player' }; G.zones.push(z); return z; }, gate: (o) => makeGate(G, o), wall: (o) => makeWall(G, o), duel: (o) => makeDuel(G, o),
   // a test bot: a list of places [{ x, z (or to: () => a place that moves), near, jump, power, grab, wait, until, hop }], done one after the other
-  still: 0, bot(w, l) { if (MATE.on === w && S.mode === 'solo') return; BOT[w] = l.map((x) => ({ ...x })); }, get botDone() { return !(BOT.a || []).length && !(BOT.b || []).length; } };
+  still: 0, bot(w, l) { if (MATE.on === w && S.mode === 'solo') return; BOT[w] = l.map((x) => ({ ...x })); }, busy: (w) => MATE.on === w || !!(BOT[w] && BOT[w].length), get botDone() { return !(BOT.a || []).length && !(BOT.b || []).length; } };
 { const st = E.step; E.step = (t, f) => st(Math.max(0, t), f); }   // (the first picture after a long load can come "before" the clock was started: a step back in time threw the lens millions of metres away, and it needed half a second to come back)
 scene.add(G.root); window.TT = { G, E, S, P, W, IN, NET, HUD, WD, UI, THREE, FIG, look: () => (S.level && !S.level.sky && S.phase !== 'menu' && S.phase !== 'map' ? OLDLOOK : null) }; setGame(window.TT);   // (what the shared files may know of this game: host.js. look = the light of the old rooms, null = the one of the planets)
 
