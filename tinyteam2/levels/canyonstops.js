@@ -5,11 +5,11 @@
 //           its boards stand upright; every player has some of its words, and only in the right order they fold down
 //   D.stops = makeStops(G, D, cards)   .update(dt)  .draw(rdt, t)  .rest() = where the moth is while nobody flies  .cards()  .say(w) = the hint  .goal(w)
 import * as THREE from '/penalty/lib/three.module.min.js';
-import { WHO as NAMES } from '../ui.js?v=12';
+import { WHO as NAMES } from '../ui.js?v=13';
 import { rng } from '../words.js?v=8';
 import { halves, pieces } from './skywords.js?v=1';
 import * as FUTURE from '/shared/future/future.js?v=1';
-import { P7, TINT, at, board, part, each } from './canyonland.js?v=1';
+import { P7, TINT, at, board, part, each } from './canyonland.js?v=2';
 const PI = Math.PI, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), sm = (t) => { t = cl(t); return t * t * (3 - 2 * t); }, WHO = ['a', 'b'], SIDE = { a: 1, b: -1 }, A = P7.one, B = P7.two, LOW = 0.1, EDGE = -0.62, PRESS = { a: 0xff7a6a, b: 0x7a9cff };
 const BUS = { v: 7.5, gap: 13, w: 9.6, d: 3.6, n: 6, stop: 1.0, size: 1.13 }, CUSHION = 6.4, FAT = 1.9;
 

@@ -1,7 +1,7 @@
 # TINY TEAM 2: the flying van, the small planets, the Nest (Blender D)
 Made by script (numpy, Blender's own python; no Blender window). x = to his LEFT, y up, z ahead, metres of the game (Foxino 1.55, Rob 1.6). Five materials with the names of `future.js`: `F_Shell`, `F_Colour`, `F_Dark`, `F_Metal`, `F_Glow` (colours are in the vertices), and `F_Glass` only on the van and on the drop of planet 5.
 
-    python van.py <out>            python planets.py <out>            python nest.py <out>            node pack.cjs <out> van planets nest       (→ tinyteam2/models/, van and nest → shared/future/models/)
+    python van.py <out>            python planets.py <out>            python nest.py <out>            node pack.cjs <out> van planets nest       (→ tinyteam2/models/, van, nest, gecko and rails → shared/future/models/)
     blender -b --factory-startup -P qa.py -- <out>/van.glb <out>/nest.glb        blender-asset-qa for every root, then: does any lens see the back of a face?
 
 `shape.py` tools (round bodies, turned things, tubes, plates that lie on a body, the GLB writer) · `worlds.py` planets 2 to 8 · `vans.py` the three first designs of the sheet · `look/` a page for pictures with the real Foxino and Rob in the light of `future.js` (`day('diner')`, then `van.js`, `both.js`, `worlds.js`).
@@ -101,7 +101,7 @@ clock.glb: `python -B check.py` (no Blender: holes, faces in one plane, loose pa
 
 ## gecko.py, rails.py: planet 4 SKY RAIL CITY, the FINE kit (idea A, two sides of one rail)
 
-`python gecko.py <out>` and `python rails.py <out>`, then `node pack.cjs <out> gecko rails` -> `tinyteam2/models/gecko.glb`, `rails.glb`. New materials in shape.py: `tint` (F_Colour), `tint1` (F_Colour-1), `use` (F_Use), `way` (F_Way): painted with 1 = the colour of the material, so another game can give other colours.
+`python gecko.py <out>` and `python rails.py <out>`, then `node pack.cjs <out> gecko rails` -> `shared/future/models/gecko.glb`, `rails.glb` (moved there on 24 Dec 2026). New materials in shape.py: `tint` (F_Colour), `tint1` (F_Colour-1), `use` (F_Use), `way` (F_Way): painted with 1 = the colour of the material, so another game can give other colours.
 Helpers for the game, no imports: `look/gecko.js` (parts on a rail, all its movements), `look/rail.js` (a rail out of one line, points, route), `look/towers.js` (a city with instances and one light mesh). Pictures: in look.html `await import('/blender/tf-d/look/p4.js')`, then `P4.pieces()` and `P4.sheet('sheet.jpg')`; `P4.tally(0 or 1)` counts what one lens draws.
 Traps: never two nodes with exactly the same shape (gltfpack shares it, fit() loses one); PIX's lens needs sun, shadow and sky turned with it.
 

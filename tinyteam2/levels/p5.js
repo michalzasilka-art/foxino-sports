@@ -7,22 +7,23 @@
 // The place: sealand.js. How things look and move: sealook.js. The ride and the whale: searide.js. The test player: tests/bot-p5.js.
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { rng, spell, ready } from '../words.js?v=8';
-import { WHO as NAMES } from '../ui.js?v=12';
-import { place, load, P5, TINT, LOOK } from './sealand.js?v=1';
+import { WHO as NAMES } from '../ui.js?v=13';
+import { place, load, P5, TINT, LOOK } from './sealand.js?v=2';
 import { shade } from './seareef.js?v=1';
-import { makeRide } from './searide.js?v=3';
-import { ACT } from './seawhale.js?v=1';
+import { makeRide } from './searide.js?v=4';
+import { ACT } from './seawhale.js?v=2';
 import { makeLife } from './sealife.js?v=1';
-import { makeFilms } from './seafilm.js?v=3';
+import { makeFilms } from './seafilm.js?v=4';
 import { loadPlanets } from '../planets.js?v=3';
 import { makeLine } from './sealine.js?v=2';
 import { makeSong, tune } from '/shared/future/song.js?v=1';
 import { makeBubbles } from '/shared/future/bubbles.js?v=1';
 import { kitGate, plainLight } from '/shared/future/gatekit.js?v=2';
 import { makeGuide } from '/shared/future/guide.js?v=1';
+import { seeThrough } from '/shared/future/seethrough.js?v=1';
 import { makeBips } from '/shared/future/bips.js?v=1';
 import * as FUTURE from '/shared/future/future.js?v=1';
-import { makeLost } from '../lost.js?v=8';
+import { makeLost } from '../lost.js?v=9';
 const PI = Math.PI, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), sm = (t) => { t = cl(t); return t * t * (3 - 2 * t); }, back = (t) => { t = cl(t); return 1 + 2.2 * (t - 1) ** 3 + 1.2 * (t - 1) ** 2; }, WHO = ['a', 'b'], SIDE = { a: 1, b: -1 }, svg = (d) => `<svg viewBox="0 0 24 24"><path d="${d}" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const NET = svg('M4 6c5-3 11-3 16 0-1 8-4 12-8 14-4-2-7-6-8-14zM8 5l5 14M16 5l-5 14M5 10h14M7 14h10'), BUB = svg('M10 21a6 6 0 1 0 0-12 6 6 0 0 0 0 12zM7.500 14a3 3 0 0 1 2-2M18 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19 15.500a1.500 1.500 0 1 0 0-3 1.500 1.500 0 0 0 0 3z');
 // under water: soft long jumps, two strokes with the arms in the water, he sinks slowly
@@ -63,7 +64,7 @@ export default {
     P5.gates.forEach((q, i) => { const g = kitGate(G, D.K, { ...q, near: 7.5, points: [100, 40], color: 0xa080f2, wallColor: 0xb9a2e6 }); D['k' + i] = g; g.T.asked = true; D.g.push(g.T); });   // (it asks only when the words of its reef are done)
     const B = D.bips = makeBips({ scene: G.root, W: G.W, low, material: (k) => FUTURE.material(k === 'matt' ? 'soft' : k, { vertexColors: true, own: 1, keep: 1 }) });
     D.lost = makeLost(G, { places: P5.bips, words: ['fish', 'duck', 'boat', 'bucket', 'umbrella', 'sock', 'key'], points: [40, 20], secs: 5, van: P5.van, K: D.K, when: () => !D.on && D.step < 8 && !D.g.some((g) => g.state === 'ask') && G.T > 6, bip: (i) => B.figure({ size: 2, color: [0xff8f33, 0x2f9bf0, 0xff78b4, 0x47c46a, 0x8f6bff][i], top: ['phones', 'cap', 'propeller', 'lamp', 'spoon'][i], act: 'wait' }) });
-    this.duel(G); D.guide = makeGuide(G, { area: () => 'c', links: {}, goal: (w) => this.goal(G, w) }); D.K.done(); D.line.set(0, null);
+    this.duel(G); D.guide = makeGuide(G, { area: () => 'c', links: {}, goal: (w) => this.goal(G, w) }); D.K.done(); D.line.set(0, null); D.clear = seeThrough(H, /^(coral|kelp|flower|lampweed|terrace)/);
   },
 
   // the side contest: big bubbles rise from the sand, who swims into one has it
@@ -96,15 +97,15 @@ export default {
   words(G) {
     const D = G.data, q = D.q, A = D.ride.ask, bub = D.L.some((f) => f.st === 'bub'), key = [D.step, q ? q.no : '-', bub ? 1 : 0, D.on ? 1 : 0, A.state, D.duel.on ? 1 : 0, D.words].join('|'); if (key === D.said.key) return; D.said.key = key; const say = (a, b, tag = '') => { G.tell('a', a, { tag }); G.tell('b', b, { tag }); };
     if (D.duel.on || D.step >= 8) return say(null, null);
-    if (q) { if (D.words < 1 || (D.words < 2 && !q.got.some(Boolean))) return bub ? say('Throw the <b>net</b>!', null) : say(null, 'Blow a <b>bubble</b> at it!'); return say(null, null);   /* (only the one whose turn it is gets a hint: on a phone two cards beside each other are too much) */ }
-    if (D.step === 2) return D.on ? say(null, null) : say('Go to <b>PUFF</b>, the boat!', 'Go to <b>PUFF</b>, the boat!', 'BOTH TOGETHER'); if (D.step === 3) return A.state === 'ask' ? say(null, null) : say('You steer: <b>left and right</b>', 'You blow: <b>up and down</b>', 'THROUGH THE RINGS');
+    if (q) { if (D.words < 1 || (D.words < 2 && !q.got.some(Boolean))) return bub ? say('Throw the <b>net</b>! {power}', null) : say(null, 'Blow a <b>bubble</b> {power} at it!'); return say(null, null);   /* (only the one whose turn it is gets a hint: on a phone two cards beside each other are too much) */ }
+    if (D.step === 2) return D.on ? say(null, null) : say('Go to <b>PUFF</b>, the boat!', 'Go to <b>PUFF</b>, the boat!', 'BOTH TOGETHER'); if (D.step === 3) return A.state === 'ask' ? say(null, null) : say('You steer: ◀ ▶', 'You blow: ▲ ▼', 'THROUGH THE RINGS');
     if (D.step === 7) return say('Go to the <b>whale</b>!', 'Go to the <b>whale</b>!', 'BOTH TOGETHER'); return say(null, null);
   },
   goal(G, w) { const D = G.data, p = G.P[w].pos, to = (x, z, stop = 0.8) => ({ x, z, in: 'c', stop }); if (D.on || D.duel.on || D.q || D.g.some((g) => g.state === 'ask')) return null; const s = SIDE[w] * 1.6, R = P5.reefs[D.r]; if (WORDS.includes(D.step)) return p.z < R.z0 + 6 ? to(s, R.z0 + 9) : null; if (D.step === 1) return to(s, P5.gates[0].z - 4); if (D.step === 5) return to(s, P5.gates[1].z - 4); if (D.step === 2) return to(s * 0.8, P5.dock[1] - 1.6, 0.4); if (D.step === 7) return to(s, P5.quay[1] - 3.4, 0.4); return null; },
 
   draw(G, rdt) {
     const D = G.data; if (!D.H || !D.ride) return; D.t = (D.t || 0) + rdt; reef(G, D, rdt); D.ride.draw(rdt, D.t); if (D.alive) D.alive.draw(rdt); if (D.film) D.film.tick(rdt); D.line.tick(rdt); D.B.update(rdt);
-    const cams = window.TT.view().map((v) => v.cam); D.H.update(rdt, [], cams); shade(D.H); D.K.update(rdt, [G.P.a.pos, G.P.b.pos], cams); LOOK.privates(D.H); D.k0.tick(rdt); D.k1.tick(rdt); D.lost.draw(rdt); D.bips.update(rdt, { t: G.T, people: [G.P.a, G.P.b], cams }); D.guide.draw(rdt); if (D.sea) { D.sea.update(D.t); D.sea.follow(Math.min(G.P.a.pos.z, G.P.b.pos.z)); } },
+    const V = window.TT.view(), cams = V.map((v) => v.cam); D.clear.update(rdt, D.on || D.duel.on || window.TT.S.film ? [] : V.map((v) => ({ cam: v.cam, at: G.P[v.who].pos }))); D.H.update(rdt, [], cams); shade(D.H); D.K.update(rdt, [G.P.a.pos, G.P.b.pos], cams); LOOK.privates(D.H); D.k0.tick(rdt); D.k1.tick(rdt); D.lost.draw(rdt); D.bips.update(rdt, { t: G.T, people: [G.P.a, G.P.b], cams }); D.guide.draw(rdt); if (D.sea) { D.sea.update(D.t); D.sea.follow(Math.min(G.P.a.pos.z, G.P.b.pos.z)); } },
   end(G) { const D = G.data; G.quiet = false; D.line.close(); for (const w of WHO) { const p = G.P[w]; G.pose(w, ''); G.speed(w, 1); p.weight = 1; p.high = 1; p.lift = 0; p.held = false; if (G.FIG[w].gadget) G.FIG[w].gadget(null); G.card(w, 'gate', null); G.look(w, null); } },
 };
 

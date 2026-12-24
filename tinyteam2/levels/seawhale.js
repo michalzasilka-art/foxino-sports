@@ -4,7 +4,7 @@
 //   const A = makeActs(G, D, from);      from() = where he is now { x, y, z, yaw }
 //   A.start(n, wait)      act n begins in `wait` seconds (the way there takes that long)      A.pose(T) -> his pose, or null when he is free      A.fx(dt)      A.ended = when the last one was over
 import * as THREE from '/penalty/lib/three.module.min.js';
-import { P5 } from './sealand.js?v=1';
+import { P5 } from './sealand.js?v=2';
 import * as FUTURE from '/shared/future/future.js?v=1';
 const PI = Math.PI, cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), sm = (t) => { t = cl(t); return t * t * (3 - 2 * t); }, turn = (a, b) => { let d = b - a; while (d > PI) d -= 2 * PI; while (d < -PI) d += 2 * PI; return d; }, bump = (s, a, b, c, d) => sm((s - a) / (b - a)) * (1 - sm((s - c) / (d - c)));
 export const ACT = 3.1;   // (seconds)

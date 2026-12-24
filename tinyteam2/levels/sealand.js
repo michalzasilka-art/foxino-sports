@@ -4,7 +4,7 @@
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { GLTFLoader } from '/penalty/lib/GLTFLoader.js';
 import { MeshoptDecoder } from '/adventures/lib/meshopt_decoder.module.js';
-import { loadKit, makeKit } from '/shared/future/kit.js?v=1';
+import { loadKit, makeKit } from '/shared/future/kit.js?v=2';
 import { lowForms } from '/shared/future/zip.js?v=1';
 import * as LOOK from './sealook.js?v=1';
 import { land } from './seareef.js?v=1';

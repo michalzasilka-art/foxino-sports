@@ -73,6 +73,7 @@ Nothing else glows in these three. On the page: white glass = read this, dark gl
 | `glass.js` | panels and buttons of the page |
 | `icons.js` | small pictures drawn in code |
 | `kit.js` + `models/kit.glb` | platforms of any size, ramps, slides, rails, pipes, things (sizes: `models/kit.json`, `blender/tf-c/KIT.md`) |
+| `seethrough.js` | big scenery that is not solid (gate, hill, tall plant) is left out of a player's picture while it stands between the lens and the hero; its shadow stays |
 | `gatelife.js`, `gatekit.js` | the word gate that wakes, says yes and no, falls asleep; `thingLife` for button, lever, wheel, spring |
 | `phys.js` | the solid world and the bodies in it: walk, jump, hover, slide, moving floors |
 | `figs.js`, `acting.js`, `jets.js` | the two figures: steps, moves, feelings, light under the feet |
@@ -92,15 +93,21 @@ Nothing else glows in these three. On the page: white glass = read this, dark gl
 | `ride.js` | ground that belongs to a moving thing (the back of a whale, a boat, a hand): one stands, jumps and carries on it as on the ground, also over the net. Who only stands on a fixed place of a fast thing (a seat, a train): `p.held = p.ride = true` and set `p.pos` in every step; `ride` keeps his body exactly on that place |
 | `handsign.js` | the small hand over the thing GRAB would take |
 | `wide.js` | the great moment: one wide lens for both |
+| `fireworks.js` | fireworks for a big moment: ball, ring, star or willow, up to 14 rockets at once, every spark in one drawing of points (no triangles). Best before a dark sky, readable before a bright one |
+| `aurora.js` | northern lights, as far away as the stars, one drawing |
 | `many.js` | hundreds of posts, tiles, fences and signs of a model as few drawings: near and far form, every half of the picture pays only for what it sees, also upside down |
 | `rail.js` | a beam made from one line: straight, bend, climb, loop, gap, points that swing; both sides are equal. `at(metres, side)` = place and turn for whatever runs on it |
 | `gecko.js` + `models/gecko.glb` | a gecko train: three parts on any rail, each on top or underneath; blinks, licks its eye, looks, sneezes and lets its tail go |
 | `towers.js` + `models/rails.glb` | a whole city as a background: near towers as instances, the city of the other one as one light mesh. In the same model: stations, floors for the underside, hoops, fences, a bridge, perches |
 | `giant.js` + `models/giant.glb`, `giant.json` | a sleeping giant, 30 m high: he breathes, snores, sneezes, dreams, wakes, waves; `G.ground(id)` = the places on him one can stand on; the cord of his lamp (`makeCord`); steps of jelly (`jellyBeat`). In the same model: nuts, cogs, pencils, a spanner, bellows, a workbench for people who are very small |
+| `canyon.js`, `traffic.js` | a canyon made from the same kind of line as `rail.js`: walls with ledges, lines of light, mist on the ground, everything beside the way (`dress`); cars, buses, lorries and a slow snail that fly beside the way, make room and hoot. The pieces are in `tinyteam2/models/neon.glb` |
+| `moth.js` | a glider for two that loves light: it leans, flaps, shakes itself, hugs a lamp, sleeps. In the same model |
+| `grump.js` | a grumpy clock with a face: his hands are his moustache, he shows any time and 'feels' many things (`tinyteam2/models/clock.glb`) |
 | `wordpick.js` | a question WITHOUT a gate: three things of the place carry the three words (laces, buttons, lamps), one reads the sentence, the other one takes the right thing. Points, first try, wrong tries and repeats are those of the word gate. It needs a game that has questions (`G._question`, `G._answer`, `G.card`, `G.sign`: `tinyteam2/play.js`) |
 | `stops.js` | the road of stops on the page: every level as a small round sign, open, new, locked, soon, with its stars; a touch goes there |
 | `guide.js` | arrows of light to the next thing to do |
 | `space.js`, `drift.js`, `pieces.js` + `models/van.glb`, `nest.glb` | van, mother whale, rings, stars, post boxes; clouds and stones; big models that lie far away |
+| `packed.js`, `pack.cjs` | models come packed over the net (6 MB become 2.4). After every new or changed model: `node shared/future/pack.cjs` |
 | `host.js` | how the kit asks the game |
 | `stand.js` | the smallest game the kit can stand in |
 
@@ -116,6 +123,8 @@ The kits of the planets of TINY TEAM 2. They are made of the same five materials
 | `tinyteam2/models/ocean.glb` | BUBBLE OCEAN | under water, a beach, an aquarium: four terraces, corals, kelp, shells, a whale, a fish, a crab, a jellyfish, a small boat; the pipes make music with `song.js` |
 | `tinyteam2/models/parcels.glb` | CARGO MOON | a post office, a harbour, a toy shop: parcels in all sizes, crane, belt, shelves, scan gate, stamp, buggy, and the floor of cardboard for `fold.js` |
 | `tinyteam2/models/hotcold.glb` | HOT & COLD | any land that is warm or cold: mesas, volcanoes, pools, falls, geysers, each piece in both kinds; the ground for `zip.js` |
+| `tinyteam2/models/neon.glb` | NEON CANYON | a town at night, a race, a flight: the moth, four vehicles, rings, lamps, rocks, everything for `canyon.js` |
+| `tinyteam2/models/clock.glb`, `clockset.glb`, `clockside.glb` | THE GRUMPY CLOCKWORK | an old clock, a theatre, a fair: the clock with a face, a book, a stand, a box, a tower, cogs, a cuckoo clock |
 | `tinyteam2/models/diner.glb` | SPACE DINER | a restaurant, a kitchen, a shop: counters that bend, bar, stools, belts, cooker, drawers, signs |
 
 `loadKit({ url: new URL('…/ocean.glb?v=1', import.meta.url).href, low, accent, ground })` makes a kit of any of them: one kind of piece = one drawing. When a second game takes a model that lies in `tinyteam2/models/`, move it with `git mv` to `models/` in here, together with its `.json`: a game never fetches from the folder of another game.

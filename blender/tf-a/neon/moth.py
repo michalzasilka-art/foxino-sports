@@ -93,7 +93,7 @@ def moth(q, nm):
     XS = 1.72; FM, HM = (1.12, 0.12), (1.22, 0.0)
     for s, k in ((1, 1), (-1, 2)):
         M = np.diag([s, 1.0, 1.0]); m = lambda g: tf(g, M); P = lambda x, y, z: (s * x, y, z)
-        W_ = [p.copy() for p in flatten(tf(wing(3.10, 2.25, q, 0.55, FM), Z(3)))]; inner = [clip(p, XS, -1) for p in W_]; outer = [clip(p, XS - 0.07, 1).tf(None, (-XS, -XS * S(rad(3)), 0)).warp(lambda p: (p[0], p[1] * 0.93, p[2] * 0.985)) for p in W_]; ok = lambda g: [p for p in g if p.F]
+        W_ = [p.copy() for p in flatten(tf(wing(3.10, 2.25, q, 0.55, FM), Z(3)))]; inner = [clip(p, XS, -1) for p in W_]; outer = [clip(p, XS - 0.07, 1).tf(None, (-XS, -XS * S(rad(3)), 0)).warp(lambda p: (p[0], p[1] * 0.86, p[2] * 0.97)) for p in W_]; ok = lambda g: [p for p in g if p.F]
         kids.append(Node(nm("wing-%d" % k), m(ok(inner) if hi else W_), P(0.76, 0.28, 0.40), ([Node(nm("wingtip-%d" % k), m(ok(outer)), P(XS, XS * S(rad(3)), 0))] if hi else []) + [Node(nm("moon-%d" % k), m(tf(lit(FM, q), Z(3))), O)]))
         kids.append(Node(nm("hind-%d" % k), m(tf(wing(2.30, 2.05, q, 0.0, HM, ((0.0, 0.62),)), Z(2))), P(0.80, 0.13, -0.34), [Node(nm("moon-%d" % (k + 2)), m(tf(lit(HM, q), Z(2))), O), Node(nm("ribbon-%d" % k), m([tail_piece(1.25, 0.66, 0.30, q)] + ([] if hi else tf([paddle_(q)], None, (0, 0.012, -1.18)))), P(1.62, 0.07, -0.42), [Node(nm("ribbontip-%d" % k), m([paddle_(q)]), (0, 0.012, -1.18))] if hi else [])]))
     # both arms with mittens (hug)

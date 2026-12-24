@@ -2,7 +2,7 @@
 //   const B = (await import('/tinyteam2/tests/bot-p5.js')).makeBot({ a: TT, b: TT }, { wrong: 0.2, slow: 1.5, bips: 1, duel: 1 });      on two devices: { a: TWO.a(), b: TWO.b() }
 //   B.step(seconds)  or  await B.run(seconds, TWO.step)      B.log = what happened
 //   wrong = how often a wrong letter, ring, door or plate · slow = seconds a child thinks before every new job · bips / duel: 1 = they also free the lost Bips, ring the bell
-import { P5 } from '../levels/sealand.js?v=1';
+import { P5 } from '../levels/sealand.js?v=2';
 export function makeBot(PAGES, o = {}) {
   const A = PAGES.a, G = A.G, D = (w = 'a') => PAGES[w].G.data, log = [], job = { a: null, b: null }, me = (w) => PAGES[w].P[w], at = (w) => me(w).pos, idle = (w) => !PAGES[w].busyBot(w), say = (t) => log.push(`${G.T.toFixed(1)} ${t}`), S = { a: 1, b: -1 }, no = () => Math.random() < (o.wrong || 0);
   for (const w of ['a', 'b']) { const t = PAGES[w]; if (!t.busyBot) { const left = {}, b0 = t.G.bot; t.G.bot = (x, l) => { left[x] = l.length; b0(x, l.map((q, i) => ({ ...q, until: () => { if (q.until && !q.until()) return false; left[x] = l.length - i - 1; return true; } }))); }; t.busyBot = (x) => left[x] > 0; } t.G.bot(w, []); }

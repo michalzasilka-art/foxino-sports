@@ -5,10 +5,10 @@
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { GLTFLoader } from '/penalty/lib/GLTFLoader.js';
 import { MeshoptDecoder } from '/adventures/lib/meshopt_decoder.module.js';
-import { loadKit, makeKit } from '/shared/future/kit.js?v=1';
+import { loadKit, makeKit } from '/shared/future/kit.js?v=2';
 import { lowForms } from '/shared/future/zip.js?v=1';
-import { canyon, dress } from '/shared/future/canyon.js?v=1';
-import { lowSet } from '/shared/future/moth.js?v=1';
+import { canyon, dress } from '/shared/future/canyon.js?v=2';
+import { lowSet } from '/shared/future/moth.js?v=2';
 import * as FUTURE from '/shared/future/future.js?v=1';
 const PI = Math.PI, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), sm = (t) => { t = cl(t); return t * t * (3 - 2 * t); };
 export const TINT = { mint: 0xa9efc6, honey: 0xffb06a, violet: 0x9a6ce0, rose: 0xff9ab8, lime: 0x8fd86a, berry: 0xc42a68, rock: 0xa84a80, rock2: 0x7f4f9c, pearl: 0xf5ecec, ground: 0xe8b0b8 }, USE = FUTURE.USE, WAY = FUTURE.WAY;
@@ -60,7 +60,7 @@ export function board(w, h, o = {}) {
 // ---------- THE KIT. D.H = what belongs to this planet (neon.glb), D.K = the platforms all planets share
 let RAW = null, KIT = null;
 export async function load(G) {
-  const low = G.E.low, [g, k] = await Promise.all([RAW || new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(new URL('../models/neon.glb?v=1', import.meta.url).href), loadKit({ low, accent: TINT.berry, ground: TINT.ground })]);
+  const low = G.E.low, [g, k] = await Promise.all([RAW || new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(new URL('../models/neon.glb?v=2', import.meta.url).href), loadKit({ low, accent: TINT.berry, ground: TINT.ground })]);
   if (!RAW) { RAW = g; if (low) lowSet(lowForms(g.scene), ['ring', 'lamp', 'lamp-post', 'signal', 'board']) /* (the moth stays fine) */; } KIT = k; if (low) day([32, 180]); }
 
 // the canyon, everything in it, and the pads. D.near(places of the flyers in metres) in every picture

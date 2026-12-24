@@ -6,18 +6,18 @@
 // The place: canyonland.js. The flight: mothride.js. The stops: canyonstops.js. Light in the air: canyonlight.js. Sentences in pieces: skywords.js. The test player: tests/bot-p7.js.
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { rng, ready } from '../words.js?v=8';
-import { load, place, P7, TINT, at, frame } from './canyonland.js?v=1';
-import { fleet } from './canyoncars.js?v=1';
-import { makeRide } from './mothride.js?v=1';
-import { makeStops } from './canyonstops.js?v=1';
-import { makeFilm } from './canyonfilm.js?v=1';
-import { northern, makeLine, sparks, wind, moon, air } from './canyonlight.js?v=1';
+import { load, place, P7, TINT, at, frame } from './canyonland.js?v=2';
+import { fleet } from './canyoncars.js?v=2';
+import { makeRide } from './mothride.js?v=2';
+import { makeStops } from './canyonstops.js?v=2';
+import { makeFilm } from './canyonfilm.js?v=2';
+import { northern, makeLine, sparks, wind, moon, air } from './canyonlight.js?v=2';
 import { makeSong } from '/shared/future/song.js?v=1';
 import { plainLight } from '/shared/future/gatekit.js?v=2';
 import { makeGuide } from '/shared/future/guide.js?v=1';
 import { makeBips } from '/shared/future/bips.js?v=1';
 import * as FUTURE from '/shared/future/future.js?v=1';
-import { makeLost } from '../lost.js?v=8';
+import { makeLost } from '../lost.js?v=9';
 const PI = Math.PI, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), sm = (t) => { t = cl(t); return t * t * (3 - 2 * t); }, WHO = ['a', 'b'], SIDE = { a: 1, b: -1 }, svg = (d) => `<svg viewBox="0 0 24 24"><path d="${d}" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const SING = svg('M12 7v11M12 9c-2-5-8-5-8-1 0 4 5 5 8 4M12 9c2-5 8-5 8-1 0 4-5 5-8 4M12 12c-4 0-6 3-5 6 2 1 4-1 5-4M12 12c4 0 6 3 5 6-2 1-4-1-5-4M10 4l2 3 2-3');
 // D.step: 0 to the moth · 1 flight 1 · 2 stop 1 · 5 flight 2 · 6 stop 2 · 7 the last flight · 8 over
@@ -63,7 +63,7 @@ export default {
     D.lost.tick(dt); this.words(G);
   },
   words(G) {
-    const D = G.data, F = D.F, key0 = [D.step, F.mode, D.duel.on ? 1 : 0, D.ready ? 1 : 0].join('|'), L = {}, steer = F.mode === 'fly' && F.leg < 2 && G.T - F.t > 1.8 && G.T - F.t < 8.5; for (const w of WHO) L[w] = steer ? (G.mode === 'solo' ? 'Steer the <b>moth</b>!' : w === F.xw ? 'You steer <b>left and right</b>' : 'You steer <b>up and down</b>') : D.duel.on || F.mode !== 'rest' || D.step > 6 ? null : D.step === 0 ? (G.T > 0.5 ? 'Go to the <b>moth</b>!' : null) : D.stops.say(w); const key = key0 + L.a + '|' + L.b; if (key === D.said.key) return; D.said.key = key; for (const w of WHO) G.tell(w, L[w], { tag: L[w] && L.a === L.b ? 'BOTH TOGETHER' : '' }); },
+    const D = G.data, F = D.F, key0 = [D.step, F.mode, D.duel.on ? 1 : 0, D.ready ? 1 : 0].join('|'), L = {}, steer = F.mode === 'fly' && F.leg < 2 && G.T - F.t > 1.8 && G.T - F.t < 8.5; for (const w of WHO) L[w] = steer ? (G.mode === 'solo' ? 'Steer the <b>moth</b>!' : w === F.xw ? 'You steer: ◀ ▶' : 'You steer: ▲ ▼') : D.duel.on || F.mode !== 'rest' || D.step > 6 ? null : D.step === 0 ? (G.T > 0.5 ? 'Go to the <b>moth</b>!' : null) : D.stops.say(w); const key = key0 + L.a + '|' + L.b; if (key === D.said.key) return; D.said.key = key; for (const w of WHO) G.tell(w, L[w], { tag: L[w] && L.a === L.b ? 'BOTH TOGETHER' : '' }); },
   goal(G, w) { const D = G.data; if (D.F.mode !== 'rest' || D.duel.on) return null; if (D.step === 0) return { x: SIDE[w] * 1.8, z: P7.legs3[0].from - 1, in: 'c', stop: 0.8 }; return D.stops.goal(w); },
 
   // the great moment: the canyon ends, the northern lights hang down to the ground, the line is gone, and everybody who was in the way today flies behind them
@@ -73,7 +73,7 @@ export default {
   swarm(G, t) { const D = G.data, F = D.F; if (!D.swarmAt || D.show) return; const all = [...D.ride.CARS.flat().filter((c) => c.kind !== 'snail'), ...D.ride.STREAM, ...D.ride.CARS.flat().filter((c) => c.kind === 'snail')]; D.swarm = true; const T = G.T - D.swarmAt; all.forEach((c, i) => { const n = i / all.length, a = i * 2.4 + 0.25 * t, r = 5 + 7.5 * ((i * 0.618) % 1), back = Math.max(15, F.clear || 0) + 62 * n + 70 * (1 - sm((T - 1 - 2 * n) / 5)); c.v.room = 0.6; D.ride.car({ v: c.v, k: 1 }, F.s - back, Math.cos(a) * r * 1.25, 1 + Math.sin(a) * r * 0.62, 0.12 * Math.sin(t * 2 + i)); }); },
 
   draw(G, rdt) {
-    const D = G.data; if (!D.ride || !D.stops) return; D.t += rdt; D.ride.draw(rdt, D.t); this.swarm(G, D.t); D.stops.draw(rdt, D.t); D.bugs.tick(); D.S.update(rdt); D.N.tick(rdt); D.moon.tick(D.F, D.t, rdt); D.N.great(D.swarmAt ? sm((G.T - D.swarmAt - 5) / 6) : 0); D.wind.tick(D.F.s, D.F.mode === 'fly' ? D.F.v : 0, rdt); D.air.set(D.F.mode === 'fly' || D.F.mode === 'land' ? D.F.v : 0, 0.5 + 0.5 * Math.sin(D.moth.S.beat));
+    const D = G.data; if (!D.ride || !D.stops) return; D.t += rdt; D.ride.draw(rdt, D.t); this.swarm(G, D.t); D.stops.draw(rdt, D.t); D.bugs.tick(); D.S.update(rdt); D.N.tick(rdt); D.moon.tick(D.F, D.t, rdt); D.N.great(D.swarmAt ? sm((G.T - D.swarmAt - 5) / 6) : 0); D.N.soft(D.moon.near); D.wind.tick(D.F.s, D.F.mode === 'fly' ? D.F.v : 0, rdt); D.air.set(D.F.mode === 'fly' || D.F.mode === 'land' ? D.F.v : 0, 0.5 + 0.5 * Math.sin(D.moth.S.beat));
     const cams = window.TT.view().map((v) => v.cam); D.fleet.draw(rdt, D.t, cams); D.H.update(rdt, [], cams); D.K.update(rdt, [G.P.a.pos, G.P.b.pos], cams); D.lost.draw(rdt); D.bips.update(rdt, { t: G.T, people: [G.P.a, G.P.b], cams }); D.guide.draw(rdt); },
   // whoever is on her back when it ends stays there (the film takes them off, or the next level); only her light is not before the lens any more
   end(G) { const D = G.data; G.quiet = false; G.view.fov = 0; if (D.moon) D.moon.calm(1); if (D.line) D.line.close(); if (D.air) D.air.close(); for (const w of WHO) { const p = G.P[w], r = G.FIG[w].root, up = p.held && D.F && D.F.mode !== 'rest'; if (!up) { r.rotation.set(0, r.rotation.y, 0); p.held = false; } G.pose(w, ''); G.speed(w, 1); p.lift = 0; G.card(w, 'gate', null); G.look(w, null); } },

@@ -2,7 +2,7 @@
 // The test page of the parcel kit (Blender C). ?low=1 = Low. When window.READY: sheets() makes the pictures, scan() counts the triangles of the example level, draw(w, h, two) and free(w, h, eye, at, fov) draw one picture.
 // Served by server.cjs next to it: node server.cjs <port> <folder for pictures> <root> <root> …  (roots: this folder, a tree with the newest tinyteam2 figures, this work tree, the site)
 import * as THREE from '/penalty/lib/three.module.min.js'; import { GLTFLoader } from '/penalty/lib/GLTFLoader.js'; import { MeshoptDecoder } from '/adventures/lib/meshopt_decoder.module.js';
-import { makeDay, fit, dress, LIGHT, PLANETS } from '/shared/future/future.js?v=1'; import { makeKit } from '/shared/future/kit.js?v=1'; import { makeFigures } from '/shared/future/figs.js?v=4';
+import { makeDay, fit, dress, LIGHT, PLANETS } from '/shared/future/future.js?v=1'; import { makeKit } from '/shared/future/kit.js?v=2'; import { makeFigures } from '/shared/future/figs.js?v=5';
 import { makeFold, play } from './fold.js'; import { layout, makeHome, makeGiant, CARD, STRONG, TINTS } from './cg_scenes.js';
 const PI = Math.PI, Q = new URLSearchParams(location.search), low = Q.get('low') === '1', V3 = (...a) => new THREE.Vector3(...a);
 const R = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); R.shadowMap.enabled = !low || true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.toneMapping = THREE.NoToneMapping; R.info.autoReset = false; R.autoClear = false; document.body.append(R.domElement);

@@ -25,14 +25,15 @@ export function canyon(THREE, F, L, { low = false, from = 0, to = L.len, step = 
 }
 // EVERYTHING BESIDE THE WAY: rocks, balconies with houses, pictures of light, arches, strings of lanterns, far mountains. K = makeKit with neon.glb, C = canyon(…). Before K.done()
 //   const Y = dress(K, C, { from, to, low });    in every picture Y.update([sA, sB])    (metres of the flyers): only what lies up to `see` metres ahead is there, the rest would only cost
+//     The rocks have no leg down to the ground: their foot gets thin at the lowest ledge and goes back into the wall
 //     gap: metres between two places · free: (s, side) => true where nothing may stand (stations, crossings) · arches, strings: [metre, …] over the way · signs: at most three kinds of pictures (every kind is one drawing) · rock: [two tints] · house: [tints] · see, back: metres ahead and behind
-export function dress(K, C, { from = 26, to = 500, low = false, gap = low ? 25 : 21, free = null, arches = [], strings = [], signs = ['moon', 'cup', 'fish'], rock = [0xa84a80, 0x7f4f9c], house = [0xffb06a, 0xa9efc6, 0x9a6ce0], board = 0xc42a68, see = low ? 130 : 160, back = 26 } = {}) {
+export function dress(K, C, { from = 26, to = 500, low = false, gap = low ? 25 : 21, free = null, arches = [], strings = [], signs = ['moon', 'cup', 'fish'], rock = [0xa84a80, 0x7f4f9c], house = [0xffb06a, 0xa9efc6, 0x9a6ce0], board = 0xc42a68, see = 160, back = 26 } = {}) {
   const L = [], rad = Math.PI / 180, put = (n, s, side, out, up, turn, color) => { const p = C.at(s, side, out, up); L.push({ s, on: true, h: K.add(n, { x: p.x, y: p.y, z: p.z, yaw: p.yaw + turn * rad, color }) }); }; let i = 0;
   for (let s = from; s < to; s += gap) for (const side of [1, -1]) { const u = s + (side > 0 ? 0 : gap / 2), w = (h) => C.wall(u, side, h), k = i++ % 6; if (free && free(u, side)) continue;
     if (k === 0) put('rock-1', u, side, w(0) + 3.5, 0, 40 * i, rock[0]);
     else if (k === 1) { put('shelf', u, side, w(3) + 1, 4.4, 0, rock[1]); put('house-1', u, side, w(3) - 1.4, 4.4, 20 * i, house[i % 3]); }
     else if (k === 2) put('light-' + signs[i % signs.length], u, side, w(8) - 3, 9, 0, board);
-    else if (k === 3) { put('rock-3', u, side, w(-6) + 0.6, -6, 25 * i, rock[1]); put('house-1', u, side, w(-6) + 0.6, 9.8, 40 * i, house[1]); }
+    else if (k === 3) { const o = w(-6) + 0.6; put('rock-3', u, side, o, -6, 25 * i, rock[1]); put('house-1', u, side, o, 9.8, 40 * i, house[1]); }
     else if (k === 4) { put('shelf', u, side, w(-13) + 0.4, -9, 0, rock[0]); put('house-1', u - 1, side, w(-13) - 1.8, -9, 90, house[(i + 1) % 3]); }
     else put('rock-2', u, side, w(0) + 5, -3, 33 * i, rock[1]); }
   for (const s of arches) put('arch', s, 1, 0, 0, 0, rock[1]); for (const s of strings) put('lanterns', s, 1, 0, 13, 0, board);

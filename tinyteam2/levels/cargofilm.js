@@ -1,11 +1,11 @@
 // TINY TEAM 2 · planet 3 · CARGO MOON: the first picture (the van flies to PARCEL MOON, a giant parcel in space, and its lid opens) and the last one (high five before the finished puzzle; then from space: the lid is open and all parcels fly home) (Coder 1, 24 Dec 2026).
 // The giant parcel and how its parcels fly: Blender C (cg_scenes.js), the van: Blender D (space.js). Far behind the level (z 900), only drawn in the two films. Built like zipfilm.js.
 import * as THREE from '/penalty/lib/three.module.min.js';
-import { loadKit } from '/shared/future/kit.js?v=1';
+import { loadKit } from '/shared/future/kit.js?v=2';
 import { loadSpace } from '/shared/future/space.js?v=2';
-import { makeEnd, friends, out } from '../ends.js?v=12';
-import { CARD, TINTS, PLACES as P0 } from './cargo.js?v=2';
-import { makeHome } from './cargodress.js?v=2';
+import { makeEnd, friends, out } from '../ends.js?v=13';
+import { CARD, TINTS, PLACES as P0 } from './cargo.js?v=3';
+import { makeHome } from './cargodress.js?v=3';
 const PI = Math.PI, cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), sm = (t) => { t = cl(t); return t * t * (3 - 2 * t); }, ss = (a, b, x) => sm((x - a) / (b - a)), FAR = 900, FAST = /[?&]fast=1/.test(location.search), FILM = /[?&]film/.test(location.search), rnd = (i) => { const x = Math.sin(i * 127.1 + 3.7) * 43758.5; return x - Math.floor(x); };
 let SEEN = false, KIT = null, SPACE = null;
 export const loadFilms = (G) => Promise.all([loadKit({ url: new URL('../models/parcels.glb?v=1', import.meta.url).href, low: G.E.low, accent: 0xe2a869, ground: CARD, cast: false }).then((k) => { KIT = k; }), loadSpace({ low: G.E.low }).then((s) => { SPACE = s; }).catch(() => null)]);
