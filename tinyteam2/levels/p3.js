@@ -9,10 +9,10 @@ import { ready } from '../words.js?v=8';
 import * as FUTURE from '/shared/future/future.js?v=1';
 import { place, load, COL, PLACES as P0 } from './cargo.js?v=4';
 import { dress } from './cargodress.js?v=4';
-import { makeFilms, loadFilms } from './cargofilm.js?v=5';
-import { makeLost } from '../lost.js?v=15';
+import { makeFilms, loadFilms } from './cargofilm.js?v=6';
+import { makeLost } from '../lost.js?v=16';
 import { kitGate, plainLight } from '/shared/future/gatekit.js?v=3';
-import { makeGuide } from '/shared/future/guide.js?v=2';
+import { makeGuide } from '/shared/future/guide.js?v=3';
 import { makeBips } from '/shared/future/bips.js?v=1';
 import { makeTeacher } from '/shared/future/teach.js?v=5';
 import { SAVE, store } from '../save.js?v=2';
@@ -74,7 +74,7 @@ export default {
     D.lost = makeLost(G, { places: P0.bips, points: [40, 20], secs: 5, van: P0.van, K: D.K2, when: () => G.T > 6 && !this.moving(G) && !D.over && !(D.last.held) && !D.hold.a && !D.hold.b, bip: (i) => B.figure({ size: 2, color: [0xff8f33, 0x2f9bf0, 0xff78b4, 0x47c46a, 0x8f6bff][i], top: ['lamp', 'cap', 'propeller', 'phones', 'spoon'][i], act: 'wait' }) });
     for (const q of D.lost.list) { const s = sg(q.p.x); for (const o of [q.root, ...q.plates.map((p) => p.m)]) half(o, s); if (q.ask.parent === G.root) half(q.ask, s); }
     this.duel(G, half);
-    const room = (p) => 'r' + P0.gates.filter((z) => p.z > z).length; D.guide = makeGuide(G, { area: room, links: D.links, goal: (w) => { const g = this.goal(G, w); return g && { stop: 1.4, ...g, in: room(g) }; } });
+    const room = (p) => 'r' + P0.gates.filter((z) => p.z > z).length; D.guide = makeGuide(G, { area: room, links: D.links, solids: true, goal: (w) => { const g = this.goal(G, w); return g && { stop: 1.4, ...g, in: room(g) }; } });
     D.life = dress(G, D); D.film = makeFilms(G, D); G.film(D.film.end); D.K.done(); D.K2.done(); G.add(D.K.root); G.add(D.K2.root); if (G.fold) G.fold(F);
   },
 
