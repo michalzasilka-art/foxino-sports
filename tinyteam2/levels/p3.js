@@ -8,6 +8,8 @@ import * as THREE from '/penalty/lib/three.module.min.js';
 import { place as say3, ready } from '../words.js?v=8';
 import * as FUTURE from '/shared/future/future.js?v=1';
 import { place, load, COL, PLACES as P0 } from './cargo.js?v=1';
+import { dress } from './cargodress.js?v=1';
+import { makeFilms, loadFilms } from './cargofilm.js?v=1';
 import { makeLost } from '../lost.js?v=5';
 import { kitGate, plainLight } from '/shared/future/gatekit.js?v=1';
 import { makeGuide } from '/shared/future/guide.js?v=1';
@@ -22,7 +24,7 @@ const text = (q) => say3(q.prep, q.name, q.c), rest = (q) => 'the ' + (q.c ? q.c
 export default {
   id: 'l3', name: 'CARGO MOON', room: 'space', sky: ['cargo', { turn: 180 }], area: { x: -20, z: -14, w: 40, d: 140 }, time: 330, stars: [450, 800, 1050], how: 'Seven puzzle pieces are lost in the parcels. One knows where, the other one has the tool. Talk!',
   powers: { a: { id: 'scan', name: 'LAMP', icon: LAMP }, b: { id: 'magnet', name: 'MAGNET', icon: MAGNET } }, at: P0.start, steps: STEPS,
-  load: (G) => Promise.all([ready(), load(G)]),
+  load: (G) => Promise.all([ready(), load(G), loadFilms(G)]),
   build(G) {
     const D = G.data; Object.assign(D, { k: -1, t0: 0, sent: -9, n: 0, on: { a: false, b: false }, aim: { a: null, b: null }, next: { a: 0, b: 0 }, hold: { a: 0, b: 0 }, beam: { a: null, b: null }, up: 0, upT: -99, g: [], gk: [], links: { 'r0>r1': [[0, P0.gates[0] - 2.6], [0, P0.gates[0] + 2]], 'r1>r2': [[0, P0.gates[1] - 2.6], [0, P0.gates[1] + 2]], 'r2>r3': [[0, P0.gates[2] - 2.6], [0, P0.gates[2] + 2]] } });
     for (const w of WHO) G.P[w].held = false; G.deep = -5; G.view = { ...G.view, dist: 8.4, high: 2, pitch: 0.24, turn: 0.6, reach: 1.3 }; D.view = { ...G.view };
@@ -41,7 +43,7 @@ export default {
     // ---------- the gates: they ask only when it is their turn and the sheet is flat
     P0.gates.forEach((z, i) => { const g = kitGate(G, D.K2, { x: 0, y: 0, z, near: 7, wall: 8, points: [100, 40], neutral: true, color: 0x7a86a8, wallColor: 0xd8deea }); g.T.asked = true; D.gk.push(g); D.g.push(g.T); g.T.then(() => { const x = [2.03, 0, -2.03][g.T.q ? g.T.q.correct : 1], L = D.links['r' + i + '>r' + (i + 1)]; L[0][0] = L[1][0] = x; }); });
     // ---------- the big parcel and the puzzle
-    { const m = D.K.thing('parcel-l', { colour: COL.yellow, far: false }), g = new THREE.Group(); m.scale.setScalar(1.7); g.add(m); D.last = G.item({ id: 'big', word: 'big parcel', mesh: g, ...P0.big, weight: 2, r: 1.2, h: 1.8 }); D.last.lock(); }
+    { const m = D.K.thing('parcel-l', { colour: COL.yellow, far: false }), g = new THREE.Group(); m.scale.setScalar(1.45); g.add(m); D.last = G.item({ id: 'big', word: 'big parcel', mesh: g, ...P0.big, weight: 2, r: 1, h: 1.55 }); D.last.lock(); }
 
     // ---------- what happens, on both devices in the same order
     G.on('step', ({ k }) => this.enter(G, k));
@@ -60,7 +62,7 @@ export default {
     for (const q of D.lost.list) { const s = sg(q.p.x); for (const o of [q.root, ...q.plates.flatMap((p) => [p.m, p.S])]) half(o, s); if (q.ask.parent === G.root) half(q.ask, s); }
     this.duel(G, half);
     const room = (p) => 'r' + P0.gates.filter((z) => p.z > z).length; D.guide = makeGuide(G, { area: room, links: D.links, goal: (w) => { const g = this.goal(G, w); return g && { stop: 1.4, ...g, in: room(g) }; } });
-    D.K.done(); D.K2.done(); G.add(D.K.root); G.add(D.K2.root); if (G.fold) G.fold(F);
+    D.life = dress(G, D); D.film = makeFilms(G, D); G.film(D.film.end); D.K.done(); D.K2.done(); G.add(D.K.root); G.add(D.K2.root); if (G.fold) G.fold(F);
   },
 
   // the side contest: small parcels pop up everywhere, who touches one has it
@@ -70,10 +72,10 @@ export default {
     D.duel = plainLight(G, () => G.duel({ ...P0.bell, name: 'CATCH THE PARCELS', how: 'Run and touch them. Who is faster?', look: [0, 68], secs: 20, start: () => M.forEach((c, k) => seat(c, k, 0)), end: () => { for (const c of M) { c.on = false; c.g.visible = false; } }, update: (d) => M.forEach((c, k) => { if (c.on && G.T > c.from + 0.15) for (const w of d.near(c.x, c.z)) if (Math.hypot(G.P[w].pos.x - c.x, G.P[w].pos.z - c.z) < 1.1) d.touch(`${k}:${c.i}`, w, 'box', { k, i: c.i }); }) }));
     D.duel.got.box = ({ w, k, i, at }) => { const c = M[k]; if (c.i !== i || !D.duel.on) return; G.fx.confetti(V(c.x, 0.8, c.z), 0.4, 8); G.snd.play('star', 1); D.duel.add(w, 1); seat(c, k, i + 1, at); }; D.catch = M; for (const o of G.root.children.slice(n0)) half(o, 1); },
 
-  start(G) { if (G.FIG.a.gadget) { G.FIG.a.gadget('scan'); G.FIG.b.gadget('magnet'); } G.speed('a', 1.3); G.speed('b', 1.3); this.enter(G, 0); G.big('CARGO MOON', 'Seven puzzle pieces are lost here', 1700); },
+  start(G) { const film = G.data.film.first(); if (G.FIG.a.gadget) { G.FIG.a.gadget('scan'); G.FIG.b.gadget('magnet'); } G.speed('a', 1.3); G.speed('b', 1.3); this.enter(G, 0); if (!film) G.big('CARGO MOON', 'Seven puzzle pieces are lost here', 1700); },
   moving: (G) => G.T - G.data.upT < SECS + 0.1,
   // the sheet: 1 = folded, 0 = flat. Both stand still until it is done
-  fold(G, k) { const D = G.data; if (D.up === k) return; D.up = k; D.upT = G.T; D.pull = !!(D.hold.a || D.hold.b); if (G.fold) D.F.to(k, SECS); for (const w of WHO) { G.freeze(w, true); G.tell(w, null); } G.snd.play('roll'); G.snd.play('whistle', 1);
+  fold(G, k) { const D = G.data; if (D.up === k) return; D.up = k; D.upT = G.T; D.pull = !!(D.hold.a || D.hold.b); if (G.fold) D.F.to(k, SECS); for (const w of WHO) { G.freeze(w, true); G.tell(w, null); } G.snd.play('roll'); for (const [t, r] of [[0.05, 0.55], [0.7, 0.7], [1.25, 0.62], [1.8, 0.8]]) G.after(t, () => G.snd.play('net', 0, { rate: r, vol: 0.8 }));   /* (cardboard) */
     G.after(SECS, () => { for (const w of WHO) { G.freeze(w, false); D.hold[w] = 0; G.pose(w, ''); G.hot(w, 'grab', false); } if (D.pull) G.points(20, { x: 0, y: 2, z: G.P.a.pos.z }); G.snd.play('slap'); }); },
 
   // a new step: on both devices
@@ -81,7 +83,7 @@ export default {
     const D = G.data, S = STEPS[k]; if (!S || D.k >= k) return; D.k = k; D.t0 = G.T;
     if (S.jobs) for (const i of S.jobs) { const J = D.J[i]; J.state = 'on'; J.t0 = G.T; for (const q of J.P) if (q.mark) q.mark.visible = true; if (J.how !== 'pass') { J.m.visible = true; J.m.position.copy(J.at0); G.only(J.reader, J.m); if (!D.up) J.m.visible = false; } }
     if (S.fold != null) G.after(0.9, () => { this.fold(G, S.fold); G.big('WHOA!', 'The box folds up!', 1600); });
-    if (S.gate != null) D.g[S.gate].asked = false;
+    if (S.gate != null) D.g[S.gate].asked = false; if (k === 5) D.life.snail();
     if (S.big) D.last.lock(false);
     this.cards(G);
   },
@@ -107,6 +109,10 @@ export default {
     if (S.rope != null) { const s = this.half(G, w); return D.hold[w] ? null : { x: s * P0.rope, z: P0.ropes[S.rope] }; }
     if (S.gate != null) { const g = D.g[S.gate]; return g.open ? { x: 0, z: P0.gates[S.gate] + 5 } : { x: me * 1.8, z: P0.gates[S.gate] - 3.4 }; }
     if (S.big) return D.last.up ? { x: 0, z: P0.puzzle.z - 1.6 } : D.last.by.includes(w) ? null : { x: me * 1.4, z: P0.big.z, stop: 1.6 }; return null; },
+  // the box is folded: who has to look for something sees the wall (his lens turns half to it, so "behind" stays "further away"). With two jobs at once: near the tape he sees the wall, at his own boxes he sees those
+  eyes(G) { const D = G.data, S = STEPS[D.k] || {}; for (const w of WHO) { const p = G.P[w].pos, s = sg(p.x), o = D.eye || (D.eye = {}); let to = null;
+    if (D.up && !this.moving(G) && !D.over && !G.P[w].out) { if (S.big && D.last.up) to = { x: p.x, z: p.z + 10 }; else if (S.jobs) { const L = S.jobs.map((i) => D.J[i]), r = L.find((j) => j.state === 'on' && j.reader === w), d = L.find((j) => j.state === 'on' && j.doer === w), wall = o[w] = !!r && s !== r.side && (!d || Math.abs(p.x) < (o[w] ? 5.4 : 4.4)); if (wall) { const zs = r.P.map((q) => q.z), c = (Math.min(...zs) + Math.max(...zs)) / 2, a = cl(Math.atan2(9, c - p.z), 0.62, 1.05); to = { x: p.x - s * 10 * Math.sin(a), z: p.z + 10 * Math.cos(a) }; } } }
+    if (to || D['e' + w]) G.look(w, to); D['e' + w] = !!to; } },
   // which rope is his: the one on the half where he stands, or the free one
   half(G, w) { const D = G.data, o = D.hold[G.other(w)]; return o ? -o : sg(G.P[w].pos.x); },
 
@@ -127,6 +133,7 @@ export default {
     if (S.jobs && S.jobs[0] === 2 && G.host && D.pass.state === 'on' && T - (D.scanS || -9) > 1.2) for (const w of WHO) { const it = P[w].carry; if (it && it.data.i != null && Math.hypot(P[w].pos.x - P0.scan.x, P[w].pos.z - P0.scan.z) < 2.6) { D.scanS = T; G.emit('scan', { id: it.id }); } }
     // the sentence comes after a while
     if (S.jobs) for (const i of S.jobs) { const J = D.J[i]; if (J.state === 'on' && J.how === 'see' && !J.help && T - J.t0 > HELP) { J.help = true; this.cards(G); } }
+    if (S.big) D.last.r = 1 + 1.1 * (D.up ? sm((T - D.upT) / SECS) : 0);   /* (the box is folded: one goes on each half, further apart) */
     D.lost.tick(dt); if (!G.host) return;
     if (S.jobs) for (const i of S.jobs) { const J = D.J[i]; if (J.state === 'out' && T - J.at > 0.9 && T - (J.sent || -9) > 1) for (const w of G.nearer(J.road.x, J.road.z)) if (Math.hypot(P[w].pos.x - J.road.x, P[w].pos.z - J.road.z) < 1.7) { J.sent = T; G.emit('got', { j: i, w }); break; } }
     if (S.rope != null && D.hold.a && D.hold.b && D.up !== S.to && !mov && T - (D.fs || -9) > 1) { D.fs = T; G.emit('fold', { k: S.to }); }
@@ -136,9 +143,9 @@ export default {
     if (D.pass.state === 'on') for (const q of D.pass.P) if (!q.it.held && !q.it.fly && (q.it.pos.y < -0.5 || Math.abs(q.it.pos.x) > 13.6)) q.it.back(); },
 
   draw(G, rdt) {
-    const D = G.data, F = D.F, T = G.T, cams = D.cams = window.TT.view().map((v) => v.cam); F.update(rdt);
-    // folded one looks less down and a little wider: the wall is the picture
-    const k = F.k, v = G.view, v0 = D.view; v.pitch = mix(v0.pitch, 0.1, k); v.dist = mix(v0.dist, 8.8, k); v.high = mix(v0.high, 2.3, k);
+    const D = G.data, F = D.F, T = G.T, cams = D.cams = window.TT.view().map((v) => v.cam); if (!G.fold) F.update(rdt); D.life.draw(rdt);   /* (the core moves the sheet) */
+    // folded: the lens stands higher and looks straight ahead, not down: the wall is the picture
+    const k = F.k, v = G.view, v0 = D.view; v.pitch = mix(v0.pitch, -0.06, k); v.dist = mix(v0.dist, 9, k); v.high = mix(v0.high, 3.9, k); this.eyes(G);
     for (const J of D.J) { if (J.state === 'idle') continue; const m = J.m; if (J.state === 'on') { if (J.how === 'pass') continue; m.visible = F.k > 0.5; m.position.y = J.at0.y + 0.12 * Math.sin(T * 3); m.rotation.y += rdt * 1.6; m.scale.setScalar(0.85); } else if (J.state === 'out') { const u = sm((T - J.at) / 0.9), e = J.road; m.position.lerpVectors(J.at0, e, u); m.position.y = mix(J.at0.y, 1.05, u) + 2.4 * Math.sin(PI * u) + 0.1 * Math.sin(T * 4); m.rotation.y += rdt * 2.4; m.scale.setScalar(0.85 + 0.15 * u); } else { const u = (T - J.gone) / 0.7; m.visible = u < 1; m.position.y += rdt * 7; m.scale.setScalar(Math.max(0.01, 1 - u)); } }
     for (const J of D.J) for (const q of J.P) { if (q.mark && q.mark.visible) { const on = (D.aim[J.doer] || {}).q === q; q.mark.scale.setScalar((on ? 1.25 : 1) * (1 + 0.06 * Math.sin(T * 4))); q.mark.position.y = q.my + 0.05 * Math.sin(T * 3); } const t = q.t; if (t.lift != null) { t.lift -= rdt; const y = 2.2 * sm(cl((1.5 - t.lift) / 0.35)) * sm(cl(t.lift / 0.35)); t.h.move(t.x, y, t.z); if (t.lift <= 0) { t.h.move(t.x, 0, t.z); t.lift = null; } } }
     const S = STEPS[D.k] || {}; D.ropes.forEach((r, i) => { const on = S.rope === i && !D.hold.a !== !D.hold.b || S.rope === i; for (const s of [1, -1]) { r[s].r.visible = on; r[s].r.scale.setScalar(1 + 0.12 * Math.sin(T * 5)); r[s].r.rotation.y = T * 1.5; } });
@@ -148,6 +155,6 @@ export default {
     D.scan.getObjectByName('scan-gate-bar') && (D.scan.getObjectByName('scan-gate-bar').position.y = 1.6 + 1.2 * Math.sin(T * (T - (D.scanT || -9) < 0.8 ? 14 : 1.6)));
     for (const c of D.catch) { c.g.visible = c.on && G.T > c.from; if (c.g.visible) { c.g.rotation.y += rdt * 2; c.g.position.y = 0.25 * Math.abs(Math.sin(T * 4)); } }
     for (const w of WHO) { const g = D.guide.list.find((l) => l.w === w), s = sg(G.P[w].pos.x); if (k > 0.01 ? g.m.parent !== F.group(s) : g.m.parent !== G.root) (k > 0.01 ? F.group(s) : G.root).add(g.m); }
-    D.guide.draw(rdt); D.lost.draw(rdt); for (const g of D.gk) g.tick(rdt); const at = [G.P.a.pos, G.P.b.pos]; D.K.update(rdt, at, cams); D.K2.update(rdt, at, cams); D.bips.update(rdt, { t: T, people: [G.P.a, G.P.b], cams }); },
-  end() {},
+    D.guide.draw(rdt); D.lost.draw(rdt); for (const g of D.gk) g.tick(rdt); const at = [G.P.a.pos, G.P.b.pos]; D.K.update(rdt, at, cams); D.K2.update(rdt, at, cams); D.film.tick(rdt); D.bips.update(rdt, { t: T, people: [G.P.a, G.P.b], cams }); },
+  end(G) { if (G.data.film) G.data.film.stop(); },
 };
