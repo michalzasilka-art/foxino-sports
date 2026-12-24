@@ -5,10 +5,10 @@
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { WHO as NAMES } from '../ui.js?v=14';
 import * as PLAY from '../play.js?v=17';
-import { P5, LOOK } from './sealand.js?v=2';
+import { P5, LOOK } from './sealand.js?v=3';
 import { SCALE } from '/shared/future/song.js?v=1';
 import * as FUTURE from '/shared/future/future.js?v=1';
-import { makeActs, REST as WAIT } from './seawhale.js?v=2';
+import { makeActs, REST as WAIT } from './seawhale.js?v=3';
 const PI = Math.PI, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), sm = (t) => { t = cl(t); return t * t * (3 - 2 * t); }, WHO = ['a', 'b'], SIDE = { a: 1, b: -1 }, STICK = 5, turn = (a, b) => { let d = b - a; while (d > PI) d -= 2 * PI; while (d < -PI) d += 2 * PI; return d; };
 const HUE = [0xff6fb5, 0x47c46a, 0xa080f2], CSS = ['#c02f7c', '#2b7d3c', '#6a4bd0'], CHIP = '#4a5578', PLAIN = 0xd6e4ff, named = (q) => !!(PLAY.NAMED && q && q.words && q.words.some((x) => PLAY.NAMED.test(x.text)));   // (a word that names a colour never stands on a ring of another colour. Three rings, no turquoise and no gold: those mean "use it" and "this way")
 // the whale's way up at the end; how long it takes      (where he waits and what he does after every word: seawhale.js)

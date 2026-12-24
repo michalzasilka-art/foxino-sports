@@ -1,6 +1,6 @@
 // TINY TEAM 2 · planet 7 · the first visit (Coder 4, 24 Dec 2026): to the moth, up into the air, through the first rings (shared/future/teach.js). Calm meanwhile (D.calm: no Bips, the clock stands), until three rings are eaten.
 import { makeTeacher } from '/shared/future/teach.js?v=1';
-import { SAVE, store } from '../save.js?v=1';
+import { SAVE, store } from '../save.js?v=2';
 
 export function teach7(G, D, goal) {
   const T = makeTeacher(G, { id: 'l7', key: SAVE.taught, store, begin(first) { D.calm = first; if (first) go(); } }), up = () => D.F.mode !== 'rest' || D.step > 1, flies = () => D.F.mode === 'fly' && G.T - D.F.t > 1.6, late = () => D.step > 1;

@@ -2,7 +2,7 @@
 //   build: D.teach = teach4(G, D);   start: D.teach.start();   draw: D.teach.draw(rdt);   end: D.teach.stop();
 import { makeTeacher } from '/shared/future/teach.js?v=1';
 import { askStep } from '/shared/future/tasktags.js?v=1';
-import { SAVE, store } from '../save.js?v=1';
+import { SAVE, store } from '../save.js?v=2';
 import { P1, V } from './railland.js?v=5';
 
 export function teach4(G, D) {
