@@ -8,7 +8,9 @@ import * as THREE from '/penalty/lib/three.module.min.js';
 import { rng, spell, ready } from '../words.js?v=8';
 import { WHO as NAMES } from '../ui.js?v=9';
 import { place, load, P5, TINT, LOOK } from './sealand.js?v=1';
+import { shade } from './seareef.js?v=1';
 import { makeRide } from './searide.js?v=1';
+import { makeLife } from './sealife.js?v=1';
 import { makeLine } from './sealine.js?v=1';
 import { makeSong, tune } from '/shared/future/song.js?v=1';
 import { makeBubbles } from '/shared/future/bubbles.js?v=1';
@@ -50,9 +52,9 @@ export default {
       q.got[k] = true; f.st = 'home'; f.k = k; G.after(FLY, () => { tone(G, D, q, k, 0.5); LOOK.write(D.P[k], f.ch); D.P[k].full = true; const p = pipeAt(D, k); G.points(10, { x: p.x, y: 3, z: p.z }); D.line.got(k, f.ch); D.B.puff(p.x, 3.4, p.z, { n: 9, r: 0.14 }); cards(G, D); });
       if (q.got.every(Boolean)) sung(G, D, q); });
     G.on('board', () => D.ride.board()); D.ride = makeRide(G, D, () => cards(G, D));
-    D.H.done();
+    if (!D.grey) D.alive = makeLife(G, D); D.H.done();
 
-    P5.gates.forEach((q, i) => { const g = kitGate(G, D.K, { ...q, near: 7.5, points: [100, 40], color: 0x7a86a8, wallColor: 0xe8dcea }); D['k' + i] = g; g.T.asked = true; D.g.push(g.T); });   // (it asks only when the words of its reef are done)
+    P5.gates.forEach((q, i) => { const g = kitGate(G, D.K, { ...q, near: 7.5, points: [100, 40], color: 0xa080f2, wallColor: 0xb9a2e6 }); D['k' + i] = g; g.T.asked = true; D.g.push(g.T); });   // (it asks only when the words of its reef are done)
     const B = D.bips = makeBips({ scene: G.root, W: G.W, low, material: (k) => FUTURE.material(k === 'matt' ? 'soft' : k, { vertexColors: true, own: 1, keep: 1 }) });
     D.lost = makeLost(G, { places: P5.bips, words: ['fish', 'duck', 'boat', 'bucket', 'umbrella', 'sock', 'key'], points: [40, 20], secs: 5, van: P5.van, K: D.K, when: () => !D.on && D.step < 8 && !D.g.some((g) => g.state === 'ask') && G.T > 6, bip: (i) => B.figure({ size: 2, color: [0xff8f33, 0x2f9bf0, 0xff78b4, 0x47c46a, 0x8f6bff][i], top: ['phones', 'cap', 'propeller', 'lamp', 'spoon'][i], act: 'wait' }) });
     this.duel(G); D.guide = makeGuide(G, { area: () => 'c', links: {}, goal: (w) => this.goal(G, w) }); D.K.done(); D.line.set(0, null);
@@ -96,7 +98,7 @@ export default {
 
   draw(G, rdt) {
     const D = G.data; if (!D.H || !D.ride) return; D.t = (D.t || 0) + rdt; reef(G, D, rdt); D.ride.draw(rdt, D.t); if (D.alive) D.alive.draw(rdt); if (D.film) D.film.tick(rdt); D.line.tick(rdt); D.B.update(rdt);
-    const cams = window.TT.view().map((v) => v.cam); D.H.update(rdt, [], cams); D.K.update(rdt, [G.P.a.pos, G.P.b.pos], cams); LOOK.privates(D.H); D.k0.tick(rdt); D.k1.tick(rdt); D.lost.draw(rdt); D.bips.update(rdt, { t: G.T, people: [G.P.a, G.P.b], cams }); D.guide.draw(rdt); if (D.sea) D.sea.update(D.t); },
+    const cams = window.TT.view().map((v) => v.cam); D.H.update(rdt, [], cams); shade(D.H); D.K.update(rdt, [G.P.a.pos, G.P.b.pos], cams); LOOK.privates(D.H); D.k0.tick(rdt); D.k1.tick(rdt); D.lost.draw(rdt); D.bips.update(rdt, { t: G.T, people: [G.P.a, G.P.b], cams }); D.guide.draw(rdt); if (D.sea) { D.sea.update(D.t); D.sea.follow(Math.min(G.P.a.pos.z, G.P.b.pos.z)); } },
   end(G) { const D = G.data; G.quiet = false; D.line.close(); for (const w of WHO) { const p = G.P[w]; G.pose(w, ''); G.speed(w, 1); p.weight = 1; p.high = 1; p.lift = 0; p.held = false; if (G.FIG[w].gadget) G.FIG[w].gadget(null); G.card(w, 'gate', null); G.look(w, null); } },
 };
 
@@ -129,7 +131,7 @@ function spot(f, T) {
   if (f.clam) return { x: f.x, y: 1.05 + (f.st === 'bub' ? 0.12 * Math.sin(T * 2) : 0), z: f.z }; const b = 0.13 * Math.sin(T * 1.2 + f.p), up = f.st === 'bub' ? 1.3 * sm((T - f.t) / 0.9) : f.y1 ? f.y1 * (1 - sm((T - f.t) / 1.2)) : 0; return { x: f.x + 0.22 * Math.sin(T * 0.6 + f.p), y: f.y + b + up, z: f.z };
 }
 const shellOpen = (f, T) => f.st === 'bub' || (T + f.p) % 5 < 2.5, pipeAt = (D, k) => ({ x: ((D.organ.n - 1) / 2 - k) * STEP * PIPE, z: P5.reefs[D.organ.r].organ });
-function tone(G, D, q, k, secs) { const p = D.P[k]; p.on = G.T; p.secs = secs; D.song.pipe(q.tune[k] ?? 0, { secs }); const s = pipeAt(D, k); D.B.puff(s.x, 0.6 + p.len * PIPE + 0.8, s.z, { n: 4, r: 0.13, up: 1.8 }); }
+function tone(G, D, q, k, secs) { const p = D.P[k]; if (D.alive) D.alive.heard(); p.on = G.T; p.secs = secs; D.song.pipe(q.tune[k] ?? 0, { secs }); const s = pipeAt(D, k); D.B.puff(s.x, 0.6 + p.len * PIPE + 0.8, s.z, { n: 4, r: 0.13, up: 1.8 }); }
 // which jellyfish {b}'s bubble would take, which bubble {a}'s net reaches: roughly before him, the nearest one
 function aims(G, D) {
   const T = G.T, solo = G.mode === 'solo'; D.shutNear = false; for (const w of WHO) { D.aim[w] = -1; const p = G.P[solo ? G.active : w]; if (!D.q || p.out || D.on || D.duel.on) continue; const fx = Math.sin(p.yaw), fz = Math.cos(p.yaw); let best = 1e9;

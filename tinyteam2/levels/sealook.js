@@ -39,4 +39,4 @@ export function whalePose(T, dt, t, { swim = 0.5, sing = 0, turn = 0, look = 0, 
 // what only one of them may see: the kit gives every thing its lens by how far away it is; here it is put right again (after K.update)
 export function privates(H) { for (const t of H.things) { if (!t.priv || t.mask < 0) continue; const bit = t.priv === 'a' ? 2 : 4, nb = t.mask >> 3, fb = t.mask & 7, two = (nb | fb) > 1, near = two ? !!(nb & bit) : !!nb, far = two ? !!(fb & bit) : !!fb; if (t.near.visible !== near) t.near.visible = near; if (t.far && t.far.visible !== far) t.far.visible = far; if (t.bit !== bit || t.pm !== t.mask) { t.bit = bit; t.pm = t.mask; for (const m of t.nearM) m.layers.mask = bit; for (const m of t.farM) m.layers.mask = bit; } } }
 
-export function land(G, D, H, K, P5) { }
+
