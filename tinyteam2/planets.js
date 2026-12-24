@@ -31,7 +31,7 @@ const MOVES = {
 
 let once = null; export const loadPlanets = (o = {}) => once || (once = load(o));
 async function load({ low = false } = {}) {
-  const at = (f) => loadModel(new URL(f, import.meta.url).href), [SP, plaS, foodS] = await Promise.all([loadSpace({ low }), at('./models/planets.glb?v=1'), at('./models/food.glb?v=3').catch(() => null)]);
+  const at = (f) => loadModel(new URL(f, import.meta.url).href), [SP, plaS, foodS] = await Promise.all([loadSpace({ low }), at('./models/planets.glb?v=2'), at('./models/food.glb?v=3').catch(() => null)]);
   function planet(id) {
     const N = NAME[id], p = SP.planet(plaS, N, { id, r: BALL, moves: MOVES[N] });
     if (p) { if (low) { const w = p.near.getObjectByName('Ocean_water'); if (w) w.visible = false; } if (id !== 'l2') return p;

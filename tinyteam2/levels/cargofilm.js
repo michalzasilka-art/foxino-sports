@@ -3,7 +3,7 @@
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { loadKit } from '/shared/future/kit.js?v=1';
 import { loadSpace } from '/shared/future/space.js?v=1';
-import { makeEnd, friends, out } from '../ends.js?v=9';
+import { makeEnd, friends, out } from '../ends.js?v=10';
 import { CARD, TINTS, PLACES as P0 } from './cargo.js?v=1';
 import { makeHome } from './cargodress.js?v=1';
 const PI = Math.PI, cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), sm = (t) => { t = cl(t); return t * t * (3 - 2 * t); }, ss = (a, b, x) => sm((x - a) / (b - a)), FAR = 900, FAST = /[?&]fast=1/.test(location.search), FILM = /[?&]film/.test(location.search), rnd = (i) => { const x = Math.sin(i * 127.1 + 3.7) * 43758.5; return x - Math.floor(x); };
