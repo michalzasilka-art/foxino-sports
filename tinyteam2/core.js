@@ -19,16 +19,16 @@ import { makeWorld, MOVE } from '/shared/future/phys.js?v=2';
 import { makeInput, KEYS } from './input.js?v=8';
 import { makeNet } from './net.js?v=8';
 import { makeHome } from './home.js?v=2';
-import { makeHud, makeRoomScreen, WHO, FACE, STAR, esc, named } from './ui.js?v=18';
+import { makeHud, makeRoomScreen, WHO, FACE, STAR, esc, named } from './ui.js?v=19';
 import { PAIR } from '/shared/future/heroes.js?v=1';
 import { makeFigures } from '/shared/future/figs.js?v=6';
-import { makeGate, makeDuel, makeSign, makeWall } from './play.js?v=23';
+import { makeGate, makeDuel, makeSign, makeWall } from './play.js?v=24';
 import { makeScatter } from '/shared/future/scatter.js?v=1';
 import { makeHandSign } from '/shared/future/handsign.js?v=1';
 import { firstPage, isFirst } from '/shared/future/firstpage.js?v=1';
 import { makeLessonBook } from '/shared/future/lessonbook.js?v=3';
 import { makeCourse, check as checkTask, fits, misspell, rng as dice } from '/shared/future/lesson.js?v=3';
-import { show, speak, hasVoice, voiceReady, picOf, hasPic, onVoice } from '/shared/future/show.js?v=3';   // (how a word looks and sounds: Coder 3)
+import { show, speak, hasVoice, voiceReady, picOf, hasPic, onVoice } from '/shared/future/show.js?v=4';   // (how a word looks and sounds: Coder 3)
 import { makeTurned } from '/shared/future/turned.js?v=2';
 import { makeRide } from '/shared/future/ride.js?v=2';
 import { startScene, loadStart } from './start.js?v=14';
@@ -36,11 +36,11 @@ import { makeDay, dress as dressDay, LIGHT as LIGHT2 } from '/shared/future/futu
 import { setGame } from '/shared/future/host.js?v=1';
 import './days.js?v=3';
 import { skin } from './skin.js?v=3';
-import { LEVELS, MAPFILE, bring } from './levels.js?v=32';
+import { LEVELS, MAPFILE, bring } from './levels.js?v=33';
 import { SAVE, store } from './save.js?v=2';
 import { makeSound } from './sound.js?v=4';
 import { ahead } from '/shared/future/packed.js?v=1';   // (all models come packed)
-import AHEAD from './ahead.js?v=12';   // (what each planet needs: written by tests/ahead.cjs)
+import AHEAD from './ahead.js?v=13';   // (what each planet needs: written by tests/ahead.cjs)
 
 const $ = (id) => document.getElementById(id), V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a, b) => Math.max(a, Math.min(b, v)), QS = new URLSearchParams(location.search), FAST = QS.get('fast') === '1', HOLD = QS.get('hold') === '1', TAU = Math.PI * 2, PEOPLE = ['a', 'b'];
 const turnTo = (a, b) => { let d = (b - a) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; }, other = (w) => (w === 'a' ? 'b' : 'a'), num = (v, n = 3) => +(+v).toFixed(n), sum = (o) => Object.values(o).reduce((a, b) => a + b, 0);
@@ -116,9 +116,9 @@ const G = { DAY, THREE, E, W, P, FIG, S, HUD, NET, fx: FX, sfx, snd: SND, MOVE, 
   only(who, o) { o.traverse((x) => { x.layers.set(who === 'a' ? 1 : who === 'b' ? 2 : 0); }); return o; },
   // private words, big words, a word over one half
   tell(who, html, o = {}) { TOLD[who] = html; HUD.card(who, 'tell', html, o.tag || '', o.warn ? 'warn' : ''); }, card(who, slot, html, tag = '', cls = '') { if (slot === 'gate' && S.mode === 'solo') { gateCard(who, html, tag, cls); return; } HUD.card(who, slot, html, tag, cls); }, slim(w, on) { HUD.slim(w, on); },
-  say(who, text, ms, o = {}) { for (const w of who === 'ab' ? PEOPLE : [who]) HUD.say(w, text, ms, o.now ?? S.T - Math.max(DID[w], DID.all) < 0.8); },   /* (an answer to what he has just done comes at once, everything else never beside an open question: ui.js) */
+  say(who, text, ms, o = {}) { for (const w of who === 'ab' ? PEOPLE : [who]) HUD.say(w, text, ms, o.now ?? (/^(no|not|yes|oh|oops|ouch)\b/i.test(text) || S.T - Math.max(DID[w], DID.all) < 0.8)); },   /* (an answer to what he has just done, "No! Try again.", comes at once, everything else never beside an open question: ui.js) */
   // the big word in the middle. While a question is open it waits up to 3 s for its end, then it stays away. { now: true } = it has to come (GO!, a contest): the question steps aside so long
-  big(t, small = '', ms = 1300, o = {}) { t = named(t); if (!o.now && S.phase === 'play' && HUD.open()) { BIGS = [performance.now() + 3000, t, small, ms]; return; } BIGS = null; small = named(small); HUD.hush(); E.banner(t, small, ms); $('banner').style.fontSize = `min(${S.mode === 'split' ? 104 : 120}px, ${(112 / Math.max(6, t.length)).toFixed(1)}vw, 17vh)`; }, hot(who, k, on) { HUD.hot(who, k, on); },
+  big(t, small = '', ms = 1300, o = {}) { t = named(t); if (!o.now && S.phase === 'play' && HUD.open()) { BIGS = [performance.now() + 3000, t, small, ms]; return; } BIGS = null; small = named(small); HUD.hush(); E.banner(t, small, ms); $('banner').style.fontSize = `min(${S.mode === 'split' ? 104 : 120}px, ${(112 / Math.max(6, t.length)).toFixed(1)}vw, 17vh)`; }, asks: (who) => HUD.open(who),   /* (a question is open on his half now) */ hot(who, k, on) { HUD.hot(who, k, on); },
   // points and time: they count once, on the host, however many devices call it
   points(n, at) { if (host() && S.phase === 'play') emit('_pt', { n, ...where(at) }); }, lose(s, at) { if (host() && S.phase === 'play') emit('_ls', { s, ...where(at) }); }, win() { if (S.redo) { S.wonOld = true; return; }   /* (the old events are being played again: relive does it at its end) */ if (host() && S.phase === 'play') finish(true); },
   // moving a player: only the device he belongs to does it, so call it from code that runs on both
@@ -522,7 +522,7 @@ function frame(dt, rdt) {
   if (S.phase === 'menu') { idle(rdt); return; } const D = S.level; if (!D || S.phase === 'build') return; if (S.phase === 'play' || S.film) S.T += dt; if (S.phase === 'play' && !S.paused) S.left = Math.max(0, S.left - dt); W.clock(S.T); movers();
   for (const w of PEOPLE) player(w, dt); flush(); items(dt); if (S.phase === 'play') { zones(); lost(dt); for (const g of G._gates) g._tick(dt, rdt); for (const d of G._duels) d._tick(dt, rdt); for (let i = 0; i < G.later.length; i++) if (S.T >= G.later[i].t) { const z = G.later.splice(i--, 1)[0]; if (!z.host || host()) run(z.f); } if (D.update) run(D.update, G, dt); flush(); if (S.mode === 'solo') { helps(dt); mates(); along(dt); lone(); } }
   if (S.phase === 'play' && (OWN.t -= rdt) < 0) OWN.save(); if (S.phase === 'play') SND.mood({ beat: S.left < 30 ? 1 : 0.4 }); if (S.phase === 'end') { S.endT -= rdt; if (S.endT <= 0) result(); } if (S.phase !== 'play') for (const v of VIEWS) { v.yaw += turnTo(v.yaw, v.last ?? v.yaw) * (1 - Math.exp(-2.2 * rdt)); v.free = 1; } drift(rdt); if (TURN.on) { TURN.update(dt); for (const it of G.items) TURN.item(it, P); } for (const v of VIEWS) { const q = TURN.on && !S.film && !S.wide ? TURN.show(v.who) : null; HUD.still(v.who, q ? q.frame : 0, q ? q.cover : 0); } if (!S.film) { for (const v of VIEWS) { lens(v, rdt); if (TURN.on) TURN.lens(v.cam, v.who, v.fl); } wideLens(rdt); }
-  figures(dt, rdt); if (D.draw) run(D.draw, G, rdt); if (G._scat.length) { const l = lensesNow().map((v) => v.cam); for (const q of G._scat) q.update(rdt, [P.a, P.b], l); } if (S.film) shoot(VIEWS[0], rdt); labels(rdt); HUD.time(S.left); HUD.tick(); if (BIGS && (S.phase !== 'play' || performance.now() > BIGS[0])) BIGS = null; else if (BIGS && !HUD.open()) G.big(...BIGS.slice(1)); E.focusAt.copy(S.film ? S.film.at : S.wide && S.wide.k > 0.5 ? S.wide.at : here(VIEWS[0].who)); if (S.phase === 'play' && S.left <= 0 && host()) finish(false); }
+  figures(dt, rdt); if (D.draw) run(D.draw, G, rdt); if (G._scat.length) { const l = lensesNow().map((v) => v.cam); for (const q of G._scat) q.update(rdt, [P.a, P.b], l); } if (S.film) shoot(VIEWS[0], rdt); labels(rdt); HUD.time(S.left); HUD.tick(); for (const w of ['a', 'b']) { const R = S.phase === 'play' && !S.film && G.guideWay ? G.guideWay(w) : null; HUD.way(w, !!R && R.length > 6); } if (BIGS && (S.phase !== 'play' || performance.now() > BIGS[0])) BIGS = null; else if (BIGS && !HUD.open()) G.big(...BIGS.slice(1)); E.focusAt.copy(S.film ? S.film.at : S.wide && S.wide.k > 0.5 ? S.wide.at : here(VIEWS[0].who)); if (S.phase === 'play' && S.left <= 0 && host()) finish(false); }
 
 // ---------- the menu: both stand on a table and look at you
 const hideScreens = () => { if (S.phase !== 'build') unpage(); for (const id of ['start', 'ttRoom', 'ttList', 'ttEnd', 'end', 'ttCard']) $(id).classList.add('hidden'); };

@@ -7,14 +7,14 @@
 //   run      full speed and light at the same time, the rail ends, it jumps, turns over and lands on the rail of the other city (railfilm.js)
 // The place and the track: railland.js. The test player: tests/bot-p4.js. The state is worked out on both devices; what somebody decides comes as an event, the host's train corrects the other one twice a second.
 import * as THREE from '/penalty/lib/three.module.min.js';
-import { askHtml, sayAsk, showRight, rightIndex, makeTags } from '/shared/future/tasktags.js?v=3';
-import { show } from '/shared/future/show.js?v=3';
-import { teach4 } from './p4teach.js?v=6';
-import { mate4 } from './p4mate.js?v=2';
+import { askHtml, sayAsk, showRight, rightIndex, makeTags } from '/shared/future/tasktags.js?v=4';
+import { show } from '/shared/future/show.js?v=4';
+import { teach4 } from './p4teach.js?v=7';
+import { mate4 } from './p4mate.js?v=3';
 import { says, noNudge } from './calm.js?v=1';
-import { FACE } from '../ui.js?v=18';
-import { load, place, STAR, MOON, P1, P2, P3, MARKS, markSvg, pin, sign, flower, perch, pad, flap, wheel, bar, cube, ledge, buds, FU, noCast, V, cl, sm, PI, USE, WAY } from './railland.js?v=8';
-import { makeFilms } from './railfilm.js?v=8';
+import { FACE } from '../ui.js?v=19';
+import { load, place, STAR, MOON, P1, P2, P3, MARKS, markSvg, pin, sign, flower, perch, pad, flap, wheel, bar, cube, ledge, buds, FU, noCast, V, cl, sm, PI, USE, WAY } from './railland.js?v=9';
+import { makeFilms } from './railfilm.js?v=9';
 import { makeGuide } from '/shared/future/guide.js?v=3';
 
 const WHO = ['a', 'b'], SIDE = { a: 1, b: -1 }, LEN = 3.42, TAIL = 2 * LEN, BACK = -PI / 2, Z0 = { x: 0, y: 0 }, _o = V(), _d = V(), _t = { p: V(), q: new THREE.Quaternion() };
@@ -294,7 +294,7 @@ export default {
   },
 
   // ---------- the cards of both
-  put(G, D, w, slot, c) { const k = w + slot, h = c ? c[0] + '|' + (c[1] || '') : ''; if (D.html[k] === h || (!h && !D.html[k])) return; D.html[k] = h; G.card(w, slot, c ? c[0] : null, c ? c[1] || '' : ''); },
+  put(G, D, w, slot, c) { const k = w + slot, h = c ? c[0] + '|' + (c[1] || '') : ''; if (D.html[k] === h || (!h && !D.html[k])) return; D.html[k] = h; G.card(w, slot, c ? c[0] : null, c ? c[1] || '' : '', slot === 'tell' ? 'with' : ''); },   /* (with = this line belongs to the question in 'gate', it stays beside it: ui.js) */
   words(G, D) {
     const N = G.WHO, one = G.mode === 'solo', C = { a: [null, null], b: [null, null] }, ear = { a: null, b: null }, set = (w, gate, tell) => { if (gate) C[w][0] = gate; if (tell) C[w][1] = tell; }, SAY = (w) => `LISTEN TO ${caps(N[w])}: SAY ${markSvg(0, 20)} OR ${markSvg(1, 20)}`;
     const keep = (q, k, f) => { let m = D.keep.get(q); if (!m) D.keep.set(q, m = {}); return m[k] ?? (m[k] = f()); };   // (a card is written once, not in every step)

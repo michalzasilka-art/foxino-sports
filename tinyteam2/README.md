@@ -86,7 +86,14 @@ One metre in the game is one centimetre of the house: a player is 1.5 m high, a 
 - `G.sign({ text, w, h, color, back })` a mesh with a word on it, `sign.say('new')`. It looks to +z
 - `G.only('b', object)` only this player sees it (`null` = both): in split screen only in his half
 - `G.say(who, text)` a word over his half · `G.big('WELL DONE!', 'small line')` over the whole picture
-- `G.card(who, slot, html, tag)` a card in one of three places, one under the other: 'gate' (the word gates use it), 'tell' (G.tell uses it), 'more' (yours)
+- `G.card(who, slot, html, tag, cls)` a card in one of three places, one under the other: 'gate' (the word gates use it), 'tell' (G.tell uses it), 'more' (yours)
+- **ONE QUESTION AT A TIME** (notes CLEAR-AND-ALIVE.md). You call G.tell / G.card / G.say / G.big whenever you like, the card layer decides what may be seen now:
+  - the green sentence (`G.show.full(task)`) stands alone for 1.2 s, then the next card comes by itself. No waiting time of your own
+  - a 'gate' card is the question of the moment, 'tell' and 'more' step aside until it is gone. What belongs to that question (its answers, "JUMP on the right button!") gets the class 'with' and stays: `G.card(w, 'tell', html, tag, 'with')`
+  - while a question is open on his half, a word over it waits 2.5 s and a big word 3 s for the end, then they stay away; points only grow at the top. The answer to what he has just done comes at once (the core knows it for 0.8 s after a button or a wrong answer, and by its first word: No, Not, Yes, Oh, Oops, Ouch). If you know better: `G.say(who, text, ms, { now: true })`, `G.big(text, small, ms, { now: true })` = it must be seen (GO!, a change of the controls), the question steps aside for it
+  - yellow arrows (guide.js) and no card for a second: "Follow the arrows!" comes by itself and goes when you say something. For every other way (a flight, a ride, a wait) give one line of your own, verb first
+  - `G.asks(who)` = a question is open on his half now: put your "?" away, let Bips and jokes wait
+  - `node night/tools/ttclear.cjs http://127.0.0.1:<port> 3 b solo,split out.json` plays a planet and counts all this for every second; it needs no graphics chip
 
 **Points and time**
 - `G.points(n, at)` · `G.lose(seconds, at)` · `G.left` · `G.win()` = done before the time is over (2 points for every second left) · time over = the end by itself. `at` = a player, item, mesh or place, where the number jumps up

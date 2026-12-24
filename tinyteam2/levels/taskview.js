@@ -3,7 +3,7 @@
 //   askHtml(task) = what is asked, for a card      html(item) = one item on a card      given(task, i) = an answer to pick, as it is to be shown      pairOk(task, w, p, j) = does the half of the other one of pair j belong to the half of {w} of pair p?
 //   pieces(task, most) -> { need: the pieces in the right order, seps: what stands before each (a space or nothing), full, show: 'none' | 'ghost' | 'fade', upto(n) = the first n of them as one text }
 //   hear(G, task, w) = the voice says what {w} is asked (only on the device of {w})      told(task | text) = the whole right sentence, green, for a moment, and spoken      mix(list) = mixed, only for the host
-import { show } from '/shared/future/show.js?v=3';
+import { show } from '/shared/future/show.js?v=4';
 import { isAddress as address } from '/shared/future/pics.js?v=1';   // (a picture may be a sign, a file or a drawing in a data: address)
 export const esc = (t) => String(t == null ? '' : t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const GAP = /_{2,}/;

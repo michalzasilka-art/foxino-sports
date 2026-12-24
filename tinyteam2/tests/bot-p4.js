@@ -2,7 +2,7 @@
 //   const B = (await import('/tinyteam2/tests/bot-p4.js')).makeBot({ a: TT, b: TT }, { wrong: 0.2, slow: 2 });      on two devices: { a: TWO.a(), b: TWO.b() }
 //   B.step(seconds)  or  await B.run(seconds, TWO.step)      B.log = what happened      wrong = how often a wrong pin, flower, cube or rail · slow = seconds a child thinks before every new job · bars: 1 = {b} also drives into a bar of light now and then
 // On the ride the bot moves the sticks themselves (IN.read), so on two devices they go over the net like real ones
-import { P1, P2, P3 } from '../levels/railland.js?v=8';
+import { P1, P2, P3 } from '../levels/railland.js?v=9';
 export function makeBot(PAGES, o = {}) {
   const A = PAGES.a, G = A.G, D = (w = 'a') => PAGES[w].G.data, log = [], job = { a: null, b: null }, free = { a: 0, b: 0 }, hand = { a: null, b: null }, S = { a: 1, b: -1 }, me = (w) => PAGES[w].P[w], at = (w) => me(w).pos, idle = (w) => !PAGES[w].busyBot(w), say = (t) => log.push(`${G.T.toFixed(1)} ${t}`), wrong = () => Math.random() < (o.wrong || 0), OTH = { a: 'b', b: 'a' };
   for (const w of ['a', 'b']) {
