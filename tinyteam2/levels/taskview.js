@@ -3,7 +3,7 @@
 //   askHtml(task) = what is asked, for a card      html(item) = one item on a card      given(task, i) = an answer to pick, as it is to be shown      pairOk(task, w, p, j) = does the half of the other one of pair j belong to the half of {w} of pair p?
 //   pieces(task, most) -> { need: the pieces in the right order, seps: what stands before each (a space or nothing), full, show: 'none' | 'ghost' | 'fade', upto(n) = the first n of them as one text }
 //   hear(G, task, w) = the voice says what {w} is asked (only on the device of {w})      told(task | text) = the whole right sentence, green, for a moment, and spoken      mix(list) = mixed, only for the host
-import { show } from '/shared/future/show.js?v=3';
+import { show } from '/shared/future/show.js?v=4';
 import { isAddress as address } from '/shared/future/pics.js?v=1';   // (a picture may be a sign, a file or a drawing in a data: address)
 export const esc = (t) => String(t == null ? '' : t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const GAP = /_{2,}/;
@@ -28,5 +28,4 @@ export function pieces(q, most = 6) {
   return { need: L, seps, more, full: q.full, right: q.right, show: ['none', 'ghost', 'fade'][q.ghost || 0], copy: norm(q.ask.text) === norm(q.right), upto: (n) => P.slice(0, n).map((p) => p.sep + p.t).join('') };
 }
 export const hear = (G, q, w) => { const s = q.ask && q.ask.sound; if (s && (!w || G.moves(w))) show.say(s); };
-let told0 = 0; const veil = () => { if (!document.getElementById('tvCss')) { const s = document.createElement('style'); s.id = 'tvCss'; s.textContent = 'body.tv-told #ttui .ttc { opacity: 0 !important; transition: opacity .12s; }'; document.head.append(s); } };
-export const told = (q) => { veil(); show.full(q, { ok: true }); const n = String(q.full || q).length; document.body.classList.add('tv-told'); clearTimeout(told0); told0 = setTimeout(() => document.body.classList.remove('tv-told'), 150 + 1000 * Math.max(1.5, 0.9 + n * 0.035)); };   // (the cards make room for it)
+export const told = (q) => show.full(q, { ok: true });   // (the cards make room for it and the next question waits for its end: ui.js)
