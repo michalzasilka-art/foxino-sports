@@ -38,7 +38,7 @@ const NEAR = { A: 'E', E: 'I', I: 'E', O: 'U', U: 'O', B: 'P', P: 'B', C: 'K', K
 export default {
   id: 'l5', name: 'BUBBLE OCEAN', room: 'space', sky: ['sea', { turn: 180 }], area: { x: -40, z: -26, w: 80, d: 300 }, time: 540, stars: [650, 1100, 1450], how: 'The reef has lost its song! Spell five words: {b} blows bubbles, {a} throws the net of light.',
   // the first visit: who you are, what you do (shared/future/firstpage.js)
-  pics: [{ face: 'me' }, { img: '/tinyteam2/pics/l5-1.webp', say: 'Find the letters!' }, { img: '/tinyteam2/pics/l5-2.webp', say: 'Wake the whale!' }],
+  pics: [{ face: 'me' }, { img: '/tinyteam2/pics/l5-1.jpg', say: 'Catch the word!' }, { img: '/tinyteam2/pics/l5-2.jpg', say: 'Wake the whale!' }],
   joke: { a: 'bubble', b: 'fish' },   // (what he does while he waits: shared/future/jokes.js)
   powers: { a: { id: 'net', name: 'NET OF LIGHT', icon: NET }, b: { id: 'bubble', name: 'BUBBLES', icon: BUB } }, at: P5.start,
   load: (G) => Promise.all([ready(), load(G), /[?&]grey=1/.test(location.search) ? null : loadPlanets({ low: G.E.low }).then((s) => { SPACE = s; }).catch(() => null)]),

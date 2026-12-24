@@ -27,7 +27,7 @@ const SING = svg('M12 7v11M12 9c-2-5-8-5-8-1 0 4 5 5 8 4M12 9c2-5 8-5 8-1 0 4-5 
 export default {
   id: 'l7', name: 'NEON CANYON', room: 'space', sky: ['canyon', { turn: 180 }], area: { x: -90, z: -30, w: 180, d: 400 }, time: 540, stars: [750, 1200, 1600], how: 'A moth who loves every lamp! One steers left and right, the other one up and down. Talk!',
   // the first visit: who you are, what you do (shared/future/firstpage.js)
-  pics: [{ face: 'me' }, { img: '/tinyteam2/pics/l7-1.webp', say: 'Ride the moth!' }, { img: '/tinyteam2/pics/l7-2.webp', say: 'Fly through rings!' }],
+  pics: [{ face: 'me' }, { img: '/tinyteam2/pics/l7-1.jpg', say: 'Ride the moth!' }, { img: '/tinyteam2/pics/l7-2.jpg', say: 'Fly through rings!' }],
   powers: { a: { id: 'sing', name: 'SING', icon: SING }, b: { id: 'sing', name: 'SING', icon: SING } }, at: P7.start,
   load: (G) => Promise.all([ready(), load(G)]),
   build(G) {
