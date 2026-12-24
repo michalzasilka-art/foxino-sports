@@ -7,13 +7,13 @@
 // The place: sealand.js. How things look and move: sealook.js. The ride and the whale: searide.js. The test player: tests/bot-p5.js.
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { rng, spell, ready } from '../words.js?v=8';
-import { WHO as NAMES } from '../ui.js?v=12';
+import { WHO as NAMES } from '../ui.js?v=13';
 import { place, load, P5, TINT, LOOK } from './sealand.js?v=1';
 import { shade } from './seareef.js?v=1';
-import { makeRide } from './searide.js?v=3';
+import { makeRide } from './searide.js?v=4';
 import { ACT } from './seawhale.js?v=1';
 import { makeLife } from './sealife.js?v=1';
-import { makeFilms } from './seafilm.js?v=3';
+import { makeFilms } from './seafilm.js?v=4';
 import { loadPlanets } from '../planets.js?v=3';
 import { makeLine } from './sealine.js?v=2';
 import { makeSong, tune } from '/shared/future/song.js?v=1';
@@ -22,7 +22,7 @@ import { kitGate, plainLight } from '/shared/future/gatekit.js?v=2';
 import { makeGuide } from '/shared/future/guide.js?v=1';
 import { makeBips } from '/shared/future/bips.js?v=1';
 import * as FUTURE from '/shared/future/future.js?v=1';
-import { makeLost } from '../lost.js?v=8';
+import { makeLost } from '../lost.js?v=9';
 const PI = Math.PI, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), sm = (t) => { t = cl(t); return t * t * (3 - 2 * t); }, back = (t) => { t = cl(t); return 1 + 2.2 * (t - 1) ** 3 + 1.2 * (t - 1) ** 2; }, WHO = ['a', 'b'], SIDE = { a: 1, b: -1 }, svg = (d) => `<svg viewBox="0 0 24 24"><path d="${d}" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const NET = svg('M4 6c5-3 11-3 16 0-1 8-4 12-8 14-4-2-7-6-8-14zM8 5l5 14M16 5l-5 14M5 10h14M7 14h10'), BUB = svg('M10 21a6 6 0 1 0 0-12 6 6 0 0 0 0 12zM7.500 14a3 3 0 0 1 2-2M18 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19 15.500a1.500 1.500 0 1 0 0-3 1.500 1.500 0 0 0 0 3z');
 // under water: soft long jumps, two strokes with the arms in the water, he sinks slowly
@@ -96,8 +96,8 @@ export default {
   words(G) {
     const D = G.data, q = D.q, A = D.ride.ask, bub = D.L.some((f) => f.st === 'bub'), key = [D.step, q ? q.no : '-', bub ? 1 : 0, D.on ? 1 : 0, A.state, D.duel.on ? 1 : 0, D.words].join('|'); if (key === D.said.key) return; D.said.key = key; const say = (a, b, tag = '') => { G.tell('a', a, { tag }); G.tell('b', b, { tag }); };
     if (D.duel.on || D.step >= 8) return say(null, null);
-    if (q) { if (D.words < 1 || (D.words < 2 && !q.got.some(Boolean))) return bub ? say('Throw the <b>net</b>!', null) : say(null, 'Blow a <b>bubble</b> at it!'); return say(null, null);   /* (only the one whose turn it is gets a hint: on a phone two cards beside each other are too much) */ }
-    if (D.step === 2) return D.on ? say(null, null) : say('Go to <b>PUFF</b>, the boat!', 'Go to <b>PUFF</b>, the boat!', 'BOTH TOGETHER'); if (D.step === 3) return A.state === 'ask' ? say(null, null) : say('You steer: <b>left and right</b>', 'You blow: <b>up and down</b>', 'THROUGH THE RINGS');
+    if (q) { if (D.words < 1 || (D.words < 2 && !q.got.some(Boolean))) return bub ? say('Throw the <b>net</b>! {power}', null) : say(null, 'Blow a <b>bubble</b> {power} at it!'); return say(null, null);   /* (only the one whose turn it is gets a hint: on a phone two cards beside each other are too much) */ }
+    if (D.step === 2) return D.on ? say(null, null) : say('Go to <b>PUFF</b>, the boat!', 'Go to <b>PUFF</b>, the boat!', 'BOTH TOGETHER'); if (D.step === 3) return A.state === 'ask' ? say(null, null) : say('You steer: ◀ ▶', 'You blow: ▲ ▼', 'THROUGH THE RINGS');
     if (D.step === 7) return say('Go to the <b>whale</b>!', 'Go to the <b>whale</b>!', 'BOTH TOGETHER'); return say(null, null);
   },
   goal(G, w) { const D = G.data, p = G.P[w].pos, to = (x, z, stop = 0.8) => ({ x, z, in: 'c', stop }); if (D.on || D.duel.on || D.q || D.g.some((g) => g.state === 'ask')) return null; const s = SIDE[w] * 1.6, R = P5.reefs[D.r]; if (WORDS.includes(D.step)) return p.z < R.z0 + 6 ? to(s, R.z0 + 9) : null; if (D.step === 1) return to(s, P5.gates[0].z - 4); if (D.step === 5) return to(s, P5.gates[1].z - 4); if (D.step === 2) return to(s * 0.8, P5.dock[1] - 1.6, 0.4); if (D.step === 7) return to(s, P5.quay[1] - 3.4, 0.4); return null; },

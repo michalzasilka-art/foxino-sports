@@ -6,15 +6,15 @@
 // The place is in zipland.js, the test player in tests/bot-p2.js.
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { opposites, rng, ready } from '../words.js?v=8';
-import { board } from '../things.js?v=15';
+import { board } from '../things.js?v=16';
 import * as FUTURE from '/shared/future/future.js?v=1';
 import { place, load, laneY, LOOK, PLACES as P0, F1, F2, Z0, USE, WAY } from './zipland.js?v=4';
-import { makeLost } from '../lost.js?v=8';
+import { makeLost } from '../lost.js?v=9';
 import { kitGate, plainLight } from '/shared/future/gatekit.js?v=2';
 import { makeGuide } from '/shared/future/guide.js?v=1';
 import { makeBips } from '/shared/future/bips.js?v=1';
 import { makeLife } from './zipalive.js?v=4';
-import { makeFilms } from './zipfilm.js?v=6';
+import { makeFilms } from './zipfilm.js?v=7';
 import { loadPlanets } from '../planets.js?v=3';
 let SPACE = null;
 const SUN = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.6" fill="currentColor"/><path d="M12 1.8v3M12 19.2v3M1.8 12h3M19.2 12h3M4.800 4.800l2.1 2.1M17.100 17.100l2.1 2.1M4.800 19.200l2.1-2.1M17.100 6.900l2.1-2.1" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>', ICE = '<svg viewBox="0 0 24 24"><path d="M12 2v20M3.3 7l17.4 10M3.3 17L20.700 7M9 3.5l3 3 3-3M9 20.5l3-3 3 3M3 11l4-1-1-4M21 13l-4 1 1 4M3 13l4 1-1 4M21 11l-4-1 1-4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -165,11 +165,11 @@ export default {
   words(G) {
     const D = G.data, Q = D.race, R = D.raft, far = (w) => G.P[w].pos.z, low = (w) => G.P[w].pos.y < 4.7 && far(w) < 57.5, key = D.go ? 'go' : D.over ? 'over' : D.step + '|' + D.pi + '|' + (D.ready ? 1 : 0) + (D.grip.a ? 1 : 0) + (D.grip.b ? 1 : 0) + (D.tg.wall0.when() ? 1 : 0) + (D.tg.wall1.when() ? 1 : 0) + D.talk.map((k) => k.state[0]).join('') + (D.g[0].open ? 1 : 0) + (R.on ? 1 : R.done ? 2 : 0) + Q.state[0] + (D.step === 2 && low('a') ? 1 : 0) + (D.step === 2 && low('b') ? 1 : 0) + (D.step === 1 && far('a') > 25 ? 1 : 0); if (key === D.said.step) return; D.said.step = key; const say = (a, b, tag = '') => { G.tell('a', a, { tag }); G.tell('b', b, { tag }); };
     if (D.go || D.over || Q.state === 'count' || Q.state === 'run') return say(null, null); if (D.talk.some((k) => k.state === 'ask')) return say(null, null);
-    if (D.ready) return say('Take the handle!', 'Take the handle!', 'BOTH TOGETHER');
-    if (D.step === 0) return say(D.grip.b ? null : "{b}'s handle is too cold. <b>Melt the ice!</b>", D.grip.a ? null : "{a}'s handle is too hot. <b>Make it cold!</b>", 'HOLD THE RAY');
-    if (D.step === 1) return say(D.tg.wall0.when() || D.tg.wall1.when() ? "<b>Melt the ice</b> on {b}'s side!" : null, far('a') > 25 ? null : "<b>Freeze the lava</b> on {a}'s side!", 'HELP ACROSS THE ZIP');
-    if (D.step === 2 && !R.on && !R.done && (low('a') || low('b'))) return say(low('b') ? '<b>Heat the water</b> under {b}!' : null, low('a') ? '<b>Freeze the steam</b> for {a}!' : null, 'HELP ACROSS THE ZIP'); if (D.step === 2 && !D.g[0].open) return say(null, null);
-    if (D.step === 2 && !R.done) return R.on ? say('Hot air goes <b>up</b>. Hold the ray!', 'Cold air goes <b>down</b>. Hold the ray!', 'FLY THROUGH THE RINGS') : say('Go on the raft!', 'Go on the raft!', 'BOTH TOGETHER');
+    if (D.ready) return say('Take the handle! {grab}', 'Take the handle! {grab}', 'BOTH TOGETHER');
+    if (D.step === 0) return say(D.grip.b ? null : "{b}'s handle is too cold. <b>Melt the ice!</b> {power}", D.grip.a ? null : "{a}'s handle is too hot. <b>Make it cold!</b> {power}", 'HOLD THE RAY');
+    if (D.step === 1) return say(D.tg.wall0.when() || D.tg.wall1.when() ? "<b>Melt the ice</b> on {b}'s side! {power}" : null, far('a') > 25 ? null : "<b>Freeze the lava</b> on {a}'s side! {power}", 'HELP ACROSS THE ZIP');
+    if (D.step === 2 && !R.on && !R.done && (low('a') || low('b'))) return say(low('b') ? '<b>Heat the water</b> under {b}! {power}' : null, low('a') ? '<b>Freeze the steam</b> for {a}! {power}' : null, 'HELP ACROSS THE ZIP'); if (D.step === 2 && !D.g[0].open) return say(null, null);
+    if (D.step === 2 && !R.done) return R.on ? say('Hot air goes <b>up</b>. Hold the ray! {power}', 'Cold air goes <b>down</b>. Hold the ray! {power}', 'FLY THROUGH THE RINGS') : say('Go on the raft!', 'Go on the raft!', 'BOTH TOGETHER');
     if (D.step === 3) return say('Go to the start!', 'Go to the start!', 'THE RACE'); return say(null, null);
   },
   // where the arrows show him the way

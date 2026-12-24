@@ -7,7 +7,7 @@ import { makeProps, dressed as part, makeClay, cl, sm, mix, turn } from '../prop
 import { place } from '../words.js?v=8';
 import { material, floorMaterial, lantern, mushroom, string } from '../look.js?v=5';
 import { iconHtml } from '/shared/future/icons.js?v=1';
-import * as ends from '../ends.js?v=12';
+import * as ends from '../ends.js?v=13';
 
 const RAIN = ['red', 'orange', 'yellow', 'green', 'blue', 'purple', 'pink'], CHEST = 92, TOP = 3.4, BOARD = 150, N = 7;
 const HUES = { red: 0xd8342a, orange: 0xf07a1e, yellow: 0xf0b020, green: 0x2f9a52, blue: 0x2f6fe0, purple: 0x8450e0, pink: 0xe86aa8, paper: 0xc9a878 }, MOON = 0xb4c4ff, VIOLET = 0xa678ff;

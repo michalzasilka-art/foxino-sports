@@ -18,10 +18,10 @@ import { ROOMS } from './rooms.js?v=3';
 import { makeWorld, MOVE } from '/shared/future/phys.js?v=2';
 import { makeInput, KEYS } from './input.js?v=3';
 import { makeNet } from './net.js?v=5';
-import { makeHud, makeRoomScreen, WHO, FACE, STAR, esc, named } from './ui.js?v=12';
+import { makeHud, makeRoomScreen, WHO, FACE, STAR, esc, named } from './ui.js?v=13';
 import { PAIR } from '/shared/future/heroes.js?v=1';
-import { makeFigures } from '/shared/future/figs.js?v=4';
-import { makeGate, makeDuel, makeSign, makeWall } from './play.js?v=15';
+import { makeFigures } from '/shared/future/figs.js?v=5';
+import { makeGate, makeDuel, makeSign, makeWall } from './play.js?v=16';
 import { makeScatter } from '/shared/future/scatter.js?v=1';
 import { makeHandSign } from '/shared/future/handsign.js?v=1';
 import { makeTurned } from '/shared/future/turned.js?v=2';
@@ -31,11 +31,11 @@ import { makeDay, dress as dressDay, LIGHT as LIGHT2 } from '/shared/future/futu
 import { setGame } from '/shared/future/host.js?v=1';
 import './days.js?v=3';
 import { skin } from './skin.js?v=3';
-import { LEVELS, MAPFILE, bring } from './levels.js?v=20';
+import { LEVELS, MAPFILE, bring } from './levels.js?v=21';
 import { SAVE, store } from './save.js?v=1';
 import { makeSound } from './sound.js?v=4';
 import { ahead } from '/shared/future/packed.js?v=1';   // (all models come packed)
-import AHEAD from './ahead.js?v=1';   // (what each planet needs: written by tests/ahead.cjs)
+import AHEAD from './ahead.js?v=2';   // (what each planet needs: written by tests/ahead.cjs)
 
 const $ = (id) => document.getElementById(id), V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a, b) => Math.max(a, Math.min(b, v)), QS = new URLSearchParams(location.search), FAST = QS.get('fast') === '1', HOLD = QS.get('hold') === '1', TAU = Math.PI * 2, PEOPLE = ['a', 'b'];
 const turnTo = (a, b) => { let d = (b - a) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; }, other = (w) => (w === 'a' ? 'b' : 'a'), num = (v, n = 3) => +(+v).toFixed(n), sum = (o) => Object.values(o).reduce((a, b) => a + b, 0);
@@ -103,7 +103,7 @@ const G = { DAY, THREE, E, W, P, FIG, S, HUD, NET, fx: FX, sfx, snd: SND, MOVE, 
   // only one player sees it (null = both)
   only(who, o) { o.traverse((x) => { x.layers.set(who === 'a' ? 1 : who === 'b' ? 2 : 0); }); return o; },
   // private words, big words, a word over one half
-  tell(who, html, o = {}) { TOLD[who] = html; HUD.card(who, 'tell', html, o.tag || '', o.warn ? 'warn' : ''); newFor(who, html); }, card(who, slot, html, tag = '', cls = '') { HUD.card(who, slot, html, tag, cls); newFor(who, html); },
+  tell(who, html, o = {}) { TOLD[who] = html; HUD.card(who, 'tell', html, o.tag || '', o.warn ? 'warn' : ''); newFor(who, html); }, card(who, slot, html, tag = '', cls = '') { HUD.card(who, slot, html, tag, cls); newFor(who, html); }, slim(w, on) { HUD.slim(w, on); },
   say(who, text, ms) { for (const w of who === 'ab' ? PEOPLE : [who]) HUD.say(w, text, ms); }, big(t, small = '', ms = 1300) { t = named(t); small = named(small); HUD.hush(); E.banner(t, small, ms); $('banner').style.fontSize = `min(${S.mode === 'split' ? 104 : 120}px, ${(112 / Math.max(6, t.length)).toFixed(1)}vw, 17vh)`; }, hot(who, k, on) { HUD.busy(who, k, on); },
   // points and time: they count once, on the host, however many devices call it
   points(n, at) { if (host() && S.phase === 'play') emit('_pt', { n, ...where(at) }); }, lose(s, at) { if (host() && S.phase === 'play') emit('_ls', { s, ...where(at) }); }, win() { if (host() && S.phase === 'play') finish(true); },
@@ -457,7 +457,7 @@ function straight(p, x, z, d) { const L = Math.hypot(x, z) || 1; let y = p.pos.y
 function helps(dt) {
   const w = S.active, o = other(w), it = P[w].carry, p = P[o]; if (!it || it.weight < 2 || it.up || HELP.it !== it || HELP.who !== o) { if (HELP.on) { BOT[HELP.who] = []; if (it && it.up) HUD.nudge(w, false); } HELP.on = HELP.no = false; HELP.t = 0; HELP.who = o; HELP.it = it && it.weight > 1 && !it.up ? it : null; if (!HELP.it) return; }
   HELP.t += dt; if (HELP.t < 0.8 || HELP.no) return; if (HELP.on) { if (!(BOT[o] || []).length) { HELP.on = false; HELP.no = true; HUD.nudge(w, true); } return; } if ((BOT[o] || []).length || p.out) return;
-  const dx = it.pos.x - p.pos.x, dz = it.pos.z - p.pos.z, d = Math.hypot(dx, dz); if (p.carry || p.pull || p.held || p.frozen || TURN.on || d > 18 || !straight(p, dx, dz, d - it.r)) { HELP.no = true; HUD.nudge(w, true); return; }
+  const dx = it.pos.x - p.pos.x, dz = it.pos.z - p.pos.z, d = Math.hypot(dx, dz); if (p.carry || p.pull || p.held || p.frozen || d > 18 || !straight(p, dx, dz, d - it.r)) { HELP.no = true; HUD.nudge(w, true); return; }
   HELP.on = true; HUD.say(w, `{${o}} is coming!`, 1600); BOT[o] = [{ to() { const q = P[w].pos, e = Math.hypot(it.pos.x - q.x, it.pos.z - q.z) || 1; return { x: it.pos.x + (it.pos.x - q.x) / e * (it.r + 0.35), z: it.pos.z + (it.pos.z - q.z) / e * (it.r + 0.35) }; }, near: 0.35, max: 8, grab: true, wait: 0.4 }];
 }
 function swap() { if (S.mode !== 'solo' || S.phase !== 'play') return; const from = v4.copy(VIEWS[0].at), w = S.active = other(S.active); sfx.click(); layout(); const v = VIEWS[0]; v.from.copy(from); v.glide = 1; v.y = P[w].pos.y; HUD.nudge('a', false); HUD.nudge('b', false); P[other(w)].want.x = P[other(w)].want.z = 0; }
@@ -514,7 +514,7 @@ async function others() { const fonts = Promise.race([nameReady(), rest(2500)]);
   const map = MAPFILE ? import(MAPFILE) : null; if (map) map.catch(() => {});
   if (!FAST && !S.hurry) { bar(72, 'Warming up…'); await E.warm((t) => bar(72, t)); mark('warm'); }   // (the start page's own things for the plain way of drawing, and the small test how fast this device draws)
   bar(80, 'Putting them into the van…');
-  if (map) await map.then(async (m) => { mark('map code'); MAP = await m.makeMap({ DAY, figs: FIG, E, levels: LEVELS.filter((l) => !l.test && l.sky).map((l) => ({ id: l.id, name: l.name, powers: l.powers, level: l })), low, onPlay: (id) => { GO = id; }, snd: SND, onTap: () => { tapT = 0.25; } }); }).catch((e) => { MAP = null; quietly('map.js')(e); });
+  if (map) await map.then(async (m) => { mark('map code'); MAP = await m.makeMap({ DAY, figs: FIG, E, levels: LEVELS.filter((l) => !l.test && l.sky).map((l) => ({ id: l.id, name: l.name, need: l.need, powers: l.powers, level: l })), low, onPlay: (id) => { GO = id; }, snd: SND, onTap: () => { tapT = 0.25; } }); }).catch((e) => { MAP = null; quietly('map.js')(e); });
   mark('map made'); if (MAP && !FAST) { bar(90, 'Lighting up the galaxy…'); await rest(0); if (SND.early) SND.early(); /* (the audio engine is made here, 80 ms; it still sounds only after the first tap) */ await Promise.all([unseen(MAP.root).then(() => mark('unseen')), HUD.firstMap().then(() => mark('first map'))]); }   /* (the map and its card drawn once with everything that is still hidden: else it stands still at the first look and again when a road rolls out) */
   await fonts; bar(100, 'Ready!'); S.all = true; E.hold = HOLD; there(); for (const m of LATE.splice(0)) heard(m); if (S.phase === 'menu') soon(); }
 (async () => {

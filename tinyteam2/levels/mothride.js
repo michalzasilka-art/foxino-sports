@@ -7,14 +7,14 @@
 // TWO DEVICES: x belongs to the device of the one who steers x, y to the other one's. Each works his own out without waiting, reads the partner's from where he sits (local() in canyonland.js) and looks a tenth of a second ahead. s = metres along the way: both count, the host puts the other one right four times a second, softly. What is hit, the host decides
 //   D.ride = makeRide(G, D, cards)   .board(leg)  .update(dt)  .draw(rdt, t)  .F = the state  .A = the question
 import * as THREE from '/penalty/lib/three.module.min.js';
-import { WHO as NAMES } from '../ui.js?v=12';
-import * as PLAY from '../play.js?v=15';
+import { WHO as NAMES } from '../ui.js?v=13';
+import * as PLAY from '../play.js?v=16';
 import { ring as gap, rng } from '../words.js?v=8';
 import { SCALE } from '/shared/future/song.js?v=1';
 import * as FUTURE from '/shared/future/future.js?v=1';
-import { makeMoth } from '/shared/future/moth.js?v=1';
-import { P7, TINT, WAY, at, local, frame, board, each, glow } from './canyonland.js?v=1';
-import { HUES } from './canyoncars.js?v=1';
+import { makeMoth } from '/shared/future/moth.js?v=2';
+import { P7, TINT, WAY, at, local, frame, board, each, glow } from './canyonland.js?v=2';
+import { HUES } from './canyoncars.js?v=2';
 const PI = Math.PI, DEG = PI / 180, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), sm = (t) => { t = cl(t); return t * t * (3 - 2 * t); }, WHO = ['a', 'b'], SIDE = { a: 1, b: -1 };
 export const HUE = [0xff6fb5, 0x4fd07a, 0xa080f2], CSS = ['#c02f7c', '#2b7d3c', '#6a4bd0'], OUT = -900, FACE = 5.96, FRAME = new THREE.MeshBasicMaterial({ color: 0xf8f5ff, toneMapped: false }), CHIP = '#4a5578', PLAIN = 0xd6e4ff, named = (q) => !!(PLAY.NAMED && q && q.words && q.words.some((x) => PLAY.NAMED.test(x.text)));
 const CALM = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };

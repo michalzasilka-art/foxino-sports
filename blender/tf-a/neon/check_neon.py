@@ -25,7 +25,7 @@ tot = 0; small = 0
 for t in sys.argv[2:] or top:
     L = [(m, nm, P[i]) for m, P, I, nm in prims(t) for i in I]; T = np.array([x[2] for x in L]); n = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]); w = np.linalg.norm(n, axis=1); small += int((w < 1e-8).sum()); n = n / np.maximum(w, 1e-12)[:, None]; d = (n * T[:, 0]).sum(1); lo, hi = T.min(1), T.max(1); K = {}
     for i in range(len(L)):
-        for j in np.where((n @ n[i] > 0.9998) & (abs(T @ n[i] - d[i]).max(1) < 0.0012) & (lo < hi[i] + 1e-6).all(1) & (hi > lo[i] - 1e-6).all(1))[0]:
+        for j in np.where((n @ n[i] > 0.995) & (abs(T @ n[i] - d[i]).max(1) < 0.0030) & (lo < hi[i] + 1e-6).all(1) & (hi > lo[i] - 1e-6).all(1))[0]:
             if j <= i: continue
             u = np.cross(n[i], [1, 0, 0] if abs(n[i][0]) < 0.9 else [0, 1, 0]); u /= np.linalg.norm(u); v = np.cross(n[i], u); f = lambda X: [np.array([p @ u, p @ v]) for p in X]; a = clip(f(T[i]), f(T[j]))
             if a > 2e-5: k = (L[i][:2], L[j][:2]); K[k] = K.get(k, 0) + a
