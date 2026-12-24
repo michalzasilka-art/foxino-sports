@@ -16,13 +16,24 @@ const p = C.at(84, 1, C.wall(84, 1, 0) + 1, 0); K.add('rock-1', { ...p, color: 0
 const M = makeMoth(THREE, K.thing('moth', { colour: 0xa9efc6 })); scene.add(M.root);
 const T = traffic(THREE, K, C, { n: 24, len: L.len, low }); scene.add(T.root); K.done();
 ```
+Numbers with two lenses together (planet alone, without heroes, packed file, 12 places of the flight):
+
+| | goal | High | Low |
+|---|---|---|---|
+| triangles, heaviest place | 50,000 / 28,000 | 50,118 | 25,616 |
+| triangles, average | | 39,700 | 23,400 |
+| drawings for each lens, most | 60 | **74** (62 on average) | 57 |
+
+What High draws: moth 24 parts, walls 9, two talking vehicles 7 each, three rings 6. Cheapest way to 60: `talk: 1` in traffic (7 less) and the next gate only from 50 m on.
+Asset check in Blender (blender-asset-qa, 72 pieces): no faces in the same plane, nothing turned inside out. A few faces hidden between two blocks lie back to back (rocks, body of the moth), nobody sees them. It lists "no UV map" for every piece, that is on purpose (the kit has colours, no pictures; only `ring-face` has one), and parts that hang free in the air: hover pads, moons on the wings, the picture in its frame.
+
 Use the packed file (`models/neon.glb`): in the unpacked one every material is its own drawing. `K.add` stretches only to the sides (`s` leaves the height as it is), so take the pieces in their own size.
 
 ## Colours
 Tints that look good in this light: mint `a9efc6` · honey `ffb06a` · violet `9a6ce0` · rose `ff9ab8` · berry `c42a68` · rock `a84a80` and `7f4f9c` (calmer than the things one meets). Red and blue lines belong to VOLT and PIX: no red or blue vehicle. Mint is where one can go: roofs, wings and the ledge at the height of the flight. All other ledges and rock tops are pale rose, the ground is a pale mist that climbs up the walls: the way in the middle stays calm.
 Fixed second colours can be changed in `K.thing` with `colours: { 2: fur, cushion · 3: dark parts · 4: walls of the houses · 5: rims, lids · 7: the bright light · 8, 9: eyes }`. Turquoise (`F_Use`) is only where hands go.
 
-## The moth: 5,900 triangles, far and Low 1,500
+## The moth: 5,900 triangles in High and Low, far 1,500
 Plush collar, big shining eyes with lids, a small smile, feathery feelers, short fat legs. y = 0 is the middle of its body; standing on a floor it is 1.25 m over it. 7.5 m wide, 6.7 m long. `moth.js` moves all of it: fly, bend, look at a lamp, blink, hug, shake itself, sleep. Whoever wants to do it alone:
 | node | moves |
 |---|---|
@@ -43,7 +54,7 @@ Wheel and lever have exactly the measures of `wheel` and `lever` in `shared/futu
 |---|---|---|
 | `ring`, free inside 7.4 m, its middle = y 0 | the whole ring (swell it when one flies through), `ring-face` (one picture 3.7 × 1.2 m, it can be read from both sides) | the word stands over the ring, 6 m above its middle |
 | `spark` | | K.add; leads from ring to ring, 4 m apart |
-| `car` 3.5 m, `bus` 9.3 m, `lorry` 7.1 m, `snail` 4.6 m, y = 0 = middle | `…-lid-1/2` (x: 80° shut, 12° awake, -14° wide), `…-lid-3` (both mirrors, the other way round: -80° shut, -12° awake), `…-horn` (squash it), `lorry-cushion` (scale.y 0.6 … 1.15), `snail-stalk-1/2` | `traffic.js` does it. From behind they are alive too: eyes in the mirrors, rosy rear lamps, a smile |
+| `car` 3.5 m, `bus` 9.3 m, `lorry` 7.1 m, `snail` 4.6 m, y = 0 = middle | `…-lid-1/2` (x: 80° shut, 12° awake, -14° wide), `…-lid-3` (both mirrors, the other way round: -80° shut, -12° awake; not in the light form, so not in Low), `…-horn` (squash it), `lorry-cushion` (scale.y 0.6 … 1.15), `snail-stalk-1/2` | `traffic.js` does it. From behind they are alive too: eyes in the mirrors, rosy rear lamps, a smile |
 | `moon`, radius 10 m, scale it | `moon-asleep`, `moon-awake` (switch one off), `moon-smile` | the biggest lamp of the world: its face looks to -z |
 | `signal` | `signal-lid-1/2/3`: x 0 = open, the lamp shines, -80° = shut, it is out; 1 stop, 2 wait, 3 go | hangs over a crossing |
 
@@ -58,6 +69,6 @@ Wheel and lever have exactly the measures of `wheel` and `lever` in `shared/futu
 | floors | `K.floor` of the shared kit; the back of the moth is 0.60 over its middle, its wings are not for walking |
 
 ## What stands in the canyon
-`rock-1/2/3` (43, 56, 50 m, y 0 = height of the way, their foot is in the mist) · `shelf` (balcony, top y 0) · `arch` (26 m wide and 17 m high inside, over the way) · `house-1` stands, `house-2` hangs from y 0 · `light-moon`, `-cup`, `-note`, `-leaf`, `-fish`: pictures of light, 4 m, on a beam that reaches into the wall · `lanterns`: 36 m across the canyon · `mesa-1/2`: far away behind everything. All of them as instances with `K.add`.
+`rock-1/2/3` (33, 42, 29 m high, y 0 = height of the way; the foot gets thin at the lowest ledge and goes back into the wall, so put them at a wall and not on open ground) · `shelf` (balcony, top y 0) · `arch` (26 m wide and 17 m high inside, over the way) · `house-1` stands, `house-2` hangs from y 0 · `light-moon`, `-cup`, `-note`, `-leaf`, `-fish`: pictures of light, 4 m, on a beam that reaches into the wall · `lanterns`: 36 m across the canyon · `mesa-1/2`: far away behind everything. All of them as instances with `K.add`.
 
 Build: `bash go_neon.sh <work folder>`. Look: `see.py` (without a browser), `page_n.html` + `scenes_n.js` (in the light of the game, through `../planet5/serve5.cjs`).
