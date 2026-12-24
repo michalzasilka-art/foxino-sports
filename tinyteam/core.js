@@ -15,7 +15,7 @@ import { sfx, unlock, isMuted, setMuted } from '/penalty/sound.js';
 import { mergeGeometries } from '/penalty/lib/BufferGeometryUtils.js';
 import { ROOMS } from './rooms.js?v=3';
 import { makeWorld, MOVE } from './phys.js?v=1';
-import { makeInput, KEYS } from './input.js?v=2';
+import { makeInput, KEYS } from './input.js?v=3';
 import { makeNet } from './net.js?v=3';
 import { makeHud, makeRoomScreen, WHO, FACE, STAR, esc } from './ui.js?v=7';
 import { makeFigures } from './figs.js?v=3';
