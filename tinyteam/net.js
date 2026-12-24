@@ -15,7 +15,7 @@ const none = () => {};
 export function makeNet() {
   let peer = null, conn = null, chan = null, libs = null, last = 0, state = 'off', since = 0, dial = 0, gen = 0, till = 0; const sid = Math.random().toString(36).slice(2, 9);
   const N = { kind: '', host: false, code: '', name: '', other: '', on: { msg: none, open: none, quiet: none, back: none, lost: none, error: none, note: none, name: none },
-    get live() { return state === 'on' || state === 'quiet'; }, get state() { return state; }, get left() { return state === 'quiet' ? Math.max(0, WAIT - (performance.now() - since) / 1000) : WAIT; } };
+    get W() { return peer && peer.W; }, get live() { return state === 'on' || state === 'quiet'; }, get state() { return state; }, get left() { return state === 'quiet' ? Math.max(0, WAIT - (performance.now() - since) / 1000) : WAIT; } };
   const load = (src) => new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
   N.libs = () => libs || (libs = Promise.all([window.Peer ? 0 : load('https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js'), window.qrcode ? 0 : load('https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js')]).catch((e) => { libs = null; throw e; }));
   const put = (m) => { if (N.kind === 'party') MP.send(m); else if (N.kind === 'local') { if (chan) chan.postMessage({ from: sid, m }); } else { try { if (conn && conn.open) conn.send(m); } catch (e) { /* the quiet clock sees it */ } } };
