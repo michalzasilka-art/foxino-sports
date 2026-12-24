@@ -8,7 +8,7 @@
 // The place is in workshop.js, the test player in tests/bot-p6.js.
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { place, load, COL, PLACES as P0, jellyBeat } from './workshop.js?v=3';
-import { makeLost } from '../lost.js?v=11';
+import { makeLost } from '../lost.js?v=12';
 import { plainLight } from '/shared/future/gatekit.js?v=3';
 import { makeGuide } from '/shared/future/guide.js?v=2';
 import { puffTo } from '/shared/future/mate.js?v=2';
@@ -16,7 +16,7 @@ import { makeBips } from '/shared/future/bips.js?v=1';
 import { makeTeacher } from '/shared/future/teach.js?v=2';
 import { SAVE, store } from '../save.js?v=2';
 import { says, faceKey, noNudge } from './calm.js?v=1';
-import { askHtml, giveOf, showRight, sayAsk, fits, makeTags } from '/shared/future/tasktags.js?v=2';
+import { askHtml, giveOf, showRight, sayAsk, fits, makeTags } from '/shared/future/tasktags.js?v=3';
 import { show } from '/shared/future/show.js?v=2';
 import { makeFilms, loadFilms } from './workshopfilm.js?v=5';
 import { makeWords, LACE, BUTTON, LAMP } from './workshopwords.js?v=7';
