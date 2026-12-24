@@ -1,5 +1,5 @@
 // FUTURE KIT · THE TEACHER (Coder 5, 24 Dec 2026): the first minute of somebody who has never played. ONE thing to do, ONE place to look at, ONE button that is lit.
-//   import { makeTeacher } from '/shared/future/teach.js?v=1';
+//   import { makeTeacher } from '/shared/future/teach.js?v=2';
 //   build:  D.teach = makeTeacher(G, { id: 'l1', key: SAVE.taught, store, begin(first) { if (first) D.teach.teach('solo', STEPS); } });
 //   start:  D.teach.start();        draw:  D.teach.draw(rdt);        end:  D.teach.stop();
 //   STEPS = [ { say: 'Drag to walk', keys: 'Walk', show: 'stick' },
@@ -13,13 +13,15 @@
 //   show   'stick' | 'jump' | 'power' | 'grab' | 'swap': the hand shows it, that button glows, all others are pale. On a computer the key as a picture.   hold: true = he must keep it down (the hand goes down and stays)
 //   at     where to go: a place, a thing (with .pos) or a function. An arrow of light runs there from his feet, a big one jumps over the place, and when it is out of the picture one at the edge points to it.   spot: true = a ring and a column of light on the floor
 //   mark: true = the big arrow stays over the place while the button glows
-//   near   so close is "there" (2 m).   ready: () => true = he can press now (instead of near).   way: [[x, z], …] = points one passes on the way (doors)
+//   near   so close is "there" (2 m; a function too).   ready: () => true = he can press now (instead of near).   way: [[x, z], …] = points one passes on the way (doors)
 //   done   () => true. Without it: he has walked 1.5 m (stick), he is there (at), he is the other one (swap), secs are over
 //   back   () => true = he lost it: the step before comes again      skip: () => true = not needed any more      after = so many seconds of quiet before it (a big word is up)
 //   from   'a' | 'b' = this one says it (face and name, until he is there)     read: true = a mouth, he reads it to the other one     listen: true = an ear     pic = a small picture (html)
 //   who    ALONE: whose step it is ('a'). When he is the other one just now, the teacher first shows the hand on the face.      late = so many seconds he has to find it himself, before the arrows come
 // T.teach('a' | 'b', steps, end)  one list for each of two players          T.teach('solo', steps, end)  one list for both heroes, ALONE
 // T.need('b')  ALONE, later in the game: show him how to be the other one, only the first time in his life (null = no longer)      T.on = he teaches just now       T.stop()
+// LOST: who gets nowhere for 20 s in any later job (no points, no wrong answer, nothing taken, no step nearer to the goal) sees the big arrow, the way and the hand again, on every planet, not only on the first visit. Words and cards stay as they are; it is gone as soon as he gets on.
+//   By itself it uses the goal of guide.js (makeGuide), so a planet that has yellow arrows needs nothing.   again: (w) => step | null = the job of just now as a step, with the button too ({ at, near, show, mark }); undefined = take the goal of guide.js      air: true = the place is not on the floor (no way there, only the big arrow)
 // After 6 s without a step forward the hand shows it again. While he teaches, the cards, the words over the half and the bar with the time step back (class "tc"); the level keeps its clock still by itself.
 // over: () => true = he also speaks while the level holds the lens (G.wide, G.quiet), for example in a flight
 // side: { group: (w) => Object3D, world: (w, v) => v, flat: (w, v) => v } for a floor with two sides (flip.js): the places of the steps are flat ones, the arrows belong to that side
@@ -30,7 +32,7 @@ import { INK, FONT, GLASS, USE, KEY, sheet } from './glass.js?v=1';
 import { NAME, FACE, named } from './heroes.js?v=1';
 import { host } from './host.js?v=1';
 
-const AGAIN = 6, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a = 0, b = 1) => (v < a ? a : v > b ? b : v), sm = (t) => { t = cl(t); return t * t * (3 - 2 * t); }, NUM = 18, RIM = 0xf08a00;
+const AGAIN = 6, LOST = 20, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a = 0, b = 1) => (v < a ? a : v > b ? b : v), sm = (t) => { t = cl(t); return t * t * (3 - 2 * t); }, NUM = 18, RIM = 0xf08a00;
 const HAND = '<svg viewBox="0 0 64 76"><path d="M22 41V11a6.500 6.500 0 0 1 13 0v19l0-2a6 6 0 0 1 12 1v4a5.500 5.500 0 0 1 11 1v14c0 15-8 25-22 25-10 0-16-4-21-13L6 45c-3-6 4-11 9-6z" fill="#fff" stroke="#1c2350" stroke-width="4" stroke-linejoin="round"/><path d="M35 30v9M47 33v7" fill="none" stroke="#1c2350" stroke-width="3" stroke-linecap="round"/></svg>';   // (the tip of the finger is at 28.5, 5)
 const MOUTH = '<svg viewBox="0 0 48 48"><path d="M5 22c6-9 13-10 19-6 6-4 13-3 19 6-5 11-12 16-19 16S10 33 5 22z" fill="#ff5a7a" stroke="#1c2350" stroke-width="3" stroke-linejoin="round"/><path d="M10 22c9-3 19-3 28 0-4 6-9 8-14 8s-10-2-14-8z" fill="#fff" stroke="#1c2350" stroke-width="2.500" stroke-linejoin="round"/></svg>';
 const EAR = '<svg viewBox="0 0 48 48"><path d="M14 20c0-9 6-14 13-14 8 0 13 6 13 13 0 8-7 10-9 15-2 6-5 9-10 8-4-1-5-4-5-7" fill="#ffd9b0" stroke="#1c2350" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M21 21c0-5 3-7 6-7 4 0 6 3 5 6-1 4-6 4-6 9" fill="none" stroke="#1c2350" stroke-width="3" stroke-linecap="round"/><path d="M8 14c-3 4-3 9 0 13M3 10c-5 6-5 15 0 21" transform="translate(4 0)" fill="none" stroke="#14d8ca" stroke-width="3.500" stroke-linecap="round"/></svg>';
@@ -96,7 +98,7 @@ export function makeTeacher(G, o = {}) {
     if (!on && show) { const k = show === 'stick' ? [...(K.walk || 'WASD')] : [show === 'swap' ? 'TAB' : K[show] || '']; caps = `<span class="${k.length > 1 ? 'caps' : 'one'} go${s.hold && ready ? ' hold' : ''}">${k.map((x) => `<kbd>${x === '.' ? '<svg viewBox="0 0 16 16"><circle cx="8" cy="10" r="3.4"/></svg>' : x === ',' ? '<svg viewBox="0 0 16 16"><path d="M8 5.400a3 3 0 0 0-1 5.800c0 1.200-.7 2.200-1.900 2.900l1 1.300c2.700-1.200 5-3.700 5-7a3 3 0 0 0-3.100-3z"/></svg>' : x}</kbd>`).join('')}</span>`; }
     return `${face ? `<em style="background-image:url(${FACE[face]});--tc:var(--w${face}, #2a62f0)"></em>` : own && (s.read || s.listen) ? `<span class="ico">${s.read ? MOUTH : EAR}</span>` : ''}${(own && q && q.pic) || s.pic || ''}<span style="min-width:0">${tag ? `<small>${tag}</small>` : ''}${text(t)}</span>${caps}`; }
   const lit = (w, k) => set(w, 'lit', k || '', (v) => { const u = ui()[w]; for (const n of LIT) if (u[n]) u[n].classList.toggle('tc-lit', n === v); });
-  function off(w) { set(w, 'on', false, (v) => { H[w].el.classList.remove('on'); ui()[w].el.classList.remove('tc'); }); lit(w, null); set(w, 'html', '', () => { H[w].line.hidden = true; }); W3[w].hide(); }
+  function off(w) { set(w, 'on', false, () => H[w].el.classList.remove('on')); set(w, 'tc', false, () => ui()[w].el.classList.remove('tc')); lit(w, null); set(w, 'html', '', () => { H[w].line.hidden = true; }); W3[w].hide(); }
   const next = (l, n = 1) => { l.i = Math.max(0, l.i + n); l.t = l.idle = l.run = l.ok = l.stay = 0; l.best = 1e9; l.at = null; l.tried = l.was = false; };
   function lane(l, rdt) {
     let s; while ((s = l.steps[l.i]) && l.t === 0 && s.skip && s.skip()) next(l); if (!s) { lanes.splice(lanes.indexOf(l), 1); if (l.end) l.end(); return null; }
@@ -104,33 +106,43 @@ export function makeTeacher(G, o = {}) {
     const v = Math.hypot(p.vel.x, p.vel.z), moving = v > 0.6 && !p.pull; l.t += rdt; l.idle += rdt; if (moving) { l.run += v * rdt; l.tried = true; }
     if (l.ok) { if ((l.ok -= rdt) <= 0) { l.ok = 0; if (s.swap && s !== l.steps[l.i]) { l.s = null; l.t = 0; } else next(l); } return { l, s, w, p, ok: true }; }
     if (s.back && s.back()) { next(l, -1); return { l, s, w, p, quiet: true }; }
-    const a = placeOf(s.at), d = a ? Math.hypot(a.x - p.pos.x, a.z - p.pos.z) + Math.max(0, Math.abs(a.y - p.pos.y) - 1.5) : 0, there = !!(s.ready ? s.ready() : !a || d < (s.near || 2)), ready = there || l.stay > 0; l.stay = there ? 0.35 : Math.max(0, (l.stay || 0) - rdt);   /* (he runs past it: the button does not flicker) */ if (d < l.best - 0.5) { l.best = d; l.idle = 0; } if (ready !== l.was) { l.was = ready; l.idle = 0; }
+    const a = placeOf(s.at), d = a ? Math.hypot(a.x - p.pos.x, a.z - p.pos.z) + Math.max(0, Math.abs(a.y - p.pos.y) - 1.5) : 0, there = !!(s.ready ? s.ready() : !a || d < ((typeof s.near === 'function' ? s.near() : s.near) || 2)), ready = there || l.stay > 0; l.stay = there ? 0.35 : Math.max(0, (l.stay || 0) - rdt);   /* (he runs past it: the button does not flicker) */ if (d < l.best - 0.5) { l.best = d; l.idle = 0; } if (ready !== l.was) { l.was = ready; l.idle = 0; }
     const done = s.done ? s.done() : s.secs ? l.t > s.secs + (s.after || 0) : s.show === 'stick' ? l.run > 1.5 : s.show === 'swap' ? G.active !== l.from : a ? ready : false; if (s.show === 'swap' && l.from == null) l.from = w;
     if (done && (l.t > (s.min || 0))) { l.from = null; if (s.secs || l.t < 0.1) next(l); else { l.ok = 0.5; sound('found', l.i); } return { l, s, w, p, ok: true, a }; }
     return { l, s, w, p, a, ready, moving, quiet: l.t < (s.after || 0) };
   }
+  // lost for LOST seconds: the job of just now is shown as a step without words
+  const hunt = { a: { t: 0 }, b: { t: 0 } }, can = Q.get('teach') !== '0' && (Q.get('fast') !== '1' || Q.get('teach') === '1'); let look = 0;
+  const job = (w) => { const s = o.again && o.again(w); if (s !== undefined) return s; const f = G.guideGoal, g = f && f(w); return g ? { at: () => { const q = f(w); return q && { x: q.x, y: G.P[w].pos.y, z: q.z }; }, near: (g.stop || 0.8) + 0.6, mark: true } : null; };
+  function lost(rdt) {
+    if (!can) return; look -= rdt; const on = !lanes.some((l) => !l.hint) && G.playing && !G.S.film; for (const w of ['a', 'b']) { const h = hunt[w], p = G.P[w], S = G.S, L = lanes.find((l) => l.hint && l.for === w), c = p && p.carry; if (!on || !p || !G.moves(w) || p.out) { h.t = 0; h.k = ''; if (L) lanes.splice(lanes.indexOf(L), 1); continue; }
+      const k = [S.points, S.asked, S.err, S.n, c ? c.id || 1 : ''].join('|'); if (k !== h.k) { h.k = k; h.t = 0; h.best = 1e9; if (L) lanes.splice(lanes.indexOf(L), 1); continue; } h.t += rdt; if (look > 0 && h.t < LOST) continue;
+      const s = L ? null : job(w), a = s && placeOf(s.at), d = a ? Math.hypot(a.x - p.pos.x, a.z - p.pos.z) : 0; if (!L) { if (!s) { h.t = 0; continue; } if (a && d < (h.best ?? 1e9) - 1.5) { if (h.best < 1e8) h.t = 0; h.best = d; } if (h.t > LOST) { h.t = 0; h.best = 1e9; lanes.push({ w: G.mode === 'solo' ? 'solo' : w, for: w, hint: true, steps: [{ ...s, who: w, done: s.done || (() => false) }], end: null, i: 0, t: 0, idle: 0, run: 0, ok: 0, best: 1e9, s: null, from: null }); } }
+      else if (h.t > LOST) { h.t = LOST; lanes.splice(lanes.indexOf(L), 1); } }   // (the job may be another one now: looked at anew)
+    if (look <= 0) look = 0.5;
+  }
   const views = () => { const h = host(); return (h && h.view && h.view()) || []; };
   Object.assign(T, {
-    teach(w, steps, end = null) { const old = lanes.findIndex((l) => l.w === w); if (old >= 0) lanes.splice(old, 1); lanes.push({ w, steps, end, i: 0, t: 0, idle: 0, run: 0, ok: 0, best: 1e9, s: null, from: null }); T.on = true; return T; },
+    teach(w, steps, end = null) { for (let i = lanes.length - 1; i >= 0; i--) if (lanes[i].w === w || lanes[i].hint) lanes.splice(i, 1); lanes.push({ w, steps, end, i: 0, t: 0, idle: 0, run: 0, ok: 0, best: 1e9, s: null, from: null }); T.on = true; return T; },
     // in start: the host says for both whether this is the first visit (an event, so a page that is loaded anew knows it too). A guest who is new himself at least learns to walk
     start() { if (G.host) G.emit('_new', { on: isNew() }); },
-    need(w) { if (!w) { const i = lanes.findIndex((l) => l.need); if (i >= 0) lanes.splice(i, 1); return; } if (G.mode !== 'solo' || G.active === w || known().swap || Q.get('fast') === '1' || lanes.length) return; T.teach('solo', [{ ...SWAP(w), who: G.active }], () => know('swap')); lanes[lanes.length - 1].need = true; },
+    need(w) { if (!w) { const i = lanes.findIndex((l) => l.need); if (i >= 0) lanes.splice(i, 1); return; } if (G.mode !== 'solo' || G.active === w || known().swap || Q.get('fast') === '1' || lanes.some((l) => !l.hint)) return; T.teach('solo', [{ ...SWAP(w), who: G.active }], () => know('swap')); lanes[lanes.length - 1].need = true; },
     learned() { know(o.id || 'game'); }, isNew,
     draw(rdt) {
-      const S = G.S, over = !!(o.over && o.over()), show = G.playing && !S.film && (over || (!S.wide && !G.quiet)), seen = { a: null, b: null }, V2 = show && lanes.length ? views() : []; if (show) for (const l of [...lanes]) { if (l.w !== 'solo' && !G.moves(l.w)) continue; const q = lane(l, Math.min(rdt, 0.1)); if (q) seen[q.w] = q; }
-      T.on = lanes.length > 0; set('a', 'body', T.on && show, (v) => document.body.classList.toggle('tc-on', v)); let litStick = false;
+      const S = G.S, over = !!(o.over && o.over()), shows = G.playing && !S.film && (over || !S.wide), show = shows && (over || !G.quiet), seen = { a: null, b: null }, V2 = (lost(rdt), shows && lanes.length) ? views() : []; if (shows) for (const l of [...lanes]) { if (!show && !l.hint) continue; if (l.w !== 'solo' && !G.moves(l.w)) continue; const q = lane(l, Math.min(rdt, 0.1)); if (q) seen[q.w] = q; }
+      T.on = lanes.some((l) => !l.hint); set('a', 'body', T.on && show, (v) => document.body.classList.toggle('tc-on', v)); let litStick = false;
       for (const w of ['a', 'b']) { const q = seen[w], h = H[w], view = V2.find((x) => x.who === w) || (over && V2[0]); if (!q || !view) { off(w); continue; }
-        const { l, s, a, ready, moving } = q, U = ui()[w], box = U.el, on = touch(); set(w, 'on', true, () => { h.el.classList.add('on'); U.el.classList.add('tc'); }); const B = `${box.offsetLeft},${box.offsetTop},${box.offsetWidth},${box.offsetHeight}`; set(w, 'box', B, () => Object.assign(h.el.style, { left: `${box.offsetLeft}px`, top: `${box.offsetTop}px`, width: `${box.offsetWidth}px`, height: `${box.offsetHeight}px` }));
-        const text = q.quiet ? '' : q.ok ? h.last.html0 || '' : html(s, ready, w); if (!q.ok) h.last.html0 = text; set(w, 'html', q.ok && !s.secs ? 'ok' + text : text, () => { h.line.hidden = !text; h.line.innerHTML = q.ok && !s.secs ? text.replace(/<span class="(caps|one) go[^"]*">.*<\/span>$/, '') + TICK : text; h.line.classList.toggle('ok', !!q.ok && !s.secs); if (text && !q.ok) { h.line.classList.remove('new'); void h.line.offsetWidth; h.line.classList.add('new'); } });
+        const { l, s, a, ready, moving } = q, U = ui()[w], box = U.el, on = touch(); set(w, 'on', true, () => h.el.classList.add('on')); set(w, 'tc', !l.hint, (v) => U.el.classList.toggle('tc', v)); const B = `${box.offsetLeft},${box.offsetTop},${box.offsetWidth},${box.offsetHeight}`; set(w, 'box', B, () => Object.assign(h.el.style, { left: `${box.offsetLeft}px`, top: `${box.offsetTop}px`, width: `${box.offsetWidth}px`, height: `${box.offsetHeight}px` }));
+        const text = q.quiet || l.hint ? '' : q.ok ? h.last.html0 || '' : html(s, ready, w); if (!q.ok) h.last.html0 = text; set(w, 'html', q.ok && !s.secs ? 'ok' + text : text, () => { h.line.hidden = !text; h.line.innerHTML = q.ok && !s.secs ? text.replace(/<span class="(caps|one) go[^"]*">.*<\/span>$/, '') + TICK : text; h.line.classList.toggle('ok', !!q.ok && !s.secs); if (text && !q.ok) { h.line.classList.remove('new'); void h.line.offsetWidth; h.line.classList.add('new'); } });
         // the hand: on the stick until he walks, on the button as soon as he can press it, and again after 6 s without a step forward
-        const live = !q.ok && !q.quiet, stk = live && !moving && (s.show === 'stick' ? !l.tried || l.idle > AGAIN : !!a && !ready && l.idle > AGAIN), btn = live && ready && LIT.includes(s.show) ? s.show : null, hand = stk ? 'stick' : btn; lit(w, btn); if (on && live && (s.show === 'stick' || stk)) litStick = true;
+        const live = !q.ok && !q.quiet, stk = live && !moving && (s.show === 'stick' ? l.hint || !l.tried || l.idle > AGAIN : !!a && !ready && (l.hint || l.idle > AGAIN)), btn = live && ready && LIT.includes(s.show) ? s.show : null, hand = stk ? 'stick' : btn; lit(w, btn); if (on && live && (s.show === 'stick' || stk)) litStick = true;
         const target = !on || !hand ? null : hand === 'stick' ? stick() : U[hand]; let at = null; if (target) { const r = target.getBoundingClientRect(); at = [Math.round(r.left + r.width / 2 - box.offsetLeft), Math.round(r.top + r.height / 2 - box.offsetTop)]; } set(w, 'hand', target ? hand + at + !!s.hold : '', (v) => { h.hand.className = `hand ${hand === 'stick' ? 'stick' : s.hold ? 'tap hold' : 'tap'} ${v ? 'on' : ''}`; if (at) h.hand.style.transform = `translate(${at[0]}px, ${at[1]}px)`; });
         // the way there
-        const go = live && a && l.t > (s.late || 0), eye = o.side ? o.side.flat(w, v4.copy(view.cam.position)) : view.cam.position; W3[w].draw(rdt, q.p.pos, go ? a : null, s.way, !!go && (!ready || !!s.mark), !!go && (!!s.mark || !(ready && s.show)), !!go && !!s.spot, eye); let side = null;
+        const go = live && a && l.t > (s.late || 0), eye = o.side ? o.side.flat(w, v4.copy(view.cam.position)) : view.cam.position; W3[w].draw(rdt, q.p.pos, go ? a : null, s.way, !!go && !s.air && (!ready || !!s.mark), !!go && (!!s.mark || !(ready && s.show)), !!go && !!s.spot, eye); let side = null;
         if (go && !ready) { v3.set(a.x, a.y + 0.8, a.z); if (o.side) o.side.world(w, v3); v3.project(view.cam); const back = v3.z > 1, W0 = box.offsetWidth, H0 = box.offsetHeight; let x = (back ? -v3.x : v3.x), y = (back ? -Math.abs(v3.y) - 1 : v3.y); if (back || Math.abs(x) > 0.94 || Math.abs(y) > 0.94) { const k = 1 / Math.max(Math.abs(x) / (1 - 90 / W0), Math.abs(y) / 0.42, 1e-3); x *= Math.min(1, k); y *= Math.min(1, k); side = [Math.round((x + 1) / 2 * W0), Math.round((1 - y) / 2 * H0), Math.round(Math.atan2(-y * H0, x * W0) * 57.3 / 4) * 4]; } }
         set(w, 'edge', side ? side.join() : '', (v) => { h.edge.classList.toggle('on', !!v); if (side) h.edge.style.transform = `translate(${side[0]}px, ${side[1]}px) rotate(${side[2]}deg)`; }); }
       set('a', 'stick', litStick, (v) => { const e = stick(); if (e) e.classList.toggle('tc-lit', v); }); },
-    stop() { lanes.length = 0; T.on = false; for (const w of ['a', 'b']) off(w); document.body.classList.remove('tc-on'); const e = stick(); if (e) e.classList.remove('tc-lit'); R.remove(); },
+    stop() { lanes.length = 0; T.on = false; G.guideGoal = null; for (const w of ['a', 'b']) off(w); document.body.classList.remove('tc-on'); const e = stick(); if (e) e.classList.remove('tc-lit'); R.remove(); },
   });
   G.on('_new', ({ on }) => { T.first = on; if (o.begin) o.begin(on); if (!on && G.mode === 'room' && !G.host && isNew()) T.teach(G.me, [{ say: 'Drag to walk', keys: 'Walk', show: 'stick' }], () => T.learned()); });
   return (G.teacher = T);

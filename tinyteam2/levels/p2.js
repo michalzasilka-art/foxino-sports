@@ -12,11 +12,11 @@ import * as FUTURE from '/shared/future/future.js?v=1';
 import { place, load, laneY, LOOK, PLACES as P0, F1, F2, Z0, USE, WAY } from './zipland.js?v=6';
 import { makeLost } from '../lost.js?v=11';
 import { kitGate, plainLight } from '/shared/future/gatekit.js?v=2';
-import { makeGuide } from '/shared/future/guide.js?v=1';
+import { makeGuide } from '/shared/future/guide.js?v=2';
 import { makeBips } from '/shared/future/bips.js?v=1';
 import { makeLife } from './zipalive.js?v=5';
 import { makeFilms } from './zipfilm.js?v=7';
-import { teach2 } from './p2teach.js?v=1';
+import { teach2 } from './p2teach.js?v=2';
 import { makeAlone } from './p2alone.js?v=1';
 import { makeLazy, tipGate } from '/shared/future/mate.js?v=1';
 const P2low = (G, w) => G.P[w].pos.y < 4.7 && G.P[w].pos.z < 57.5 && G.P[w].pos.z > 46.5;
@@ -104,10 +104,10 @@ export default {
     const B = D.bips = makeBips({ scene: G.root, W: G.W, low: G.E.low, material: D.kit ? (k) => FUTURE.material(k === 'matt' ? 'soft' : k, { vertexColors: true, own: 1, keep: 1 }) : null });
     D.lost = makeLost(G, { places: P0.bips, points: [40, 20], secs: 5, van: P0.van, K: D.K, when: () => !D.go && ![1, 2].includes(D.race.state === 'off' ? 0 : D.race.state === 'over' ? 0 : 1) && !D.talk.some((k) => k.state === 'ask') && !D.calm && G.T > (D.calmT || 0) + 6, bip: (i) => B.figure({ size: 2, color: [0xff8f33, 0x2f9bf0, 0xff78b4, 0x47c46a, 0x8f6bff][i], top: ['lamp', 'cap', 'propeller', 'phones', 'spoon'][i], act: 'wait' }) });
     if (D.lost.show && D.calm) D.lost.show(false); D.teach = teach2(G, D); D.alone = makeAlone(G, D);
-    // alone, nothing new: after 20 s the teacher shows it once more, after 40 s the friend helps
-    { const mine = () => { const w = G.active, o = G.other(w), q = P2low(G, o); return D.step === 0 ? (D.pi === 0 && !D.grip[o] ? D.tg[w === 'a' ? 'gb' : 'ga'] : null) : D.step === 1 && !D.ready ? (w === 'a' ? ['wall0', 'wall1'].map((k) => D.tg[k]).find((t) => t.when()) : G.P.a.pos.z < 25 && D.tg.pool.until < G.T ? D.tg.pool : null) : D.step === 2 && !D.raft.on && !D.raft.done && q ? (D.tg[w === 'a' ? 'jet' : 'stairs'].until < G.T ? D.tg[w === 'a' ? 'jet' : 'stairs'] : null) : null; }, talk = () => D.talk.find((k) => k.state === 'ask');
+    // mine = what his ray should do now (the teacher shows it once more after 20 s without anything new). Alone after 40 s the friend helps
+    { const mine = D.mine = (w = G.active) => { const o = G.other(w), q = P2low(G, o); return D.step === 0 ? (D.pi === 0 && !D.grip[o] ? D.tg[w === 'a' ? 'gb' : 'ga'] : null) : D.step === 1 && !D.ready ? (w === 'a' ? ['wall0', 'wall1'].map((k) => D.tg[k]).find((t) => t.when()) : G.P.a.pos.z < 25 && D.tg.pool.until < G.T ? D.tg.pool : null) : D.step === 2 && !D.raft.on && !D.raft.done && q ? (D.tg[w === 'a' ? 'jet' : 'stairs'].until < G.T ? D.tg[w === 'a' ? 'jet' : 'stairs'] : null) : null; }, talk = () => D.talk.find((k) => k.state === 'ask');
       D.lazy = makeLazy(G, () => (D.go || D.over || D.raft.on || D.duel.on || ['count', 'run'].includes(D.race.state) ? null : [D.said.step, G.S.points, G.S.err, G.active, D.talk.map((k) => k.tries), D.g.map((g) => g.tries), D.hold.a, D.hold.b, Math.floor((D.most = Math.max(D.most || 0, G.P[G.active].pos.z)) / 6)].join()), [
-        [20, () => { if (talk()) return G.say(G.active, 'Stand on what fits!', 2400); if (D.g.some((g) => g.state === 'ask' && !g.away)) return G.say(G.active, 'Run through the right door!', 2400); D.teach.again(mine(), this.goal(G, G.active, true)); }],
+        [20, () => { if (talk()) return G.say(G.active, 'Stand on what fits!', 2400); if (D.g.some((g) => g.state === 'ask' && !g.away)) return G.say(G.active, 'Run through the right door!', 2400); }],
         [40, () => { const k = talk(), t = mine(); if (k) { const b = k.B[k.s].find((b) => b.on && !pairOk(k.q, k.reader, k.p, b.p)); if (b) G.emit('talk' + k.i, { k: 'help', d: b.j }); return; } if (tipGate(G, D.g)) return; if (t) G.emit('do', { id: t.id }); }]]); }
     this.duel(G); D.beam = Object.fromEntries(WHO.map((w) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.09, 1, 10, 1, true).rotateX(PI / 2).translate(0, 0, 0.5), new THREE.MeshBasicMaterial({ color: w === 'a' ? 0xffa640 : 0x9fdcff, transparent: true, opacity: 0.75, depthWrite: false, blending: THREE.AdditiveBlending })); m.visible = false; m.userData.noCast = true; G.add(m); return [w, m]; }));
     D.guide = makeGuide(G, { area: () => 'c', links: {}, goal: (w) => this.goal(G, w) });
@@ -196,7 +196,7 @@ export default {
     if (D.step === 3) return say('Go to the start!', 'Go to the start!', 'THE RACE'); return say(null, null);
   },
   // where the arrows show him the way
-  goal(G, w, raw) { const D = G.data; if (D.teach.on && !raw) return null; const s = SIDE[w], p = G.P[w].pos, to = (x, z, stop = 0.8) => ({ x, z, in: 'c', stop }); if (D.go || ['count', 'run'].includes(D.race.state) || D.raft.on || D.talk.some((k) => k.state === 'ask')) return null; if (D.ready) { const r = D.ring(w); return to(r.x, r.z, 0.7); }
+  goal(G, w) { const D = G.data; if (D.teach.on) return null; const s = SIDE[w], p = G.P[w].pos, to = (x, z, stop = 0.8) => ({ x, z, in: 'c', stop }); if (D.go || ['count', 'run'].includes(D.race.state) || D.raft.on || D.talk.some((k) => k.state === 'ask')) return null; if (D.ready) { const r = D.ring(w); return to(r.x, r.z, 0.7); }
     if (D.step === 0) return to(s * 3.4, 0.6); if (D.step === 1) return p.z < 13 ? to(s * 8.5, 14.6, 0.3) : p.z < 25 && (w === 'a' ? D.tg.pool.until > G.T : !D.tg['wall' + (p.z < 18 ? 0 : 1)].when()) ? to(s * 8.5, 26.4) : p.z > 25 ? to(s * 9.2, 27.6, 1.4) : null;
     if (D.step === 2) { if (p.z < 38) return to(s * 7.5, 40, 0.2); if (p.z < 50) return to(s * 8.5, 50.2, 0.4); if (p.y < 4.7 && p.z < 57.5) return null; if (p.z > 54.6 && !D.g[0].open) return to(s * 2, 59, 1); if (D.g[0].open && !D.raft.done) return to(0, 66.5, 0.2); if (D.raft.done) return p.z < 102 ? to(s * 7, 103, 0.3) : to((p.x > 0 ? 1 : -1) * 9.2, 107.6, 1.4); return null; }
     if (D.step === 3) return p.x * s < 3 ? to(s * 7, 102.8, 0.2) : to(s * 7.5, 113, 0.2); if (D.step === 4 && !D.g[1].open) return to(s * 2, P0.gates[1].z - 3, 1); return null; },
