@@ -22,7 +22,7 @@ export function makeFilms(G, D) {
   const ONE_UP = [[0, [-14, 2.8, -92], [-8, 9, -56], 52], [1.7, [-7, 3.8, -93], [-3, 16, -40], 58], [4.6, [0, 7.6, -94], [0, 20.2, -26], 61]];
   F.first = () => { if (SEEN || (FAST && !FILM)) return false; SEEN = true; let down = false; const at = new THREE.Vector3(0, 0, -62), f = { secs: 4.6, t: 0, t0: 0, at, start() {}, play(t, dt, cam, as) {
       if (van) { const u = sm(t / 2.1); van.root.visible = true; van.far(false); van.fly = t < 1.7 ? 1 : 0; van.gas = t < 1.6 ? 0.7 : 0; van.mood = t > 2 ? 'wow' : 'happy'; van.root.position.set(park.x - 12 * (1 - u), park.y + 7 * (1 - u) ** 1.5, park.z - 22 * (1 - u)); van.root.rotation.set(0, P0.van.yaw + 0.5 * (1 - u), 0); van.update(dt, t); if (t > 2.05 && !down) { down = true; G.snd.play('slap', 0, { rate: 0.7 }); } } lens(ONE, t, cam, as, ONE_UP); } };
-    G.S.film = f; G.HUD.show(false); dispatchEvent(new Event('resize')); for (const w of WHO) G.freeze(w, true); G.big("GIANT'S WORKSHOP", 'Shh, he is sleeping! Climb up to the cord of his lamp.', 3600); G.snd.play('whistle'); F.on = f; return true; };
+    G.S.film = f; G.HUD.show(false); dispatchEvent(new Event('resize')); for (const w of WHO) G.freeze(w, true); G.big("GIANT'S WORKSHOP", 'Shh! He sleeps. Go up!', 3600); G.snd.play('whistle'); F.on = f; return true; };
 
   // ---------- one short look: how high they are. Both stand still, nothing of the time is lost
   const SHOTS = {

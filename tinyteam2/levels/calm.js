@@ -8,4 +8,6 @@ export const says = (w, text) => { put(); return `<i class="cm-f" style="backgro
 // a second, smaller line in a card: what to press
 export const small = (t) => { put(); return `<span class="cm-s">${t}</span>`; };
 let last = 0, timer = 0;
-export function faceKey(G, on) { if (on || G.mode !== 'solo') { if (timer) last = 0; return; } put(); last = performance.now(); if (timer) return; document.body.classList.add('cm-one'); timer = setInterval(() => { if (performance.now() - last < 500) return; clearInterval(timer); timer = 0; document.body.classList.remove('cm-one'); }, 120); }
+// ALONE nobody has to change over only to read (the partner says the question): the face does not shine because he has got a card
+export const noNudge = (G) => { if (G.mode === 'solo') for (const w of ['a', 'b']) G.HUD.nudge(w, false); };
+export function faceKey(G, on) { if (on || G.mode !== 'solo') { if (timer) last = 0; return; } noNudge(G); put(); last = performance.now(); if (timer) return; document.body.classList.add('cm-one'); timer = setInterval(() => { if (performance.now() - last < 500) return; clearInterval(timer); timer = 0; document.body.classList.remove('cm-one'); }, 120); }

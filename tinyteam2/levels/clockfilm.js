@@ -23,7 +23,7 @@ export function makeFilms(G, D) {
   const ONE = [[0, [-9, 4, -85], [3, 2, -62], 48], [1.9, [-6, 5, -78], [0, 4, -36], 52], [5, [3.4, 7.6, -13], [0, 8.4, 6], 56]], ONE_UP = [[0, [-8, 4, -86], [4, 3, -62], 56], [1.9, [-5, 6, -80], [0, 5, -36], 58], [5, [2.4, 7.6, -17], [0, 7.6, 6], 60]];
   F.first = () => { if (SEEN || (FAST && !FILM)) return false; SEEN = true; let down = false; const at = new THREE.Vector3(0, 0, -54), f = { secs: 5, t: 0, t0: 0, at, start() {}, play(t, dt, cam, as) {
       if (van) { const u = sm(t / 2.1); van.root.visible = true; van.far(false); van.fly = t < 1.7 ? 1 : 0; van.gas = t < 1.6 ? 0.7 : 0; van.mood = t > 2 ? 'wow' : 'happy'; van.root.position.set(park.x - 12 * (1 - u), park.y + 7 * (1 - u) ** 1.5, park.z - 22 * (1 - u)); van.root.rotation.set(0, P0.van.yaw + 0.5 * (1 - u), 0); van.update(dt, t); if (t > 2.05 && !down) { down = true; G.snd.play('slap', 0, { rate: 0.7 }); } } if (t > 2.6) at.set(0, 4, 0); lens(ONE, t, cam, as, ONE_UP); } };
-    G.S.film = f; G.HUD.show(false); dispatchEvent(new Event('resize')); for (const w of WHO) G.freeze(w, true); G.big('THE GRUMPY CLOCKWORK', 'Time runs the wrong way round! Set him right.', 3800); G.snd.play('whistle'); F.on = f; return true; };
+    G.S.film = f; G.HUD.show(false); dispatchEvent(new Event('resize')); for (const w of WHO) G.freeze(w, true); G.big('THE GRUMPY CLOCKWORK', 'Make him happy!', 3800); G.snd.play('whistle'); F.on = f; return true; };
 
   // ---------- one short look. Both stand still, nothing of the time is lost
   // waking up: the lens lies behind the two on the floor. He bends down over them, the sun stands behind him (clocklight.js: dim) and his shadow falls on both; after four seconds he puts out his tongue
