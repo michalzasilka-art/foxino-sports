@@ -1,5 +1,6 @@
 // TINY TEAM 2 · choosing a planet (Coder 3, 24 Dec 2026, after Michal played on a phone: "choosing levels is chaotic"). One planet at a time, big in the middle, the van with the two parked beside it, one PLAY.
 // Left and right (big arrows, a swipe, the arrow keys, a dot below) and the van flies by itself along the one road to the next planet, in about a second. The next new planet is chosen already. Nothing else is in the picture.
+// Only the chosen planet lives (planetlife.js: it smokes, breathes, blinks …): every planet has its own clock, and the clocks of the neighbours stand. Three stars = a small golden ring round the planet. One soft note for every arrow, higher from planet to planet, and nothing else.
 //   const M = await makeMap({ E, levels, low, onPlay, onTap, onGo, snd, DAY, figs });
 //     levels: [{ id, name, need, level: { sky, does } }] (does = one short line: what one does there; need = stars it asks for) · onPlay(id) only on the host · onTap(): somebody touched PLAY (= jump of this device)
 //     onGo(n): the guest touched an arrow or a dot: send n to the host, who calls M.go(n) · DAY = the light (future.js) · figs = the two (else window.TT.FIG)
@@ -11,6 +12,7 @@ import { makeBlobs } from '/sports/toy/toykit.js?v=4';
 import { WAY, material, LIGHT } from '/shared/future/future.js?v=1';
 import { CSS as GLASS } from '/shared/future/glass.js?v=1';
 import { loadPlanets } from './planets.js?v=3';
+import { planetLife, starRings } from './planetlife.js?v=1';
 import './days.js?v=3';
 import { makeJets } from '/shared/future/jets.js?v=1';
 import { PAIR } from '/shared/future/heroes.js?v=1';
@@ -48,8 +50,9 @@ export async function makeMap({ E, levels = [], low = E.low, onPlay = () => {}, 
 
   // ---------- the planets, the road of small lights, the van with its lines of light
   const planets = LV.map((l) => { const p = SP.planet(l.id); p.root.rotation.y = l.id === 'l1' ? 0.42 : 0; p.root.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.userData.noCast = true; } }); root.add(p.root); return p; });
+  const clock = LV.map(() => 0), rings = starRings(LV.map((l) => l.id), { low }), grow = LV.map(() => 1); let seen = false; root.add(rings.mesh);
   const van = SP.van(), VAN = { x: 0, y: 0, z: 0, yaw: PARKS.tall.yaw }; root.add(van.root); const lines = [0xffd2a0, 0xb8dcff].map((color) => { const l = SP.line({ width: 0.5, color, secs: 0.9, n: low ? 22 : 34 }); root.add(l.mesh); return l; }), JT = makeJets(root, { low }), TH = V(), blobs = makeBlobs(root, 1, { opacity: 0.4, color: 0x4a4f9a });
-  const EACH = 9, roadM = new THREE.InstancedMesh(new THREE.SphereGeometry(0.24, low ? 7 : 10, low ? 5 : 7), new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }), Math.max(1, (N - 1) * EACH)); roadM.name = 'road'; roadM.frustumCulled = false; roadM.userData.noCast = true; for (let i = 0; i < roadM.count; i++) roadM.setColorAt(i, new THREE.Color(0xffffff)); root.add(roadM);
+  const EACH = 9, roadM = new THREE.InstancedMesh(new THREE.SphereGeometry(0.24, low ? 6 : 10, low ? 4 : 7), new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }), Math.max(1, (N - 1) * EACH)); roadM.name = 'road'; roadM.frustumCulled = false; roadM.userData.noCast = true; for (let i = 0; i < roadM.count; i++) roadM.setColorAt(i, new THREE.Color(0xffffff)); root.add(roadM);
 
   // ---------- the page's part: two arrows, one card, eight dots
   if (!document.getElementById('ttmCss')) { const s = document.createElement('style'); s.id = 'ttmCss'; s.textContent = CSS; document.head.appendChild(s); }
@@ -70,7 +73,7 @@ export async function makeMap({ E, levels = [], low = E.low, onPlay = () => {}, 
   }
 
   // ---------- flying to another planet, and PLAY
-  function go(n) { n = cl(Math.round(n), 0, N - 1); if (!shown || going || n === to) return false; const far = Math.abs(n - cur); fl = { from: cur, t: 0, secs: 0.95 + 0.14 * Math.max(0, far - 1), dir: n > cur ? 1 : -1 }; to = n; pips.a = pips.b = false; idle = 0; play('key', n, { vol: 0.42 }); drawCard(); return true; }   /* (every planet has its own soft note, higher and higher along the road) */
+  function go(n) { n = cl(Math.round(n), 0, N - 1); if (!shown || going || n === to) return false; const far = Math.abs(n - cur); fl = { from: cur, t: 0, secs: 0.95 + 0.14 * Math.max(0, far - 1), dir: n > cur ? 1 : -1 }; to = n; pips.a = pips.b = false; idle = 0; play('key', n, { vol: 0.36 }); drawCard(); return true; }   /* (every planet has its own soft note, higher and higher along the road) */
   function press(w) { if (going) return; if (!open(LV[to])) { play('no'); return; } play('press'); if (SAVE.mode === 'room') { pips[w] = !pips[w]; drawCard(); if (!(pips.a && pips.b)) return; } start(true); }
   function start(host) { going = { l: LV[to], t: 0, host }; held.a = held.b = true; auto = null; play('go'); card.classList.remove('on'); AR.l.classList.add('off'); AR.r.classList.add('off'); }
 
@@ -79,12 +82,13 @@ export async function makeMap({ E, levels = [], low = E.low, onPlay = () => {}, 
 
   const M = { root, LV, van, VAN, open, go, get near() { return shown && !fl && !auto ? LV[to] : null; }, get at() { return to; }, get going() { return going; }, get trip() { return fl ? LV[to].id : null; }, fly: (id) => go(LV.findIndex((l) => l.id === id)),
     show(o = {}) {
+      { const a = LV.findIndex((l) => l.id === o.at); if (a >= 0) grow[a] = o.stars && o.stars[o.at] >= 3 && !(SAVE.stars[o.at] >= 3) && seen ? 0 : 1; seen = true; }   /* (three stars for the first time: the ring comes now, before their eyes) */
       Object.assign(SAVE, { mode: o.mode || SAVE.mode, me: o.me || SAVE.me, stars: { ...(o.stars || {}) } }); SAVE.total = LV.reduce((s, l) => s + (SAVE.stars[l.id] || 0), 0); if (!root.parent) E.scene.add(root); if (DAY) DAY.open('galaxy'); planets.forEach((p, i) => { if (p.solve) p.solve(!!SAVE.stars[LV[i].id]); p.whole = !!p.close; });
       // he comes from a planet with stars: the van stands there for a moment and flies on to the next new one by itself
       const at = LV.findIndex((l) => l.id === o.at), fresh = (i) => i < N && open(LV[i]) && !SAVE.stars[LV[i].id]; let next = -1; for (let k = 0; k < N && next < 0; k++) { const i = (Math.max(0, at) + k) % N; if (fresh(i)) next = i; }
       const won = at >= 0 && SAVE.stars[o.at]; to = cur = at >= 0 && (won || next < 0) ? at : Math.max(0, next); auto = won && next >= 0 && next !== at ? { n: next, t: 0.8 } : null;
       fl = going = null; pips.a = pips.b = false; held.a = held.b = true; side.a = side.b = 1; idle = 0; tap = false; for (const l of lines) l.clear(); D.hidden = false; card.classList.add('on'); veil.style.opacity = 0; shown = true; aboard(true); van.S.fly = van.fly = 1; LIGHT.uCur.value = -99; drawCard(); size = ''; view(0); return M; },
-    hide() { if (shown) { aboard(false); if (DAY) DAY.close(); } shown = false; D.hidden = true; card.classList.remove('on'); root.removeFromParent(); if (snd && snd.loop) snd.loop('motor', false); },
+    hide() { if (shown) { aboard(false); if (DAY) DAY.close(); } shown = false; D.hidden = true; card.classList.remove('on'); root.removeFromParent(); },
     state() { return { i: to, p: (pips.a ? 1 : 0) + (pips.b ? 2 : 0), g: going ? 1 : 0 }; },
     apply(s) { if (!s || !shown) return; if (mine && s.i === mine.n) mine = null; if (!going && s.i !== to && !mine) go(s.i); const p = !!(s.p & 1) + 2 * !!(s.p & 2); if (p !== (pips.a ? 1 : 0) + (pips.b ? 2 : 0)) { pips.a = !!(s.p & 1); pips.b = !!(s.p & 2); if (p) play('press'); drawCard(); } if (s.g && !going) start(false); },
     update(dt, input) {
@@ -95,7 +99,7 @@ export async function makeMap({ E, levels = [], low = E.low, onPlay = () => {}, 
   const m4 = new THREE.Matrix4(), qt = new THREE.Quaternion(), st = V(), vt = V(), C = V(), L = V(), gold = new THREE.Color(WAY).lerp(new THREE.Color(0xffffff), 0.25), pale = new THREE.Color(0xc9d6ff); let F = [], Q = { d: 30, e: 0, x: 0, nx: 16 };
   const place = (u, out) => { const s = Math.abs(u), d = Math.sign(u), k = Math.min(1, s); return out.set(cur * STEP + d * (Q.nx * k + Math.max(0, s - 1) * Q.nx * 1.15), 0, -BACK * Math.pow(k, 1.3) - Math.max(0, s - 1) * 14); };
   // the free place beside or above the card: there the planet and the van stand, as big as they can. For every planet the lens is worked out from its own height: B = from .. to over its middle
-  const B = planets.map((p) => { const b = new THREE.Box3().setFromObject(p.near || p.root); return { lo: Math.max(-6, b.min.y), hi: Math.min(9.5, b.max.y) }; }), S0 = Math.sin(PITCH), C0 = Math.cos(PITCH); let PARK = PARKS.tall;
+  const B = planets.map((p) => { const b = new THREE.Box3().setFromObject(p.near || p.root); return { lo: Math.max(-6, b.min.y), hi: Math.min(9.5, b.max.y) }; }), lives = planets.map((p, i) => { const l = planetLife(LV[i].id, { low }); return l && l.join(p); }), S0 = Math.sin(PITCH), C0 = Math.cos(PITCH); let PARK = PARKS.tall;
   function fit() {
     const w = innerWidth, h = innerHeight, k = `${w}x${h}`; if (k === size) return; size = k; const wide = w / h >= 1.2, z = wide ? cl(Math.min(w / 3 / 320, h * 0.6 / 215), 1, 2.4) : cl(Math.min(w * 0.72 / 400, h / 800), 1, 1.7), m = wide ? Math.max(14, w * 0.03) : 0; D.style.setProperty('--z', z.toFixed(3)); D.style.setProperty('--m', `${m}px`); PARK = wide ? PARKS.wide : PARKS.tall;
     const W = wide ? w - 320 * z - m - 10 : w, top = wide ? 10 : 56, H = (wide ? h - 40 * z - 6 : h - 12 - 46 * z - (card.offsetHeight || 240) * z - 6) - top, f = h / (2 * Math.tan(FOV * PI / 360)), mid = h / 2 - (top + H / 2); D.style.setProperty('--c', `${W / 2}px`);
@@ -106,7 +110,7 @@ export async function makeMap({ E, levels = [], low = E.low, onPlay = () => {}, 
   const lens = (c) => { const i = Math.floor(cl(c, 0, N - 1)), a = F[i], b = F[Math.min(N - 1, i + 1)], k = c - i; return { d: lerp(a.d, b.d, k), e: lerp(a.e, b.e, k), x: lerp(a.x, b.x, k), nx: lerp(a.nx, b.nx, k) }; };
   function view(dt) {
     fit(); let b = 0, k = 0; if (fl) { fl.t += dt; k = cl(fl.t / fl.secs); cur = lerp(fl.from, to, sm(k)); b = sm(k / 0.22) * (1 - sm((k - 0.62) / 0.38)); if (k >= 1) { cur = to; fl = null; } } const dir = fl ? fl.dir : 0, X = cur * STEP; Q = lens(cur);
-    planets.forEach((p, i) => { const u = i - cur, s = Math.abs(u); p.root.visible = s < 1.6; if (!p.root.visible) return; place(u, p.root.position); p.root.position.y = Math.sin(T * 0.8 + i) * 0.12; p.close = p.whole || s < 0.5; p.update(dt, T); p.look(E.camera); });
+    planets.forEach((p, i) => { const u = i - cur, s = Math.abs(u); p.root.visible = s < 1.6; if (!p.root.visible) return; const t = clock[i] += dt * sm((0.6 - s) / 0.35); place(u, p.root.position); p.root.position.y = Math.sin(t * 0.8) * 0.12; p.close = p.whole || s < 0.5; p.update(dt, t); p.look(E.camera); if (lives[i] && s < 0.5) lives[i].update(t, van.root.position); if (SAVE.stars[LV[i].id] >= 3) { if (grow[i] < 1 && s < 0.5) grow[i] = Math.min(1, grow[i] + dt / 0.9); rings.set(i, p.root.position, t, grow[i]); } }); rings.done();
     { let n = 0; for (let i = 0; i < N - 1; i++) for (let j = 0; j < EACH; j++) { const u = i + (j + 0.5) / EACH - cur, s = Math.abs(u); if (s > 1.5) continue; place(u, vt); vt.y = -7.4 - 0.5 * Math.sin((j + 0.5) / EACH * PI); vt.z += 3; roadM.setMatrixAt(n, m4.compose(vt, qt, st.setScalar(1 + 0.25 * Math.sin(T * 4 - j * 0.7)))); roadM.setColorAt(n++, SAVE.stars[LV[i].id] ? gold : pale); } roadM.count = n; roadM.instanceMatrix.needsUpdate = true; roadM.instanceColor.needsUpdate = true; }
     // the van: parked beside the planet, looking at us; on the way she turns, rises and comes a little nearer
     let g = 0; if (going) { going.t += fl ? 0 : dt; g = sm(going.t / 0.7); veil.style.opacity = sm((going.t - 0.34) / 0.3).toFixed(3); if (going.host && going.t > 0.7) { going.host = false; onPlay(going.l.id); } }
@@ -115,7 +119,7 @@ export async function makeMap({ E, levels = [], low = E.low, onPlay = () => {}, 
     van.jets(JT, 1); JT.update(dt); for (const i of [0, 1]) { van.tail(i ? 1 : -1, TH); lines[i].add(TH.x, TH.y - 0.1, TH.z, dt, b); lines[i].update(dt, E.camera); } blobs.hide(0);
     // the lens looks straight at the chosen planet and is moved so that it stands in the free place
     const d = Q.d * (1 - 0.3 * g) * (1 + 0.06 * up), y0 = Q.e * C0, z0 = -Q.e * S0; L.set(X + Q.x, y0, z0); C.set(X + Q.x, y0 + d * S0, z0 + d * C0); E.cam(C, L, 30, FOV); E.snapCam(); if (E.focusAt) E.focusAt.set(X, 0, 0); E.focus = d; if (E.scene.fog) { E.scene.fog.near = d + 7; E.scene.fog.far = d + 78; }
-    if (snd && snd.loop) snd.loop('motor', b > 0.02 ? 0.10 + 0.22 * b : 0); if (DAY) DAY.update(dt, null);
+    if (DAY) DAY.update(dt, null);
   }
   return M;
 }
