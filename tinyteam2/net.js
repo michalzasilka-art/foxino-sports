@@ -8,7 +8,7 @@
 //   back(true) = he is back, but his page is new: the host opens the level again for both (the guest waits until it does)
 // Quiet: nothing was heard for 2.5 s (tunnel, screen locked). He has 45 s to come back (both dial again by themselves), then the partner counts as lost and the game goes on ALONE.
 import { MP } from '/sports/mp.js?v=3';
-import { makeWays } from '/shared/future/ways.js?v=1';
+import { makeWays } from '/shared/future/ways.js?v=2';
 import { NAME } from '/shared/future/heroes.js?v=1';
 const Q = new URLSearchParams(location.search), LOCAL = Q.get('net') === 'local', LAG = +Q.get('mplag') || 0, LOSS = (+Q.get('mploss') || 0) / 100, PRE = 'fugio-tiny2-', WAIT = 45, QUIET = 2.5;   // (45: a phone that was reloaded on slow Wi-Fi needs up to 20 s; who does not want to wait presses ALONE)
 const none = () => {};
