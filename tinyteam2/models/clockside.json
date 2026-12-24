@@ -1,0 +1,14 @@
+{
+ "tower": {"tris": 855, "min": [-1.641, -4.022, -2.07], "max": [1.641, 15.7, 1.641], "tint": [], "kids": {"tower-bell": [0, 12.62, 0]}, "moves": [["tower-bell", "rotation", "z", -0.45, 0.45]], "spots": {"axle, below": [0, 4.2, -1.62], "axle, above": [0, 9.4, -1.62]}},
+ "tower-far": {"tris": 303, "min": [-1.655, -4.011, -2.04], "max": [1.655, 15.7, 1.655], "tint": []},
+ "cog-s": {"tris": 304, "min": [-1.933, -1.933, -0.36], "max": [1.933, 1.933, 0.22], "tint": ["color"], "moves": [["cog-s", "rotation", "z", 0, 6.283]], "teeth": 8, "pitch": 1.664},
+ "cog-s-far": {"tris": 114, "min": [-1.933, -1.933, -0.33], "max": [1.933, 1.933, 0.175], "tint": ["color"]},
+ "cog-m": {"tris": 380, "min": [-2.769, -2.769, -0.36], "max": [2.769, 2.769, 0.22], "tint": ["color"], "moves": [["cog-m", "rotation", "z", 0, 6.283]], "teeth": 12, "pitch": 2.496},
+ "cog-m-far": {"tris": 160, "min": [-2.769, -2.769, -0.33], "max": [2.769, 2.769, 0.175], "tint": ["color"]},
+ "cog-l": {"tris": 488, "min": [-3.813, -3.781, -0.36], "max": [3.813, 3.811, 0.22], "tint": ["color"], "moves": [["cog-l", "rotation", "z", 0, 6.283]], "teeth": 17, "pitch": 3.536},
+ "cog-l-far": {"tris": 217, "min": [-3.813, -3.781, -0.33], "max": [3.813, 3.811, 0.175], "tint": ["color"]},
+ "weight": {"tris": 254, "min": [-0.628, -11.26, -0.6], "max": [0.628, 0.62, 0.66], "tint": [], "moves": [["weight", "position", "y", 0, 3]]},
+ "weight-far": {"tris": 70, "min": [-0.59, -11.12, -0.58], "max": [0.59, 0.62, 0.66], "tint": []},
+ "cuckoo": {"tris": 998, "min": [-1.66, -4.0, -1.091], "max": [1.66, 7.66, 0.98], "tint": ["color"], "kids": {"cuckoo-door": [0.31, 5.72, -0.7], "cuckoo-bird": [0, 6.02, -0.33999999999999997], "cuckoo-spring": [0, 6.0, -0.07999999999999996], "cuckoo-pendulum": [0, 3.9, -0.62], "cuckoo-hour": [0, 4.94, -0.7849999999999999], "cuckoo-minute": [0, 4.94, -0.815]}, "moves": [["cuckoo-door", "rotation", "y", 0, -2.1], ["cuckoo-bird", "position", "z", -0.34, -1.55], ["cuckoo-spring", "scale", "z", 1.0, 10.83], ["cuckoo-pendulum", "rotation", "z", -0.32, 0.32], ["cuckoo-hour", "rotation", "z", 0, 6.283], ["cuckoo-minute", "rotation", "z", 0, 6.283]]},
+ "cuckoo-far": {"tris": 320, "min": [-1.66, -4.0, -1.091], "max": [1.66, 7.66, 0.98], "tint": ["color"]}
+}
