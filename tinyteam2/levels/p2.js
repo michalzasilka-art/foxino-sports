@@ -15,6 +15,7 @@ import { makeGuide } from '/shared/future/guide.js?v=1';
 import { makeBips } from '/shared/future/bips.js?v=1';
 import { makeLife } from './zipalive.js?v=4';
 import { makeFilms } from './zipfilm.js?v=7';
+import { teach2 } from './p2teach.js?v=1';
 import { loadPlanets } from '../planets.js?v=3';
 let SPACE = null;
 const SUN = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.6" fill="currentColor"/><path d="M12 1.8v3M12 19.2v3M1.8 12h3M19.2 12h3M4.800 4.800l2.1 2.1M17.100 17.100l2.1 2.1M4.800 19.200l2.1-2.1M17.100 6.900l2.1-2.1" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>', ICE = '<svg viewBox="0 0 24 24"><path d="M12 2v20M3.3 7l17.4 10M3.3 17L20.700 7M9 3.5l3 3 3-3M9 20.5l3-3 3 3M3 11l4-1-1-4M21 13l-4 1 1 4M3 13l4 1-1 4M21 11l-4-1 1-4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -26,11 +27,13 @@ const FASTRUN = /[?&]fast=1/.test(location.search) && !/[?&]film/.test(location.
 const S0 = (G) => (G.P.a.pos.z + G.P.b.pos.z) / 2;
 export default {
   id: 'l2', name: 'HOT & COLD', room: 'space', sky: ['hotcold', { turn: 180, zip: 0 }], area: { x: -32, z: -24, w: 64, d: 220 }, time: 300, stars: [750, 1250, 1650], how: 'The planet is open! Help each other across the zip and close it.',
+  // the first visit: who you are, what you do (shared/future/firstpage.js)
+  pics: [{ face: 'me' }, { img: '/tinyteam2/pics/l2-1.webp', say: 'Melt the ice!', b: { img: '/tinyteam2/pics/l2-2.webp', say: 'Freeze the fire!' } }, { img: '/tinyteam2/pics/l2-3.webp', say: 'Close the zip!' }],
   joke: { a: 'phew', b: 'brrr' },   // (what he does while he waits: shared/future/jokes.js)
   powers: { a: { id: 'sun', name: 'SUN RAY', icon: SUN }, b: { id: 'frost', name: 'FROST RAY', icon: ICE } }, at: P0.start,
   load: (G) => Promise.all([ready(), load(G), /[?&]grey=1/.test(location.search) ? null : loadPlanets({ low: G.E.low }).then((s) => { SPACE = s; }).catch(() => null)]),
   build(G) {
-    const D = G.data, long = G.mode === 'solo' ? 2 : 1; Object.assign(D, { step: 0, pi: 0, ready: false, on: { a: false, b: false }, aim: { a: null, b: null }, hold: { a: false, b: false }, hk: 0, go: null, T: [], talk: [], g: [], long, hov: { a: HOVER, b: HOVER }, grip: { a: false, b: false }, hint: '', race: { state: 'off', t: 0, v: { a: 0, b: 0 }, z: { a: 0, b: 0 }, x: { a: 0, b: 0 }, fin: {}, first: null }, said: {}, used: [] });
+    const D = G.data, long = G.mode === 'solo' ? 2 : 1; Object.assign(D, { step: 0, pi: 0, ready: false, on: { a: false, b: false }, aim: { a: null, b: null }, hold: { a: false, b: false }, hk: 0, go: null, T: [], talk: [], g: [], long, hov: { a: HOVER, b: HOVER }, grip: { a: false, b: false }, hint: '', race: { state: 'off', t: 0, v: { a: 0, b: 0 }, z: { a: 0, b: 0 }, x: { a: 0, b: 0 }, fin: {}, first: null }, said: {}, used: [], calm: !!G.S.fresh, shine: { a: 0, b: 0 }, off: {}, come: -9 });
     for (const w of WHO) G.P[w].held = false;   // (an ending with held: 1 leaves this on the player, and then he cannot jump)
     G.deep = -4.6; G.view = { ...G.view, dist: 8.8, high: 2, pitch: 0.2 }; place(G, D); const zip = D.zip;
     // ---------- what the rays can do. w = whose ray, secs = how long he must hold it there, last = how long it stays so
@@ -41,7 +44,7 @@ export default {
       jet: T({ id: 'jet', w: 'a', x: P0.jet.x, y: F1, z: P0.jet.z, r: 1.4, secs: 0.9, last: 9 * long, when: () => D.step >= 2 }), stairs: T({ id: 'stairs', w: 'b', x: 8.5, y: F1 + 0.5, z: 53.2, r: 1.4, secs: 0.9, last: 13 * long, when: () => D.step >= 2 }) };
     D.walls.forEach((q, i) => { D.tg['wall' + i] = T({ id: 'wall' + i, w: 'a', x: P0.walls[i].x + 2.4, y: 1.4, z: P0.walls[i].z, r: 2.6, secs: 1, when: () => D.step >= 1 && !q.gone }); });
     D.blocks.forEach((q, i) => { D.tg['block' + i] = T({ id: 'block' + i, w: G.other(q.w), x: q.x, y: q.y + 0.8, z: q.z, r: 2, secs: 0.4, far: 34, race: true, when: () => D.race.state === 'run' && !q.open && q.z > D.race.z[q.w] }); });
-    const again = (t) => { const was = t.until > G.T; t.until = G.T + t.last; t.k = 0; t.sent = -9; return !was; };
+    const again = (t) => { const was = t.until > G.T; t.until = G.T + (D.calm ? 45 : t.last); t.k = 0; t.sent = -9; return !was; };
     G.on('do', ({ id }) => { const t = D.tg[id]; if (!t) return; const n = +id.slice(-1);
       if (id === 'ga' || id === 'gb') { const w = id[1]; if (D.grip[w]) return; D.grip[w] = true; G.points(20, t); G.snd.play('star', 1); G.say(w, id === 'ga' ? 'Not hot now. Thank you!' : 'Not cold now. Thank you!', 1700); if (D.life) { D.life.cloud(t.x, 0.9, t.z, id === 'ga', 8, 0.9); D.life.cheer(); } if (D.grip.a && D.grip.b) { D.ready = true; G.snd.play('found', 1); } }
       else if (id === 'pool') { if (again(t)) { G.snd.play('star', 0); G.say('ab', 'The lava is cold!', 1400); if (D.life) { for (let i = 0; i < 6; i++) D.life.cloud(P0.pool.x + 3.6 * Math.cos(i), 0.3, P0.pool.z + 3 * Math.sin(i), true, 3, 1.4); D.life.cheer(); } } }
@@ -89,7 +92,8 @@ export default {
 
     // ---------- the lost Bips, the bubbles, the arrows, the rays
     const B = D.bips = makeBips({ scene: G.root, W: G.W, low: G.E.low, material: D.kit ? (k) => FUTURE.material(k === 'matt' ? 'soft' : k, { vertexColors: true, own: 1, keep: 1 }) : null });
-    D.lost = makeLost(G, { places: P0.bips, words: ['ice', 'lamp', 'sock', 'fan', 'kettle', 'candle', 'umbrella'], points: [40, 20], secs: 5, van: P0.van, K: D.K, when: () => !D.go && ![1, 2].includes(D.race.state === 'off' ? 0 : D.race.state === 'over' ? 0 : 1) && !D.talk.some((k) => k.state === 'ask') && G.T > 6, bip: (i) => B.figure({ size: 2, color: [0xff8f33, 0x2f9bf0, 0xff78b4, 0x47c46a, 0x8f6bff][i], top: ['lamp', 'cap', 'propeller', 'phones', 'spoon'][i], act: 'wait' }) });
+    D.lost = makeLost(G, { places: P0.bips, words: ['ice', 'lamp', 'sock', 'fan', 'kettle', 'candle', 'umbrella'], points: [40, 20], secs: 5, van: P0.van, K: D.K, when: () => !D.go && ![1, 2].includes(D.race.state === 'off' ? 0 : D.race.state === 'over' ? 0 : 1) && !D.talk.some((k) => k.state === 'ask') && !D.calm && G.T > (D.calmT || 0) + 6, bip: (i) => B.figure({ size: 2, color: [0xff8f33, 0x2f9bf0, 0xff78b4, 0x47c46a, 0x8f6bff][i], top: ['lamp', 'cap', 'propeller', 'phones', 'spoon'][i], act: 'wait' }) });
+    if (D.lost.show && D.calm) D.lost.show(false); D.teach = teach2(G, D);
     this.duel(G); D.beam = Object.fromEntries(WHO.map((w) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.09, 1, 10, 1, true).rotateX(PI / 2).translate(0, 0, 0.5), new THREE.MeshBasicMaterial({ color: w === 'a' ? 0xffa640 : 0x9fdcff, transparent: true, opacity: 0.75, depthWrite: false, blending: THREE.AdditiveBlending })); m.visible = false; m.userData.noCast = true; G.add(m); return [w, m]; }));
     D.guide = makeGuide(G, { area: () => 'c', links: {}, goal: (w) => this.goal(G, w) });
     D.ice = D.kit ? LOOK.lumps('ice') : new THREE.Mesh(new THREE.IcosahedronGeometry(0.62, 0), G.mat('jelly', { color: 0x9ccbff })); D.ice.position.set(-2.5, 1, s0); G.add(D.ice); D.fire = D.kit ? LOOK.lumps('fire') : new THREE.Mesh(new THREE.IcosahedronGeometry(0.5, 1), G.mat('glow', { color: 0xff5a1c, own: true })); D.fire.position.set(2.5, 1, s0); G.add(D.fire); if (!D.kit) { D.jetM = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 0.5, 1, 14).translate(0, 0.5, 0), G.mat('jelly', { color: 0x8fd0ff })); D.jetM.position.set(P0.jet.x, F1, P0.jet.z); G.add(D.jetM); D.steam = P0.steps.map((q) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.3, 4.6, 10).translate(0, 2.3, 0), new THREE.MeshBasicMaterial({ color: 0xffe0c8, transparent: true, opacity: 0.4, depthWrite: false })); m.position.set(q.x, 0, q.z); m.userData.noCast = true; G.add(m); return m; }); }
@@ -104,15 +108,19 @@ export default {
         for (const w of WHO) { if (!D.on[w] || !G.mine(w)) continue; const p = G.P[w], fx = Math.sin(p.yaw), fz = Math.cos(p.yaw); let b = null, best = 1e9; L.forEach((c, i) => { if (!c.on) return; const dx = c.x - p.pos.x, dz = c.z - p.pos.z, l = Math.hypot(dx, dz) || 1, dot = (dx * fx + dz * fz) / l; if (l > 9 || dot < 0.55) return; const s = l + (1 - dot) * 8; if (s < best) { best = s; b = i; } }); if (b == null) continue; const c = L[b]; D.aim[w] = { x: c.x, y: c.py, z: c.z, free: true }; if (c.by !== w) { c.by = w; c.heat = 0; } c.heat += dt; if (c.heat > 0.3) { c.heat = -9; d.touch('u' + b, w, 'pop', { i: b }); } } } }));
     q.got.pop = ({ i, w }) => { const c = L[i]; if (c.pop) return; c.pop = true; G.snd.play('bubble', 3); G.fx.confetti(V(c.x, c.y, c.z), 0.5, 8); q.add(w); }; D.duel = q; D.bell = G.root.children[at]; if (D.bell && D.kit) LOOK.newBell(D.bell, G.shade); if (D.bell) D.bell.visible = false; D.bubbles = L; },
 
-  start(G) { if (G.FIG.a.gadget) { G.FIG.a.gadget('sun'); G.FIG.b.gadget('frost'); } G.speed('a', FAST); G.speed('b', FAST); if (G.data.film) G.data.film.first(); },
-  power(G, w, on) { const D = G.data; if (on && G.mine(w) && !D.hold[w] && this.take(G, w)) return; D.on[w] = on; if (!D.hold[w]) G.pose(w, on ? 'hold' : D.race.state === 'run' && !D.race.fin[w] ? 'sit' : ''); if (on) G.sfx.click(); },
+  start(G) { if (G.FIG.a.gadget) { G.FIG.a.gadget('sun'); G.FIG.b.gadget('frost'); } G.speed('a', FAST); G.speed('b', FAST); if (G.data.film && !G.S.fresh) G.data.film.first(); G.data.teach.start(); },
+  power(G, w, on) { const D = G.data; if (on && G.mine(w) && !D.hold[w] && this.take(G, w)) return; if (on) { D.shine[w] = G.T + 1; D.off[w] = false; } else if (G.T < D.shine[w] && this.kind(D)) { D.off[w] = true; return; }   /* (one tap = the ray shines for a second: long enough to help) */ D.on[w] = on; if (!D.hold[w]) G.pose(w, on ? 'hold' : D.race.state === 'run' && !D.race.fin[w] ? 'sit' : ''); if (on) G.sfx.click(); },
+  kind(D) { return !D.raft.on && D.race.state !== 'run' && !D.duel.on; },
   grab(G, w) { return this.take(G, w); },
   // his hand at the handle or the cord
   take(G, w) { const D = G.data, r = D.ring(w), p = G.P[w].pos; if (!r || D.go || Math.hypot(p.x - r.x, p.z - r.z) > 1.7 || Math.abs(p.y - r.y) > 1.5) return false; if (!D.ready) { if (D.pi === 0 && !D.grip[w]) { G.say(w, w === 'a' ? 'Ouch! It is too hot!' : 'Brrr! It is too cold!', 1500); return true; } return false; } G.emit('hold', { w, on: !D.hold[w] }); return true; },
   fell() {},
 
   update(G, dt) {
-    const D = G.data, T = G.T, P = G.P, zip = D.zip, Q = D.race, R = D.raft;
+    const D = G.data, T = G.T, P = G.P, zip = D.zip, Q = D.race, R = D.raft; for (const w of WHO) if (D.off[w] && T >= D.shine[w]) { D.off[w] = false; this.power(G, w, false); }
+    // the first visit: calm until he has crossed the lava; then the clock goes, the small ones and the Bips come
+    if (D.calm) { G.S.left += dt; if (D.step > 1 || (P.a.pos.z > 25 && D.walls[0].gone) || T > 180) { D.calm = false; D.calmT = T; if (D.lost.show) D.lost.show(true); } } else if (D.lost.off && D.lost.show) D.lost.show(true);
+    this.alone(G);
     for (const w of WHO) { const p = P[w]; if (!G.mine(w)) continue;
       // hover: JUMP held in the air (a stand-in until the engine does it)
       if (G.MOVE.hover == null) { if (p.ground) D.hov[w] = HOVER; else if (p.press.jump && p.vel.y < 0 && D.hov[w] > 0 && !p.pull) { D.hov[w] -= dt; p.vel.y = Math.max(p.vel.y, -0.25); } }
@@ -123,7 +131,7 @@ export default {
     // ---------- the rays: each one looks for what it can help with; it is a kind ray, it finds things by itself when they are roughly before him
     for (const w of WHO) { const p = P[w]; if (!(D.duel.on && D.duel.run)) D.aim[w] = null; if (!D.on[w] || p.out || D.hold[w] || D.duel.on) continue; const fx = Math.sin(p.yaw), fz = Math.cos(p.yaw), run = Q.state === 'run'; let best = 1e9, b = null;
       for (const t of D.T) { if (t.w !== w || !t.when() || (t.last && t.until - T > t.last - 2)) continue; const dx = t.x - p.pos.x, dz = t.z - p.pos.z, d = Math.hypot(dx, dz) || 1, dot = (dx * fx + dz * fz) / d; if (d - t.r > t.far || Math.abs(t.y - p.pos.y) > 5 || (!run && dot < -0.15)) continue; const s = d + (1 - dot) * 9; if (s < best) { best = s; b = t; } }
-      for (const t of D.T) if (t.w === w && t !== b && !t.last) t.k = Math.max(0, t.k - dt * 0.6);
+      if (!D.calm) for (const t of D.T) if (t.w === w && t !== b && !t.last) t.k = Math.max(0, t.k - dt * 0.6);
       if (!b) continue; D.aim[w] = b; b.k = Math.min(1, b.k + dt / b.secs); if (!run && G.mine(w) && Math.hypot(p.want.x, p.want.z) < 0.1) { let e = Math.atan2(b.x - p.pos.x, b.z - p.pos.z) - p.yaw; while (e > PI) e -= 2 * PI; while (e < -PI) e += 2 * PI; p.yaw += cl(e, -5 * dt, 5 * dt); } if (b.k >= 1 && G.mine(w) && T - b.sent > 1) { b.sent = T; G.emit('do', { id: b.id }); } }
     if (R.on) { D.aim.a = D.on.a ? { x: R.x, y: R.y + 1, z: R.z, free: true } : null; D.aim.b = D.on.b ? { x: R.x, y: R.y + 1, z: R.z, free: true } : null; }
 
@@ -159,6 +167,12 @@ export default {
 
     D.lost.tick(dt); this.words(G);
   },
+  // ALONE the friend answers by himself: he helps back at the first handle, and he comes to his handle when one holds the other
+  alone(G) {
+    const D = G.data; if (G.mode !== 'solo' || D.go || D.over || G.T - D.come < 2.5) return; const w = G.active, o = G.other(w), bot = (l) => { D.come = G.T; G.bot(o, l); };
+    if (D.pi === 0 && D.grip[o] && !D.grip[w] && !D.on[o]) return bot([{ wait: 0.5 }, { power: 'hold', wait: 1.6 }, { wait: 0.15 }]);
+    if (!D.ready || !D.hold[w] || D.hold[o]) return; const r = D.ring(o), p = G.P[o].pos; if (Math.hypot(p.x - r.x, p.z - r.z) < 16 && Math.abs(p.y - r.y) < 1.2) bot([{ to: () => D.ring(o) || p, near: 0.7, max: 6, grab: true, wait: 0.4 }, { wait: 0.15 }]);
+  },
   run(D, p) { D.zip.set(p); D.sit(); D.shut(); },
 
   // one line for each of them: what to do now
@@ -173,14 +187,14 @@ export default {
     if (D.step === 3) return say('Go to the start!', 'Go to the start!', 'THE RACE'); return say(null, null);
   },
   // where the arrows show him the way
-  goal(G, w) { const D = G.data, s = SIDE[w], p = G.P[w].pos, to = (x, z, stop = 0.8) => ({ x, z, in: 'c', stop }); if (D.go || ['count', 'run'].includes(D.race.state) || D.raft.on || D.talk.some((k) => k.state === 'ask')) return null; if (D.ready) { const r = D.ring(w); return to(r.x, r.z, 0.7); }
+  goal(G, w) { const D = G.data; if (D.teach.on) return null; const s = SIDE[w], p = G.P[w].pos, to = (x, z, stop = 0.8) => ({ x, z, in: 'c', stop }); if (D.go || ['count', 'run'].includes(D.race.state) || D.raft.on || D.talk.some((k) => k.state === 'ask')) return null; if (D.ready) { const r = D.ring(w); return to(r.x, r.z, 0.7); }
     if (D.step === 0) return to(s * 3.4, 0.6); if (D.step === 1) return p.z < 13 ? to(s * 8.5, 14.6, 0.3) : p.z < 25 && (w === 'a' ? D.tg.pool.until > G.T : !D.tg['wall' + (p.z < 18 ? 0 : 1)].when()) ? to(s * 8.5, 26.4) : p.z > 25 ? to(s * 9.2, 27.6, 1.4) : null;
     if (D.step === 2) { if (p.z < 38) return to(s * 7.5, 40, 0.2); if (p.z < 50) return to(s * 8.5, 50.2, 0.4); if (p.y < 4.7 && p.z < 57.5) return null; if (p.z > 54.6 && !D.g[0].open) return to(s * 2, 59, 1); if (D.g[0].open && !D.raft.done) return to(0, 66.5, 0.2); if (D.raft.done) return p.z < 102 ? to(s * 7, 103, 0.3) : to((p.x > 0 ? 1 : -1) * 9.2, 107.6, 1.4); return null; }
     if (D.step === 3) return p.x * s < 3 ? to(s * 7, 102.8, 0.2) : to(s * 7.5, 113, 0.2); if (D.step === 4 && !D.g[1].open) return to(s * 2, P0.gates[1].z - 3, 1); return null; },
 
   draw(G, rdt) {
     const D = G.data, T = G.T, R = D.raft; if (!D.zip) return; D.t = (D.t || 0) + rdt;
-    if (D.bell) D.bell.visible = D.step >= 2 && !D.duel.done && G.mode !== 'solo' && G.playing;
+    if (D.bell) D.bell.visible = D.step >= 2 && !D.calm && !D.duel.done && G.mode !== 'solo' && G.playing;
     for (const w of WHO) { const a = D.aim[w], m = D.beam[w], p = G.P[w]; G.FIG[w].aim = a || null; m.visible = !!a && D.on[w]; if (m.visible) { const f = V(p.pos.x + Math.sin(p.yaw) * 0.5, p.pos.y + 1, p.pos.z + Math.cos(p.yaw) * 0.5), t = V(a.x, a.y, a.z); if (G.FIG[w].tip) G.FIG[w].tip(f, V()); m.position.copy(f); m.lookAt(t); m.scale.set(1 + 0.15 * Math.sin(D.t * 30), 1, Math.max(0.1, f.distanceTo(t))); } }
     // the grey stand-ins
     const cold = D.tg.pool.until - T; if (D.pool.hot) { D.pool.hot.visible = cold <= 0; D.pool.cold.visible = cold > 0; D.pool.cold.position.x = P0.pool.x + (cold < 2 && cold > 0 ? 0.05 * Math.sin(D.t * 40) : 0); }
@@ -194,7 +208,7 @@ export default {
     D.rings.forEach((q) => { const u = q.m.material.userData.U; if (q.hit) q.k = Math.min(1, q.k + rdt * 2.4); if (q.hit === 1) { q.m.scale.set(1.05 + 0.4 * q.k, 0.62 + 0.24 * q.k, 1); u.uSelf.value = 1.5 + 2 * (1 - q.k); } q.m.visible = !q.no && (q.k < 1 || q.hit === -1); if (q.hit === -1) u.uSelf.value = 0.4; });
     for (let i = 0; i < 2; i++) for (const c of D.cords[i]) c.r.scale.setScalar(D.ready && D.pi === i + 1 ? 1 + 0.12 * Math.sin(D.t * 5) : 1);
     if (D.jetM) { const j = D.tg.jet.until - T; D.jetM.scale.y += ((j > 0 ? 3.1 : 0.5 + 0.3 * D.tg.jet.k) - D.jetM.scale.y) * (1 - Math.exp(-4 * rdt)); const up = D.tg.stairs.until > T; D.steam.forEach((m) => { m.visible = !up; m.scale.x = m.scale.z = 1 + 0.12 * Math.sin(D.t * 9 + m.position.z * 3); }); }
-    if (D.ice) { D.iceK = (D.iceK ?? 1) + ((D.grip.b ? 0 : 1 - 0.4 * D.tg.gb.k) - (D.iceK ?? 1)) * (1 - Math.exp(-7 * rdt)); D.ice.scale.setScalar(Math.max(0.001, D.iceK)); D.ice.visible = D.iceK > 0.03; D.fireK = (D.fireK ?? 1) + ((D.grip.a ? 0 : 1 - 0.5 * D.tg.ga.k) - (D.fireK ?? 1)) * (1 - Math.exp(-7 * rdt)); D.fire.scale.setScalar(Math.max(0.001, D.fireK * (1 + 0.05 * Math.sin(D.t * 11)))); D.fire.visible = D.fireK > 0.03; }
+    if (D.ice) { D.iceK = (D.iceK ?? 1) + ((D.grip.b ? 0 : 1 - 0.4 * D.tg.gb.k) - (D.iceK ?? 1)) * (1 - Math.exp(-7 * rdt)); D.ice.scale.setScalar(Math.max(0.001, 1.7 * D.iceK));   /* (big: from the start one sees what to melt) */ D.ice.visible = D.iceK > 0.03; D.fireK = (D.fireK ?? 1) + ((D.grip.a ? 0 : 1 - 0.5 * D.tg.ga.k) - (D.fireK ?? 1)) * (1 - Math.exp(-7 * rdt)); D.fire.scale.setScalar(Math.max(0.001, 1.5 * D.fireK * (1 + 0.05 * Math.sin(D.t * 11)))); D.fire.visible = D.fireK > 0.03; }
     // the slider: he looks at the nearer one of them, opens his mouth when he runs
     const L = D.sl, run = !!D.go || D.race.state === 'run', s = D.slider.position; const near = WHO.reduce((m, w) => Math.min(m, Math.abs(G.P[w].pos.y) < 1 && !D.hold[w] ? Math.hypot((G.P[w].pos.x - s.x) / 2.3, (G.P[w].pos.z - s.z) / 3.05) : 9), 9);
     // (touched: it tickles, he laughs with half-closed eyes)
@@ -204,9 +218,9 @@ export default {
     if (D.life && !G.S.film) D.life.draw(rdt); if (D.film) D.film.tick(rdt);
     if ((D.lodT = (D.lodT || 0) - rdt) <= 0) { D.lodT = 0.3; this.far(G, D); }
     const cams = D.lens = window.TT.view().map((v) => v.cam); D.H.update(rdt, [], cams); if (D.K) D.K.update(rdt, [G.P.a.pos, G.P.b.pos], cams); LOOK.shade(D.H, D.zip, D.K);
-    if (G.DAY && G.DAY.zip) { const m = S0(G); G.DAY.zip({ x: D.zip.line(m), z: m, soft: 1.8, k: D.dayK ?? 1 }); } D.lost.draw(rdt); D.bips.update(rdt, { t: G.T, people: [G.P.a, G.P.b], cams }); D.guide.draw(rdt);
+    if (G.DAY && G.DAY.zip) { const m = S0(G); G.DAY.zip({ x: D.zip.line(m), z: m, soft: 1.8, k: D.dayK ?? 1 }); } if (!D.lost.off) D.lost.draw(rdt); D.teach.draw(rdt); D.bips.update(rdt, { t: G.T, people: [G.P.a, G.P.b], cams }); D.guide.draw(rdt);
   },
   // what is far away gets its light form or is left out (a word gate, a button, a cage: nobody can use them from there)
   far(G, D) { const P = WHO.map((w) => G.P[w].pos), near = (x, z) => Math.min(...P.map((p) => Math.hypot(p.x - x, p.z - z))); D.forms.sort(P); D.farP.sort(P); for (const q of D.lod || []) { const o = near(q.x, q.z) > 27 - (q.far ? 2 : 0); if (o !== q.far) q.set(q.far = o); } for (const q of D.railK || []) { const o = near(q.x, q.z) > 44 - (q.off ? 3 : 0); if (o !== q.off) { q.off = o; q.h.show(!o); } } if (!D.K) return; const v = D.v3 = D.v3 || V(); for (const t of D.K.things) { const g = t.g; g.getWorldPosition(v); const d = near(v.x, v.z), lim = g.name === 'gate' ? 95 : 38; if (g.userData.hid) { if (d < lim - 2) { g.visible = g.userData.hid === 2; g.userData.hid = 0; } } else if (d > lim) { g.userData.hid = g.visible ? 2 : 1; g.visible = false; } } for (const q of D.rings) q.no = near(0, q.z) > 60; const e = near(0, 53) < 24; if (D.geyC !== e) { D.geyC = e; for (const k of ['cold', 'hot', 'a', 'b']) D.gey[k].traverse((m) => { if (m.isMesh) { m.userData.sh = 1; m.castShadow = e; } }); } },
-  end(G) { for (const w of WHO) { G.pose(w, ''); G.look(w, null); G.freeze(w, false); G.P[w].lift = 0; G.FIG[w].aim = null; if (G.FIG[w].gadget) G.FIG[w].gadget(null); G.card(w, 'gate', null); } for (const w of WHO) G.data.beam[w].visible = false; },
+  end(G) { G.data.teach.stop(); for (const w of WHO) { G.pose(w, ''); G.look(w, null); G.freeze(w, false); G.P[w].lift = 0; G.FIG[w].aim = null; if (G.FIG[w].gadget) G.FIG[w].gadget(null); G.card(w, 'gate', null); } for (const w of WHO) G.data.beam[w].visible = false; },
 };
