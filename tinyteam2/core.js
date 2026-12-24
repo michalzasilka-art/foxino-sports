@@ -17,12 +17,12 @@ import { mergeGeometries } from '/penalty/lib/BufferGeometryUtils.js?v=2';
 import { ROOMS } from './rooms.js?v=3';
 import { makeWorld, MOVE } from '/shared/future/phys.js?v=2';
 import { makeInput, KEYS } from './input.js?v=8';
-import { makeNet } from './net.js?v=7';
+import { makeNet } from './net.js?v=8';
 import { makeHome } from './home.js?v=2';
 import { makeHud, makeRoomScreen, WHO, FACE, STAR, esc, named } from './ui.js?v=18';
 import { PAIR } from '/shared/future/heroes.js?v=1';
 import { makeFigures } from '/shared/future/figs.js?v=5';
-import { makeGate, makeDuel, makeSign, makeWall } from './play.js?v=21';
+import { makeGate, makeDuel, makeSign, makeWall } from './play.js?v=22';
 import { makeScatter } from '/shared/future/scatter.js?v=1';
 import { makeHandSign } from '/shared/future/handsign.js?v=1';
 import { firstPage, isFirst } from '/shared/future/firstpage.js?v=1';
@@ -36,11 +36,11 @@ import { makeDay, dress as dressDay, LIGHT as LIGHT2 } from '/shared/future/futu
 import { setGame } from '/shared/future/host.js?v=1';
 import './days.js?v=3';
 import { skin } from './skin.js?v=3';
-import { LEVELS, MAPFILE, bring } from './levels.js?v=28';
+import { LEVELS, MAPFILE, bring } from './levels.js?v=29';
 import { SAVE, store } from './save.js?v=2';
 import { makeSound } from './sound.js?v=4';
 import { ahead } from '/shared/future/packed.js?v=1';   // (all models come packed)
-import AHEAD from './ahead.js?v=8';   // (what each planet needs: written by tests/ahead.cjs)
+import AHEAD from './ahead.js?v=9';   // (what each planet needs: written by tests/ahead.cjs)
 
 const $ = (id) => document.getElementById(id), V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a, b) => Math.max(a, Math.min(b, v)), QS = new URLSearchParams(location.search), FAST = QS.get('fast') === '1', HOLD = QS.get('hold') === '1', TAU = Math.PI * 2, PEOPLE = ['a', 'b'];
 const turnTo = (a, b) => { let d = (b - a) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; }, other = (w) => (w === 'a' ? 'b' : 'a'), num = (v, n = 3) => +(+v).toFixed(n), sum = (o) => Object.values(o).reduce((a, b) => a + b, 0);
@@ -532,7 +532,7 @@ function renderStart() { S.stars = store.get(SAVE.stars, {}); nameIt(); const r 
 // Who has no star yet comes from PLAY straight into planet 1, without the map (which is not even made then: toMap makes it). ?map=1 = to the map all the same (tests)
 const fresh = () => !!window.TT.page && !QS.has('map') && !sum(store.get(SAVE.stars, {}));
 const begin = (mode) => whenAll(() => { S.mode = mode; S.active = 'a'; S.me = 'ab'; S.names = { ...WHO }; HUD.names(S.names); const l = QS.get('level') || (fresh() ? 'l1' : ''); if (l) open(l); else toMap(); });
-const devices = () => { sfx.click(); hideScreens(); NET.libs().catch(() => {}); roomPage(); $('rErr').textContent = ''; $('rName').value = oldName(); };
+const devices = () => { sfx.click(); hideScreens(); NET.warm(); roomPage(); $('rErr').textContent = ''; $('rName').value = oldName(); };
 $('oneBtn').onclick = () => { sfx.click(); begin('split'); }; $('aloneBtn').onclick = () => { sfx.click(); if (OWN.get()) whenAll(() => OWN.on()); else begin('solo'); }; $('playBtn').onclick = devices; $('friendBtn').onclick = () => { if (!HOME.keys()) { devices(); return; } sfx.click(); HOME.page('friend'); }; $('homeBack').onclick = () => { sfx.click(); HOME.page(); };
 const oldName = () => store.get(SAVE.name, '') || store.get('tiny-name', '') || store.get('tennis-name', '') || '';   /* (a name is no star: it may come from the older games) */
 const myName = () => { const n = $('rName').value.trim().replace(/\s+/g, ' ').slice(0, 12); if (n) store.set(SAVE.name, n); return n; };   /* (no name typed: he is called like his robot) */

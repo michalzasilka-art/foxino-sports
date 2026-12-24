@@ -8,7 +8,7 @@
 //   back(true) = he is back, but his page is new: the host opens the level again for both (the guest waits until it does)
 // Quiet: nothing was heard for 2.5 s (tunnel, screen locked). He has 45 s to come back (both dial again by themselves), then the partner counts as lost and the game goes on ALONE.
 import { MP } from '/sports/mp.js?v=3';
-import { makeWays } from '/shared/future/ways.js?v=2';
+import { makeWays, warm } from '/shared/future/ways.js?v=3';
 import { NAME } from '/shared/future/heroes.js?v=1';
 const Q = new URLSearchParams(location.search), LOCAL = Q.get('net') === 'local', LAG = +Q.get('mplag') || 0, LOSS = (+Q.get('mploss') || 0) / 100, PRE = 'fugio-tiny2-', WAIT = 45, QUIET = 2.5;   // (45: a phone that was reloaded on slow Wi-Fi needs up to 20 s; who does not want to wait presses ALONE)
 const none = () => {};
@@ -20,6 +20,7 @@ export function makeNet() {
     get live() { return state === 'on' || state === 'quiet'; }, get state() { return state; }, get left() { return state === 'quiet' ? Math.max(0, WAIT - (performance.now() - since) / 1000) : WAIT; } };
   const load = (src) => new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
   N.libs = (calm) => { libs = libs || Promise.all([window.Peer ? 0 : load('https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js'), window.qrcode ? 0 : load('https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js')]).catch((e) => { libs = null; throw e; }); return calm ? libs.catch(none) : libs; };   // (calm: without them the public servers do it alone)
+  N.warm = () => { if (LOCAL) return; warm(); N.libs(true); };   // (the page with the code is open: the servers are dialled already)
   const put = (m) => { if (N.kind === 'party') MP.send(m); else if (N.kind === 'local') { if (chan) chan.postMessage({ from: sid, m }); } else if (W) W.send(m); };
   const LINE = []; let due = 0; const late = (m) => { const now = performance.now(); due = Math.max(due, now + LAG + (Math.random() < LOSS ? 2 * LAG + 300 : 0)); LINE.push(m); setTimeout(() => put(LINE.shift()), due - now); };
   N.send = (m) => { if (state === 'off') return; if (LAG && N.kind !== 'party') late(m); else put(m); };
@@ -55,8 +56,8 @@ export function makeNet() {
     N.kind = 'peer'; if (N.code.length !== 6) { state = 'off'; N.on.error("Type your friend's 6-number code."); return; } N.libs(true); W = ways(again); const t0 = performance.now(), end = (text) => { N.close(true); N.on.error(text); }, nr = `${N.code.slice(0, 3)} ${N.code.slice(3)}`; let said = 0;
     const look = () => { if (g !== gen || state !== 'wait') return; const t = (performance.now() - t0) / 1000, up = W.upAt ? (performance.now() - W.upAt) / 1000 : 0; setTimeout(look, 300);
       if (W.room) { if (t > 3 && said !== 1) { said = 1; N.on.note('Waiting for your friend. Is the game open on the other phone?'); } if (t > 900) end('Your friend does not answer. Is the game open on the other phone?'); return; }
-      if (t < (again ? 40 : W.up > 1 ? 12 : 18)) return; if (up > 8 || (!W.upAt && W.none > 1)) { const no = `No room ${nr}. Check the numbers. Is the game open on the other phone?`; if (t > 240) end(no); else if (!said) { said = 2; N.on.note(no, true); } }   /* (he goes on calling: the friend's phone may only sleep, and nobody has a note of his room) */
-      else if (t > 30) end(W.peerUp ? 'This network does not let you meet. Try another Wi-Fi or mobile data.' : 'No internet connection. Is the Wi-Fi on?'); }; look();
+      if (t < (again ? 40 : W.up > 1 ? 12 : 18)) return; if (up > 8) { const no = `Nobody there yet. Is the game open on the other phone? Check the numbers: ${nr}`; if (t > 240) end(no); else if (!said) { said = 2; N.on.note(no); } }   /* (never "wrong code": his phone may only sleep. He goes on calling) */
+      else if (t > 30) end('No internet connection. Is the Wi-Fi on?'); }; look();
   };
   const local = () => { chan = new BroadcastChannel(PRE + N.code); chan.onmessage = (e) => { const d = e.data; if (d && d.from !== sid) got(d.m); }; };
   // two in a party of the lobby: the lobby's link is there already
