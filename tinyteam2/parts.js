@@ -13,7 +13,7 @@
 //   geoOf('egg', { color })                                   // [{ kind, geo }] for one InstancedMesh per material (many eggs = 1 draw)
 // The same thing in the same colour shares its geometry, so twenty blocks cost the memory of one.
 import * as THREE from '/penalty/lib/three.module.min.js';
-import { mergeGeometries } from '/penalty/lib/BufferGeometryUtils.js';
+import { mergeGeometries } from '/penalty/lib/BufferGeometryUtils.js?v=2';
 import { material, roundBox, kindOf } from './look.js?v=5';
 
 // the colours have names, because "It is under the red car" needs them

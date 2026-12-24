@@ -2,6 +2,13 @@
 
 A level is one file in `tinyteam2/levels/`. Copy `levels/test.js`: it uses every call once. Add the file to `levels.js` (it is already there for l1 to l8; raise its `?v=` when it changes). A file that does not exist is left out.
 
+## Where things live (24 Dec 2026)
+Everything another game could use as well lives in `shared/future/`: light and materials, platform kit, heroes, gadgets, Bips, word gate, living things, zip, folding sheet, small rolling things, great moment, van and whale, solid world, icons, panels and buttons. What it is and how to use it: `shared/future/UNIVERSAL.md`, every piece at once: `shared/future/show.html`.
+In `tinyteam2/` stays what belongs to THIS game: the page, the map, the core rules, the planets (`levels/`, `planets.js`), their light (`days.js`), texts and sounds.
+- New part for one planet only: put it here. As soon as a second planet or game wants it: `git mv` it to `shared/future/`, take out names, colours and level numbers, let the level give them.
+- A shared file is imported as `/shared/future/kit.js?v=N`, with the same N everywhere (`night/tools/ttbump.cjs` writes them).
+- A shared file asks the game only through `host.js`. Do not import anything of `tinyteam2/` there: `night/tools/relcheck.cjs` stops the release.
+
 ## Look at it
 Any server that shows this folder's worktree over the site, then
 - `/tinyteam2/?split=1&level=l3` one computer, two halves. `/tinyteam2/?solo=1&level=l3` alone (Tab or a tap on the face swaps)

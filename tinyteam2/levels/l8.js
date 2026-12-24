@@ -9,7 +9,7 @@ import { clock, timeText, ready } from '../words.js?v=7';
 import { floorMaterial, candle, lantern, string } from '../look.js?v=5';
 import { water } from '../things.js?v=11';
 import { spirit } from '../spirits.js?v=5';
-import { iconHtml } from '../icons.js?v=3';
+import { iconHtml } from '/shared/future/icons.js?v=1';
 import { flower } from './l1.js?v=11';
 import * as ends from '../ends.js?v=8';
 

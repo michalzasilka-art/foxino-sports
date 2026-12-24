@@ -1,4 +1,4 @@
-"""TINY TEAM 2, the things both hands hold: python touch_build.py -> tinyteam2/models/touch.glb and the part "touch" in gadgets.json
+"""TINY TEAM 2, the things both hands hold: python touch_build.py -> shared/future/models/touch.glb and the part "touch" in gadgets.json
 handle (Foxino's glove pulls him there, he hangs on it), wheel, lever, tray (for two), key (winds something up). Shapes after Blender C's kit and Blender B's tray, sizes after Foxino's arms (30 cm, shoulders 87 cm high, 21 cm apart).
 Every place for a hand is THE SAME GRIP as on the gadgets (dark rubber 5 cm thick, a turquoise ring at both ends = here you can hold), so the measured fingers of hands/hold.json and hold_left.json fit everywhere.
 Metres, y up, the player comes from -z and looks to +z, +x is on his left (as in the kit). Nodes as in gadgets.glb: X, X_body, X_move, X_screen, X_loose, far: X_body_far, X_move_far."""
@@ -129,4 +129,4 @@ def tree():
         print(f'{n:7s} near {T[1]:5d}  far {T[0]:4d}'); out.append(dict(name=n, kids=kids, extras=dict(move=mv, reads=word, loose='propeller' if n == 'handle' else None)))
     return out
 if __name__ == '__main__':
-    M = HERE + '/../../tinyteam2/models/'; T = tree(); glb(M + 'touch.glb', T); print(os.path.getsize(M + 'touch.glb')); J = json.load(open(M + 'gadgets.json')); J['left'] = HOLD['L']; J['touch'] = holds(); [J['touch'][t['name']].update(move=t['extras']['move'], reads=t['extras']['reads']) for t in T]; json.dump(J, open(M + 'gadgets.json', 'w', newline='\n'), separators=(',', ':'))
+    M = HERE + '/../../shared/future/models/'; T = tree(); glb(M + 'touch.glb', T); print(os.path.getsize(M + 'touch.glb')); J = json.load(open(M + 'gadgets.json')); J['left'] = HOLD['L']; J['touch'] = holds(); [J['touch'][t['name']].update(move=t['extras']['move'], reads=t['extras']['reads']) for t in T]; json.dump(J, open(M + 'gadgets.json', 'w', newline='\n'), separators=(',', ':'))

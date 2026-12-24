@@ -2,7 +2,7 @@
 # blender -b --factory-startup -P gad_qa.py -- touch : the same for the five things both hands hold
 import bpy, sys, os, json, mathutils
 sys.path.insert(0, os.path.expanduser('~/.claude/skills/blender-asset-qa/scripts')); import qa_check
-here = os.path.dirname(os.path.abspath(__file__)); bpy.ops.wm.read_factory_settings(use_empty=True); W = 'touch' if 'touch' in sys.argv else 'gadgets'; bpy.ops.import_scene.gltf(filepath=here + f'/../../tinyteam2/models/{W}.glb'); J = json.load(open(here + '/../../tinyteam2/models/gadgets.json'))[W]; bad = 0; ob = bpy.data.objects
+here = os.path.dirname(os.path.abspath(__file__)); bpy.ops.wm.read_factory_settings(use_empty=True); W = 'touch' if 'touch' in sys.argv else 'gadgets'; bpy.ops.import_scene.gltf(filepath=here + f'/../../tinyteam2/models/{W}.glb'); J = json.load(open(here + '/../../shared/future/models/gadgets.json'))[W]; bad = 0; ob = bpy.data.objects
 FREE = {'bubble': 'move2', 'goo': 'move2'}      # small bubbles and the drop hang in the air
 for n, g in J.items():
     for end in ('', '_far'):

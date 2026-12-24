@@ -3,13 +3,13 @@
 // D.kit = the real pieces of Blender B and C stand there (diner.js): then the roof, the faces of the doors and the signs over the entrance are theirs, and the planet is part of the sky.
 //   the wide picture of the great moment:   D.wide.play(t, dt, cam, as)
 // It listens by itself: 'order' (the words of the order are taken out of the loose food), points from 15 on (the cooks cheer), lost seconds (one covers the eye, the others shake their heads), 'space' (all that stands about rises), the end of it (it falls down with a clatter).
-import { makeAlive, loadParts } from '../alive.js?v=25';
-import { loadPieces } from '../pieces.js?v=5';   // (the same number and the same address as in diner.js: the file is read once)
-import { makeWide, skyOf } from '../wide.js?v=3';
+import { makeAlive, loadParts } from '/shared/future/alive.js?v=1';
+import { loadPieces } from '/shared/future/pieces.js?v=1';   // (the same number and the same address as in diner.js: the file is read once)
+import { makeWide, skyOf } from '/shared/future/wide.js?v=1';
 import { PLACES as P, F1, F2 } from './diner.js?v=15';
 const PI = Math.PI;
 // the fine models of Blender B (cook, stools, shaker, glasses, loose food); without them everything is drawn from the simple shapes of alive.js
-let FINE = null, DINER = null; export async function load(G, F) { if (!/[?&]grey=1/.test(location.search)) DINER = await loadPieces(new URL('../models/diner.glb?v=3', import.meta.url).href, { low: G.E.low, colour: 0xe8402c }).catch(() => null); try { FINE = await loadParts(new URL('../models/alive.glb?v=2', import.meta.url).href, F, G.E.low); } catch (e) { FINE = null; console.warn('alive.glb', e); } }
+let FINE = null, DINER = null; export async function load(G, F) { if (!/[?&]grey=1/.test(location.search)) DINER = await loadPieces(new URL('../models/diner.glb?v=3', import.meta.url).href, { low: G.E.low, colour: 0xe8402c }).catch(() => null); try { FINE = await loadParts(null, F, G.E.low); } catch (e) { FINE = null; console.warn('alive.glb', e); } }
 export function furnish(G, D, o = {}) {
   const A = makeAlive(G, o.look && FINE && !/[?&]simple=1/.test(location.search) ? { ...FINE, ...o } : o), low = G.E.low, kit = !!D.kit, hide = (m) => { if (!m || !m.traverse) return; m.traverse((q) => { if (q.isMesh) { q.visible = false; q.castShadow = false; } }); };
   // ---------- the cooks behind the two counters throw into each other's pot, right through the hall; the third one flips pancakes in the kitchen

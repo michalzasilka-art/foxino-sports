@@ -2,7 +2,7 @@
 // thing beside him; the room code, the list of levels (until map.js is there), the result. The look is the magical one (look.js): old paper for what has to be read, dark violet glass with a thin gold line for the rest, one golden button.
 const $ = (id) => document.getElementById(id);
 export const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-import { PAIR, FACE, NAME as WHO, named } from './heroes.js?v=1';
+import { PAIR, FACE, NAME as WHO, named } from '/shared/future/heroes.js?v=1';
 export { FACE, WHO, named };   // (every text here goes through named(): {a}, {b} = the names of the two, {A}, {B} in capitals)
 export const STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.200l3 6.300 6.900.9-5.100 4.800 1.300 6.900L12 17.700l-6.100 3.400 1.300-6.900L2.100 9.400l6.900-.9z" stroke-width="2.400" stroke-linejoin="round"/></svg>';
 const ICO = { jump: '<svg viewBox="0 0 24 24"><path d="M12 19V6M5.500 12L12 5.500 18.500 12" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>',

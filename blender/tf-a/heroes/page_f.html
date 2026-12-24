@@ -1,20 +1,20 @@
 <!doctype html><meta charset=utf8><style>body{margin:0;background:#223}canvas{display:block}</style>
-<!-- picture page of the finished heroes, never part of the game. ../planet5/serve5.cjs serves it, scenes_f.js holds the scenes. Light: future.js of Coder 3, moves: figs.js of Coder 5 (Rob's joints move, tinyteam2/hero.js hangs the new body on a copy of them) -->
+<!-- picture page of the finished heroes, never part of the game. ../planet5/serve5.cjs serves it, scenes_f.js holds the scenes. Light: future.js of Coder 3, moves: figs.js of Coder 5 (Rob's joints move, shared/future/hero.js hangs the new body on a copy of them) -->
 <script type=module>
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { GLTFLoader } from '/penalty/lib/GLTFLoader.js';
 import { MeshoptDecoder } from '/adventures/lib/meshopt_decoder.module.js';
-import * as LOOK from '/tinyteam2/future.js?v=1';
-import { pose } from '/tinyteam2/acting.js?v=1';
-import { dressHero, headRoom, CONTOUR } from '/tinyteam2/hero.js'; import { HEROES as TEAMS } from '/tinyteam2/heroes.js'; const HEROES = TEAMS.volt;
-const { makeDay, material, fit, LIGHT, PLANETS } = LOOK, LOW = /low/.test(location.search);
+import * as LOOK from '/shared/future/future.js?v=1';
+import { pose } from '/shared/future/acting.js?v=1';
+import { dressHero, headRoom, CONTOUR } from '/shared/future/hero.js'; import { HEROES as TEAMS } from '/shared/future/heroes.js'; const HEROES = TEAMS.volt;
+const { makeDay, material, fit, LIGHT, LIGHTS: PLANETS } = LOOK, LOW = /low/.test(location.search);
 const R = new THREE.WebGLRenderer({ antialias: !LOW, preserveDrawingBuffer: true }), S = new THREE.Scene(), cam = new THREE.PerspectiveCamera(50, 1, 0.1, 900); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.toneMapping = THREE.NoToneMapping; document.body.append(R.domElement);
 const sun = new THREE.DirectionalLight(0xfff2dc, 1.55); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -16, right: 16, top: 18, bottom: -18, near: 1, far: 160 }); S.add(sun, sun.target); S.fog = new THREE.Fog(0xffffff, 38, 200);
 const E = { scene: S, sun, camera: cam, renderer: R, low: LOW, tris: 0 }, DAY = makeDay(E); Object.assign(window, { THREE, LOOK, S, R, E, DAY, LIGHT, PLANETS, cam, sun, material, fit, pose, dressHero, headRoom, HEROES, CONTOUR, K: {} });
 const L = new GLTFLoader(); L.setMeshoptDecoder(MeshoptDecoder); const get = async (url) => { const g = await L.loadAsync(url + '?' + Date.now()); g.scene.updateMatrixWorld(true); return g; };
 window.MORE = async (url, o = {}) => { const g = await get(url); fit(g.scene, { one: true, plain: /face|word/, ...o }); for (const n of [...g.scene.children]) K[n.name] = n; };
-await MORE('/tinyteam2/models/kit.glb', { colour: 0xe8402c, colours: { 1: 0xe6d8d0, 2: 0xe6d8d0, 3: 0xe6d8d0 }, ground: 0xe9d9cf }); await MORE('/tinyteam2/models/diner.glb', { colour: 0xe8402c, ground: 0xe9d9cf }); await MORE('/tinyteam2/models/hotcold.glb', { colours: {}, ground: 0xe6dcd8 }); window.HG = await get('/tinyteam2/models/heroes.glb');
-const F = await import('/tinyteam2/figs.js'); window.FIG = await F.makeFigures({ E, low: LOW }); const man = (x) => ({ pos: new THREE.Vector3(x, 0, 0), vel: new THREE.Vector3(), want: new THREE.Vector3(), carry: null, out: 0, on: null, held: 0, weight: 1, ground: true, yaw: 0, air: 0 });
+await MORE('/shared/future/models/kit.glb', { colour: 0xe8402c, colours: { 1: 0xe6d8d0, 2: 0xe6d8d0, 3: 0xe6d8d0 }, ground: 0xe9d9cf }); await MORE('/tinyteam2/models/diner.glb', { colour: 0xe8402c, ground: 0xe9d9cf }); await MORE('/tinyteam2/models/hotcold.glb', { colours: {}, ground: 0xe6dcd8 }); window.HG = await get('/shared/future/models/heroes.glb');
+const F = await import('/shared/future/figs.js'); window.FIG = await F.makeFigures({ E, low: LOW }); const man = (x) => ({ pos: new THREE.Vector3(x, 0, 0), vel: new THREE.Vector3(), want: new THREE.Vector3(), carry: null, out: 0, on: null, held: 0, weight: 1, ground: true, yaw: 0, air: 0 });
 // (what the figures ask the game for)
 window.TT = { E, S: { phase: 'picture', n: 1, T: 0, level: null }, P: { a: man(30), b: man(0) }, FIG, W: { floor: () => ({ y: 0 }) }, HUD: { powers() {} }, G: { data: {}, items: [], on() {}, tell() {}, card() {} } }; window.FM = F;
 (0, eval)('{' + await (await fetch('/scenes_f.js?' + Date.now())).text() + '}'); window.READY = true;

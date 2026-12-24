@@ -1,0 +1,148 @@
+# The FUTURE KIT: one look and one set of parts for every new game
+
+Michal: "make sure that everything stays universal for future". So everything a second game could use lives here, once. TINY TEAM 2 (`tinyteam2/`) is the first game that uses it.
+
+**See every piece: `shared/future/show.html`** (arrow keys, `1 2 3` = the light, `?q=low`, `?heroes=foxino`, `?s=kit`). It loads nothing from any game: if a piece works there, it works everywhere.
+
+## The three rules
+1. **A game chooses by numbers and names, never by copies.** Planet colour, light 1/2/3, ground tone, heroes, names, words: the game says them. No level name, no hero name, no colour of a planet and no address of a game stands in a file of this folder. The one exception is `heroes.js`: it is the table of the heroes.
+2. **A shared file asks the game only through `host.js`.** The game says once `setGame(game)`; the kit reads it with `host()`. Light, kit, heroes and Bips also work with no game at all; what needs a solid world or events (`alive.js`, `gatekit.js`, `guide.js`, `scatter.js`, `wide.js`) works with `stand.js`.
+3. **Files find their own models** with `new URL('./models/…?v=1', import.meta.url)`. Every address of a file in here carries `?v=N`, the same number everywhere.
+
+## The look
+Bright, clean, shiny space in full daylight: pearl shells, big rounded edges, one strong colour for each planet, a giant planet in the sky.
+- **70 %** pearl and ground, **20 %** the strong colour, **10 %** glow. Dark only as a thin gap or a small window: it makes the pearl shine.
+- **Not ours:** a white body with a black face plate and two blue oval eyes, signs or shapes of a console, characters, names, levels or music of other games.
+- No letters, brands or flags in a model or a picture. Words come from the game.
+- No live reflections. What shines is one small picture written in the shader; it costs no texture and no second drawing.
+
+### Five materials
+`material('shell' | 'colour' | 'dark' | 'metal' | 'glow', { color })`, and for the ground `'matt'`.
+
+| name | what it is |
+|---|---|
+| shell | satin pearl, most of every picture |
+| colour | the strong colour of the planet, same gloss |
+| dark | smoked glass and rubber |
+| metal | light and brushed |
+| glow | lines and signs of light |
+| matt | the ground. It stays dull so that the rest looks shiny |
+
+For loose jobs: `soft` (a figure's skin and fur), `cloth`, `glass` (clear). In Blender the materials are named `F_Shell`, `F_Colour`, `F_Dark`, `F_Metal`, `F_Glow`, `F_Matt`, `F_Use`, `F_Way`, `F_Care`, without pictures and without baked light. `fit(gltf.scene)` puts them into the light.
+
+A thing whose colour is a **word** in a task (red, blue …): `material('colour', { color, pure: 1 })`. It keeps its colour in every light.
+
+### What the glow means
+| | colour | meaning |
+|---|---|---|
+| `USE` | turquoise | you can use it |
+| `WAY` | warm yellow | here is the way |
+| `CARE` | magenta | be careful |
+
+Nothing else glows in these three. On the page: white glass = read this, dark glass = how it stands, yellow button = go on, turquoise button = use it now (`glass.js`).
+
+### Light
+`LIGHTS` 1 = clear morning (the standard), 2 = high noon, 3 = rose afternoon. A game gives its planets names: `addDays({ 'my planet': { light: 2, strong: 0x18a058, ground: 0xe9d9cf } })`. Every other number of a light can be given too.
+
+## Sizes (metres)
+| | |
+|---|---|
+| a hero | 1.6 high, 0.68 wide for the solid world (`MOVE.r` 0.34). Runs 3.2 a second, jumps 1.25 high, hovers 0.6 s (`MOVE` in `phys.js`) |
+| floors | tiles of 1, 2 and 4, `K.floor` makes any size from 1 x 1. y = the TOP, 0.5 thick |
+| slides | 4 wide, the bottom of the channel = its place |
+| word gate | 8 wide, 1 deep, 3.55 high, three doors of 2 |
+| edges | rounded by 0.03 to 0.08 |
+| directions | the way runs to +z, left is +x. A thing for the hands has its front at -z |
+
+## Limits
+| | High | Low |
+|---|---|---|
+| triangles in one picture, one lens | 100,000 | 45,000 |
+| split screen, both halves together | 100,000 | 60,000 on average, 80,000 at the worst |
+| one hero near / middle / far | 7,000 / 3,000 / 900 | the same |
+
+- One kind of piece = one drawing (`makeKit`, `makeTiles`, `many`, `makeScatter`). A room of forms = one drawing (`forms.js`, `C.mesh()`).
+- When a picture gets too full, `E.full` is set and every part takes its far form earlier, by itself.
+- Everything is drawn once during the warm-up. Nothing new is built while somebody plays.
+
+## What is here
+| file | what it gives |
+|---|---|
+| `future.js` | light, sky, five materials, glowing tiles, `fit`, `dress` |
+| `forms.js` | shapes made in code, a whole room = one drawing |
+| `glass.js` | panels and buttons of the page |
+| `icons.js` | small pictures drawn in code |
+| `kit.js` + `models/kit.glb` | platforms of any size, ramps, slides, rails, pipes, things (sizes: `models/kit.json`, `blender/tf-c/KIT.md`) |
+| `gatelife.js`, `gatekit.js` | the word gate that wakes, says yes and no, falls asleep; `thingLife` for button, lever, wheel, spring |
+| `phys.js` | the solid world and the bodies in it: walk, jump, hover, slide, moving floors |
+| `figs.js`, `acting.js`, `jets.js` | the two figures: steps, moves, feelings, light under the feet |
+| `heroes.js` | **who** the two are: names, colours, faces |
+| `herofig.js`, `hero.js` + `models/heroes.glb` | the body VOLT and PIX share: any colour, thin line round it, faces |
+| `touch.js` + `models/touch.glb` | both hands on wheel, lever, key, tray, handle |
+| `models/gadgets.glb` + `.json` | gadgets for one hand, and all numbers of the hands |
+| `bips.js` + `models/bips.glb` | small helpers that live by themselves |
+| `alive.js`, `alivemore.js` + `models/alive.glb` | belts, cooks, doors, lamps, signs, floating things, a roof that opens, no weight |
+| `scatter.js`, `crumbs.js` | hundreds of small things that roll away |
+| `zip.js`, `fold.js` | two halves of the ground that a slider closes; a floor that folds up along its middle, so each player's wall is his floor |
+| `wide.js` | the great moment: one wide lens for both |
+| `guide.js` | arrows of light to the next thing to do |
+| `space.js`, `drift.js`, `pieces.js` + `models/van.glb`, `nest.glb` | van, mother whale, rings, stars, post boxes; clouds and stones; big models that lie far away |
+| `host.js` | how the kit asks the game |
+| `stand.js` | the smallest game the kit can stand in |
+
+Every file explains itself in its first lines.
+
+## A new game in ten lines
+This page works as it stands (save it as `mygame/index.html`, arrow keys and space):
+```html
+<!doctype html><meta charset="utf-8"><style>html,body{margin:0;height:100%;overflow:hidden}canvas{width:100%;height:100%;display:block}</style>
+<canvas id="gl"></canvas>
+<script type="module">
+import { makeStage } from '/sports/toy/toystage.js?v=2';      import { addDays, makeDay } from '/shared/future/future.js?v=1';
+import { loadKit } from '/shared/future/kit.js?v=1';          import { makeFigures } from '/shared/future/figs.js?v=1';
+import { PAIR } from '/shared/future/heroes.js?v=1';          import { makeStand } from '/shared/future/stand.js?v=1';
+
+addDays({ 'my planet': { light: 2, strong: 0x18a058 } });                                                                    // 1  its planet: a light and a strong colour
+const E = makeStage({ shadow: 17, far: 340, fov: 44 }), low = E.low, scene = E.scene; E.camera.layers.enableAll();           // 2  picture, lens, High and Low
+const DAY = makeDay(E, { low, who: [PAIR.a.paint, PAIR.b.paint] }); DAY.open('my planet', { turn: 180, planet: [27, 21] });  // 3  light and sky
+const [K, FIG] = await Promise.all([loadKit({ low, accent: DAY.def.strong }), makeFigures({ E, low })]);                     // 4  platforms and heroes
+const GAME = makeStand({ E, root: scene }), { G, P } = GAME;                                                                 // 5  solid world, two players, clock (calls setGame)
+K.floor({ z: 6, w: 10, d: 20, way: 0 }); G.box({ y: -0.5, z: 6, w: 10, d: 20, h: 0.5 });                                     // 6  what one sees, what one stands on
+scene.add(K.done(), FIG.a.root, FIG.b.root);                                                                                 // 7
+const key = {}, on = (n) => (key[n] ? 1 : 0); onkeydown = onkeyup = (e) => { key[e.code] = e.type === 'keydown'; if (key.Space && P.a.ground) G.launch('a', 1.3); };
+E.run((dt) => {
+  GAME.step(dt, { a: { x: on('ArrowLeft') - on('ArrowRight'), z: on('ArrowUp') - on('ArrowDown') } });                       // 8  who wants to go where
+  E.cam(P.a.pos.clone().add({ x: 0, y: 4, z: -7 }), P.a.pos.clone().add({ x: 0, y: 1, z: 1 }), 6);                           // 9  the lens
+  DAY.update(dt, [P.a.pos, P.b.pos]); K.update(dt, [P.a.pos, P.b.pos], [E.camera]); GAME.draw(dt, FIG); for (const w of ['a', 'b']) FIG[w].choose(E.camera);   // 10
+});
+</script>
+```
+`stand.js` is for the first evening. A game with levels, two devices and a split screen has its own core and calls `setGame(…)` itself: the first lines of `host.js` say what the kit reads. How TINY TEAM 2 does it: `tinyteam2/core.js`, its planets `tinyteam2/days.js`.
+
+## A new pair of heroes
+Only other colours or names, same body: one entry in `HEROES` (`heroes.js`), nothing else.
+```js
+forest: { a: { name: 'OAK', body: 'hero', model: MODEL, line: 0x18c95a, paint: 0x18a04a, glow: 0x9affc0, css: '#18a04a', marks: 'halo', eyes: 'calm', icon: 'robot halo #18a04a', face: at('./faces/head-oak.webp?v=1'), seat: [0, -0.08, 0.08] }, b: { … } },
+```
+A new body:
+1. **One GLB** with the joints of `models/heroes.glb` (Root, Hips, Spine, Chest, Neck, Head, then for L and R: Shoulder, Arm, Fore, Wrist, Hand, Fingers, Tips, Thumb, Thigh, Shin, Foot) and the same place of every joint, 1.6 m high. Then every move, gadget, seat and hold fits without a new number.
+2. Meshes `Body`, `Lines`, `Jets`, each also as `_LOD1` and `_LOD2` (about 7,000 / 3,000 / 900 triangles with everything on), and `Face_calm`, `Face_happy`, `Face_surprised`, `Face_sad`, `Face_cross`, `Face_dizzy`, `Face_stars`, `Face_wink`, `Face_asleep`. Marks on the head: `Fins`, `Halo` or your own names (list NAMES in `hero.js`).
+3. **One entry** in `HEROES`, a small picture of each head in `faces/`.
+4. Look: `show.html?heroes=forest`, stations Heroes, Gadgets, Both hands, Space.
+
+A game takes a pair with `usePair('forest')` before it makes its page and its figures. Without that it gets the pair of the address (`?heroes=…`), else VOLT and PIX. In every text write `{a}` `{b}`, in capitals `{A}` `{B}`: `named(text)` puts the names in.
+
+VOLT and PIX: two white robots, one with a red line, one with a blue one. Red and blue are only their lines, jets and things, never a large area of a level.
+
+## Before you publish
+- `show.html`: every station, High and Low, `SHOW.err` is empty, no address of a game in the network list.
+- Numbers and lists (from the folder of your worktree):
+  - `node "<night>/tools/ttbump.cjs" <tag> tinyteam2` raises `?v=` over `tinyteam2/` **and** `shared/future/` together, one number for each file, and also in other games that use the kit
+  - `node tinyteam2/tests/ahead.cjs` writes the list of files the start page fetches ahead
+  - `node "<night>/tools/relcheck.cjs" <list of files>` stops when a file has two numbers, is missing, has no `?v=`, or when a shared file asks for something of a game
+- A change in here changes **every** game that uses the kit. Look at the others too.
+- `show.html` and all `.md` files stay out of the release (`release.sh` does it).
+
+## Not in here, on purpose
+- `/sports/toy/` (stage, blobs, toy parts): older and also used by the sports, it stays where it is. The kit uses its `toystage.js`.
+- What belongs to one game: its page, map, planets, level texts, rules, net play.

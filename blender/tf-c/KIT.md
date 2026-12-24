@@ -1,6 +1,6 @@
 # THE PLATFORM KIT (Blender C, tf/c)
 
-`tinyteam2/models/kit.glb` (packed, needs the MeshoptDecoder like the other models) and `kit.json` (triangles and box of every piece). Built by `blender/tf-c/go.sh` with plain Python, no Blender needed.
+`shared/future/models/kit.glb` (packed, needs the MeshoptDecoder like the other models) and `kit.json` (triangles and box of every piece). Built by `blender/tf-c/go.sh` with plain Python, no Blender needed.
 
 ## Axes and grid
 Metres, y up, the player comes from -z and walks to +z, **+x is on their LEFT** (as in the diner map). Pivot of every floor piece = middle of its TOP (y 0). Floors are 0.7 m thick (body to -0.58, engines and lamps a little lower). Pieces are exactly on the grid: put them side by side, no gap, no overlap.

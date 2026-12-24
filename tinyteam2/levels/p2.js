@@ -7,15 +7,15 @@
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { opposites, rng, ready } from '../words.js?v=7';
 import { board } from '../things.js?v=11';
-import * as FUTURE from '../future.js?v=2';
+import * as FUTURE from '/shared/future/future.js?v=1';
 import { place, load, laneY, LOOK, PLACES as P0, F1, F2, Z0, USE, WAY } from './zipland.js?v=3';
 import { makeLost } from '../lost.js?v=4';
-import { kitGate, plainLight } from '../gatekit.js?v=6';
-import { makeGuide } from '../guide.js?v=5';
-import { makeBips } from '../bips.js?v=2';
+import { kitGate, plainLight } from '/shared/future/gatekit.js?v=1';
+import { makeGuide } from '/shared/future/guide.js?v=1';
+import { makeBips } from '/shared/future/bips.js?v=1';
 import { makeLife } from './zipalive.js?v=3';
 import { makeFilms } from './zipfilm.js?v=2';
-import { loadSpace } from '../space.js?v=2';
+import { loadPlanets } from '../planets.js?v=1';
 let SPACE = null;
 const SUN = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.6" fill="currentColor"/><path d="M12 1.8v3M12 19.2v3M1.8 12h3M19.2 12h3M4.800 4.800l2.1 2.1M17.100 17.100l2.1 2.1M4.800 19.200l2.1-2.1M17.100 6.900l2.1-2.1" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>', ICE = '<svg viewBox="0 0 24 24"><path d="M12 2v20M3.3 7l17.4 10M3.3 17L20.700 7M9 3.5l3 3 3-3M9 20.5l3-3 3 3M3 11l4-1-1-4M21 13l-4 1 1 4M3 13l4 1-1 4M21 11l-4-1 1-4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const PI = Math.PI, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), sm = (t) => { t = cl(t); return t * t * (3 - 2 * t); }, SIDE = { a: 1, b: -1 }, WHO = ['a', 'b'], STOP = P0.stops, HOVER = 0.6, FAST = 1.35;
@@ -27,7 +27,7 @@ const S0 = (G) => (G.P.a.pos.z + G.P.b.pos.z) / 2;
 export default {
   id: 'l2', name: 'HOT & COLD', room: 'space', sky: ['hotcold', { turn: 180, zip: 0 }], area: { x: -32, z: -24, w: 64, d: 220 }, time: 300, stars: [750, 1250, 1650], how: 'The planet is open! Help each other across the zip and close it.',
   powers: { a: { id: 'sun', name: 'SUN RAY', icon: SUN }, b: { id: 'frost', name: 'FROST RAY', icon: ICE } }, at: P0.start,
-  load: (G) => Promise.all([ready(), load(G), /[?&]grey=1/.test(location.search) ? null : loadSpace({ low: G.E.low }).then((s) => { SPACE = s; }).catch(() => null)]),
+  load: (G) => Promise.all([ready(), load(G), /[?&]grey=1/.test(location.search) ? null : loadPlanets({ low: G.E.low }).then((s) => { SPACE = s; }).catch(() => null)]),
   build(G) {
     const D = G.data, long = G.mode === 'solo' ? 2 : 1; Object.assign(D, { step: 0, pi: 0, ready: false, on: { a: false, b: false }, aim: { a: null, b: null }, hold: { a: false, b: false }, hk: 0, go: null, T: [], talk: [], g: [], long, hov: { a: HOVER, b: HOVER }, grip: { a: false, b: false }, hint: '', race: { state: 'off', t: 0, v: { a: 0, b: 0 }, z: { a: 0, b: 0 }, x: { a: 0, b: 0 }, fin: {}, first: null }, said: {}, used: [] });
     for (const w of WHO) G.P[w].held = false;   // (an ending with held: 1 leaves this on the player, and then he cannot jump)

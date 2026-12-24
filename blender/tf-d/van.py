@@ -1,6 +1,6 @@
 # TINY TEAM 2, THE FLYING VAN: a whale with wheels (Blender D; the lead chose design 3 of vans.py).   python van.py <out folder>
 # x = to his LEFT, y up, z ahead, the ground is y 0. Foxino sits at +x, Rob at -x, in their own game size (1.55 and 1.6 m).
-#   van > body, door, smile, lamp_L/R > lid_L/R, horn, blow, fold_FL/FR/BL/BR (yellow arch) > wheel_.. > jet_.., tail_1 > tail_2 > tail_3 > propeller, luggage, seat_fox, seat_rob
+#   van > body, door, smile, lamp_L/R > lid_L/R, horn, blow, fold_FL/FR/BL/BR (yellow arch) > wheel_.. > jet_.., tail_1 > tail_2 > tail_3 > propeller, luggage, seat_a, seat_b
 #   far_... = the same tree, light
 import sys, os
 import numpy as np
@@ -174,7 +174,7 @@ def build(near=True):
     lug = [case(0.92, 0.30, 0.44, CORAL, near=near).move(0.04, 0.17, 0.02), case(0.50, 0.24, 0.34, SAND, 'shell', near).turn(rot('y', -14)).move(-0.10, 0.44, 0.02)] + ([lathe([(0, -0.34), (0.11, -0.34), (0.13, -0.30), (0.13, 0.30), (0.11, 0.34), (0, 0.34)], 8, BLUE, 'colour', 50).turn(rot('z', 90)).move(0.02, 0.13, -0.35)] if near else [])
     p = b.hit(np.array([0, 5.0, -1.52]), np.array([0, -1.0, 0])); N.append(dict(name=pre + 'luggage', parent=pre + 'van', at=p + [0, 0.03, 0], rot=[np.sin(-0.36), 0, 0, np.cos(-0.36)], mesh=join(lug)))
     if near:
-        ph = bow[1]; N += [dict(name='horn', parent='van', at=ph + [-0.15, 0.08, 0.04], rot=[0, np.sin(-0.18), 0, np.cos(-0.18)], mesh=horn()), dict(name='blow', parent='van', at=top + [0, 0.12, 0]), dict(name='seat_fox', parent='van', at=[0.6, 1.10, -0.34]), dict(name='seat_rob', parent='van', at=[-0.6, 1.10, -0.34])]
+        ph = bow[1]; N += [dict(name='horn', parent='van', at=ph + [-0.15, 0.08, 0.04], rot=[0, np.sin(-0.18), 0, np.cos(-0.18)], mesh=horn()), dict(name='blow', parent='van', at=top + [0, 0.12, 0]), dict(name='seat_a', parent='van', at=[0.6, 1.10, -0.34]), dict(name='seat_b', parent='van', at=[-0.6, 1.10, -0.34])]
     return N
 
 

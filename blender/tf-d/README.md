@@ -1,7 +1,7 @@
 # TINY TEAM 2: the flying van, the small planets, the Nest (Blender D)
 Made by script (numpy, Blender's own python; no Blender window). x = to his LEFT, y up, z ahead, metres of the game (Foxino 1.55, Rob 1.6). Five materials with the names of `future.js`: `F_Shell`, `F_Colour`, `F_Dark`, `F_Metal`, `F_Glow` (colours are in the vertices), and `F_Glass` only on the van and on the drop of planet 5.
 
-    python van.py <out>            python planets.py <out>            python nest.py <out>            node pack.cjs <out> van planets nest       (→ tinyteam2/models/)
+    python van.py <out>            python planets.py <out>            python nest.py <out>            node pack.cjs <out> van planets nest       (→ tinyteam2/models/, van and nest → shared/future/models/)
     blender -b --factory-startup -P qa.py -- <out>/van.glb <out>/nest.glb        blender-asset-qa for every root, then: does any lens see the back of a face?
 
 `shape.py` tools (round bodies, turned things, tubes, plates that lie on a body, the GLB writer) · `worlds.py` planets 2 to 8 · `vans.py` the three first designs of the sheet · `look/` a page for pictures with the real Foxino and Rob in the light of `future.js` (`day('diner')`, then `van.js`, `both.js`, `worlds.js`).
@@ -22,7 +22,7 @@ Ground = y 0, 2.6 m high, 3.1 m wide driving and 4.6 m flying, from z 1.7 to -3.
 | `horn` | squash it when they honk. `blow` (no mesh) = the hole on top: a whale blows (sparkles, a heart) |
 | `door` | left side, hinge ahead: `rotation.y` 0 to -1.2 |
 | `luggage` | hop, squash |
-| `seat_fox`, `seat_rob` (no mesh) | the place for `pose = 'sit'` of figs.js (`pos` = this point) |
+| `seat_a`, `seat_b` (no mesh) | the place for `pose = 'sit'` of figs.js (`pos` = this point) |
 
 `tail_..`, `lamp_..`, `lid_..`, `luggage`, `horn`, `propeller` already have a turn of their own: multiply yours onto it (`rotateY(…)`, or keep the first quaternion).
 
@@ -57,7 +57,7 @@ The origin is the middle of the deck, its floor is y 0, flat and round, radius 1
 | `Nest_lids` | both eyelids: `rotateX` +1.1 = shut (blink), -0.6 = wide open |
 | `Nest_fin_L`, `Nest_fin_R` | beat slowly with `rotateZ` (left +, right - = up; up to 0.25) |
 | `Nest_tail_1` > `Nest_tail_2` | wag with `rotateY`, up to 0.2 each |
-| places, no mesh | `Nest_land` (free inside the ring to 3.64 m), `Nest_fox`, `Nest_rob` beside the ring, `Nest_board` (back left, turned to the middle, 4 m wide free), `bip_01` to `bip_40` (planet p, number n = 5 (p - 1) + n, 1.36 m apart, on the mat in the colour of the planet), `Nest_blow` (hole on the forehead: sparkles), `Nest_jet_1` to `_4` (blow down) |
+| places, no mesh | `Nest_land` (free inside the ring to 3.64 m), `Nest_a`, `Nest_b` beside the ring, `Nest_board` (back left, turned to the middle, 4 m wide free), `bip_01` to `bip_40` (planet p, number n = 5 (p - 1) + n, 1.36 m apart, on the mat in the colour of the planet), `Nest_blow` (hole on the forehead: sparkles), `Nest_jet_1` to `_4` (blow down) |
 
 ## Checks
 van and Nest: asset QA passes, near and far, also flying and with a bent tail. planets: QA says "floating" for what drifts round them (food, suns, parcels, bubbles, gliders, wheels), that is meant; nothing else.

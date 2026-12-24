@@ -1,5 +1,5 @@
 """The Bip: a drop with a small tail tip that rolls on a soft ball in half a shell.   build(lod) -> {node: (Mesh, origin)}   (the leaning egg and the soft square of the first proposal: commit dd859edc)
-nodes: body, heart (a child of body: the lamp on the belly, it can blink), ball, armL, armR, eye, pupil, lidT, lidB      names and origins: tinyteam/future/c5/MODELS.md, read by tinyteam2/bips.js
+nodes: body, heart (a child of body: the lamp on the belly, it can blink), ball, armL, armR, eye, pupil, lidT, lidB      names and origins: tinyteam/future/c5/MODELS.md, read by shared/future/bips.js
 +Y up, he looks to +Z, his left = +X, foot of the ball at y 0, middle of the ball (0, .085, 0). lidT = the upper part of a shell round the eye, its edge level; lidB = the lower part. Both turn about the axis X through the middle of the eye.
 Materials: tint (takes the colour of the Bip), iris (half of it), shell (pearl), dark (smoked glass, rubber), metal, glow."""
 from bip_lib import *

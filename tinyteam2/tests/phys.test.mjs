@@ -1,5 +1,5 @@
 // TINY TEAM · the bodies, without a picture:  node tinyteam/tests/phys.test.mjs
-import { makeWorld, MOVE } from '../phys.js';
+import { makeWorld, MOVE } from '../../shared/future/phys.js';
 let bad = 0; const ok = (n, c, x = '') => { if (!c) bad++; console.log(c ? ' ok ' : 'BAD ', n, x); };
 const man = (x = 0, y = 0, z = 0) => ({ pos: { x, y, z }, vel: { x: 0, y: 0, z: 0 }, ground: true, yaw: 0 });
 const go = (W, p, w, s, dt = 1 / 60, each) => { let t = W.t; for (let i = 0; i < Math.round(s / dt); i++) { t += dt; W.clock(t); W.step(p, w, dt); if (each) each(p, i * dt); } };

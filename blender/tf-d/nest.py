@@ -1,6 +1,6 @@
 # TINY TEAM 2, THE NEST: the mother of the flying van, a big friendly whale who carries a nest on her back (Blender D).   python nest.py <out folder>
 # x = to her LEFT, y up, z ahead; the origin is the middle of the deck, y 0 = its floor. Built in units of K metres.
-#   Nest > Nest_body, Nest_lids (both, round x), Nest_fin_L/R, Nest_tail_1 > Nest_tail_2; places: Nest_land, Nest_fox, Nest_rob, Nest_board, bip_01..40, Nest_blow, Nest_jet_1..4      Nest_far = one mesh
+#   Nest > Nest_body, Nest_lids (both, round x), Nest_fin_L/R, Nest_tail_1 > Nest_tail_2; places: Nest_land, Nest_a, Nest_b, Nest_board, bip_01..40, Nest_blow, Nest_jet_1..4      Nest_far = one mesh
 # Coder 3's rules: ahead of z -5 m nothing is higher than 0.25 m over the deck; tall things only behind z -6 m, up to about 9 m
 import sys, os
 import numpy as np
@@ -110,7 +110,7 @@ def build(near=True):
         N = [dict(name='Nest'), dict(name='Nest_body', parent='Nest', mesh=body.scale(K))]
         for nm, pa, at, R, m in parts: N.append(dict(name='Nest_' + nm, parent='Nest_' + pa if pa else 'Nest', at=None if at is None else np.array(at) * K, rot=None if R is None else quat(R), mesh=m.scale(K)))
         E = lambda nm, x, z, yaw=0: dict(name=nm, parent='Nest', at=[x, 0, z], rot=[0, np.sin(yaw / 2), 0, np.cos(yaw / 2)])
-        N += [E('Nest_land', 0, 0), E('Nest_fox', 5.2, 0.6), E('Nest_rob', -5.2, 0.6), E('Nest_board', *BOARD, 0.35)] + [E('bip_%02d' % (5 * i + k + 1), x + u, z + v) for i, (x, z) in enumerate(CORNERS) for k, (u, v) in enumerate(FIVE)]
+        N += [E('Nest_land', 0, 0), E('Nest_a', 5.2, 0.6), E('Nest_b', -5.2, 0.6), E('Nest_board', *BOARD, 0.35)] + [E('bip_%02d' % (5 * i + k + 1), x + u, z + v) for i, (x, z) in enumerate(CORNERS) for k, (u, v) in enumerate(FIVE)]
         N += [ dict(name='Nest_blow', parent='Nest', at=(q + [0, 0.03, 0]) * K)] + [dict(name='Nest_jet_%d' % (i + 1), parent='Nest', at=p * K) for i, p in enumerate(J)]; return N
     W = {None: (np.eye(3), np.zeros(3))}; L = [body]
     for nm, pa, at, R, m in parts: A, t = W[pa]; R = np.eye(3) if R is None else R; t = t + A @ (np.zeros(3) if at is None else np.asarray(at, float)); A = A @ R; W[nm] = (A, t); L.append(m.turn(A).move(*t))
