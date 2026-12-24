@@ -18,7 +18,7 @@ import { makeBips } from '/shared/future/bips.js?v=1';
 import * as ends from '../ends.js?v=13';
 import { furnish, load as loadAlive } from './dineralive.js?v=49';
 import { teach1 } from './p1teach.js?v=1';
-import { says, faceKey } from './calm.js?v=1';
+import { says, faceKey, noNudge } from './calm.js?v=1';
 const GLOVE = '<svg viewBox="0 0 24 24"><path d="M7 12V6.5a1.5 1.5 0 0 1 3 0V11V4.5a1.5 1.5 0 0 1 3 0V11V5.5a1.5 1.5 0 0 1 3 0V12V8.5a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1-6 6h-1.5a6 6 0 0 1-4.6-2.2L3.6 14.6a1.6 1.6 0 0 1 2.4-2.1L7 13.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>', PAD = '<svg viewBox="0 0 24 24"><path d="M4 15h16M6 15l-2 5M18 15l2 5M12 11V3M8.5 6.5L12 3l3.5 3.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const PI = Math.PI, TRAY = P0.tray, REACH = 12, THROW = 14, UP = 3.9, SECS = 38, BOXES = 6, HELP = 14, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), sm = (t) => { t = cl(t); return t * t * (3 - 2 * t); }, r2 = (v) => Math.round(v * 100) / 100;
 // where the boxes of an order float: c = the hall, l = the shelves, r = the belt over space, b = the kitchen's carousel. How many have room there
@@ -30,7 +30,7 @@ const FIRST = [['pick', 'c', 2], ['pick', 'c', 3], ['build', 'c', 4], ['pick', '
 const sofar = (q, n) => q.want.slice(0, n).map((t, i) => (q.slots && q.slots[i] ? q.slots[i].sep : i ? q.join : '') + t).join('') + (n < q.want.length ? `${(q.slots && q.slots[n] ? q.slots[n].sep : q.join) || (n ? ' ' : '')}____` : '');
 
 export default {
-  id: 'l1', name: 'SPACE DINER', room: 'space', sky: ['diner1', { turn: 180 }], area: { x: -32, z: -24, w: 64, d: 64 }, time: 280, stars: [250, 550, 850], how: 'Nothing has weight here! One reads the order, the other one sees the boxes. Throw the right one to the tray!',
+  id: 'l1', name: 'SPACE DINER', room: 'space', sky: ['diner1', { turn: 180 }], area: { x: -32, z: -24, w: 64, d: 64 }, time: 280, stars: [250, 550, 850], how: 'They are hungry! One of you reads. The other one finds the box.',
   joke: { a: 'juggle', b: 'pancake' },   // (what he does while he waits: shared/future/jokes.js)
   pics: [{ face: 'me' }, { img: '/tinyteam2/pics/l1-1.webp', say: '{b} asks. Find it!', b: { say: 'Read it to {a}!' } }, { img: '/tinyteam2/pics/l1-2.webp', say: 'Throw it here!' }],   // (the page before the first visit: shared/future/firstpage.js)
   powers: { a: { id: 'glove', name: 'GLOVE', icon: GLOVE }, b: { id: 'pad', name: 'PAD', icon: PAD } }, at: P0.start,
@@ -89,7 +89,7 @@ export default {
   start(G) { G.data.teach.start(); if (G.FIG.a.gadget) { G.FIG.a.gadget('grab'); G.FIG.b.gadget('spring'); } G.speed('a', 1.35); G.speed('b', 1.35); },
   // the start, on both devices: on = somebody is here for the first time. Then both stand in the hall right in front of the tray, with nothing in the picture but the tray, the guest and (after the light) one box
   first(G, on) {
-    const D = G.data; D.calm = D.first = !!on; if (!on) { for (const w of ['a', 'b']) G.tell(w, '<b>Walk</b> into the diner!', { tag: 'THE GUESTS ARE HUNGRY' }); return; }   /* (away as soon as somebody is in) */
+    const D = G.data; D.calm = D.first = !!on; if (!on) { for (const w of ['a', 'b']) G.tell(w, '<b>Go in!</b>', { tag: 'THEY ARE HUNGRY' }); noNudge(G); return; }   /* (away as soon as somebody is in) */
     G._pause(true); G.HUD.powers(null); D.lost.show(false); D.alive.wanted(LOOSE); D.peas.I.visible = false; for (const g of G._gates) g.asked = true;
     const one = G.mode === 'solo'; G.put('a', { x: one ? 0 : 0.9, y: 0, z: -3.4 }, 0); G.put('b', one ? { x: -3, y: 0.4, z: 1.5 } : { x: -0.9, y: 0, z: -3.4 }, one ? 2.5 : 0); D.eyeK = 1; D.light = SPOT; for (const w of ['a', 'b']) { const v = window.TT.CAMS[w]; v.yaw = 0; v.y = 0; v.spin = 0; }
   },
@@ -125,11 +125,12 @@ export default {
     const c = G.P[w].carry, need = D.need.filter((q) => q.got < q.c), at = { l: [12.2, 1.8], r: [-12.2, 1.8], b: [0, 13.6] }; if (c) { if ((k === 'l' || k === 'r')) return { x: k === 'l' ? 13.2 : -13.2, z: -3.3, in: k, stop: 0.6 }; return { x: TRAY.x, z: TRAY.z, in: 'c', stop: 2.6, mid: true }; }
     const all = G.items.filter((it) => !it.data.idle && !it.data.off && !it.held && !it.data.out), hit = D.help && all.find((it) => need.some((q) => q.n === it.data.n)), pool = D.q.shape === 'pick' ? all : all.filter((it) => need.some((q) => q.n === it.data.n)), parts = [...new Set(pool.map((it) => it.data.k))]; if (hit && hit.data.k === k && !hit.fly) return { x: hit.pos.x, z: hit.pos.z, in: k, stop: 1.2 };   /* (the arrow goes to the part where the boxes are; to the box itself only when nobody found it for a while) */ if (parts.includes(k)) return null; const shut = parts.filter((q) => D['g' + q] && !D['g' + q].open), go = shut[0] || (w === 'a' ? parts[0] : parts[parts.length - 1]); if (!go) return null; if (go === 'c') return k === 'c' ? null : hall; return { x: at[go][0], z: at[go][1], in: shut.length ? 'c' : go, stop: shut.length ? 3.4 : 0.3 };
   },
-  cards(G) {
-    const D = G.data, r = D.r, o = G.other(r), q = D.q; if (!D.need || D.calm || D.fin) return; const B = G.WHO[o].toUpperCase(), A = G.WHO[r].toUpperCase(), how = (w) => (D.howT[w] ? (D.howT[w] === 'take' ? 'Take the right box: <b>GRAB</b>' : 'Throw it on the tray: <b>GRAB</b>') : ''), done = q.shape === 'build' ? D.got : null;
+  cards(G) { this.cards0(G); noNudge(G); },
+  cards0(G) {
+    const D = G.data, r = D.r, o = G.other(r), q = D.q; if (!D.need || D.calm || D.fin) return; const B = G.WHO[o].toUpperCase(), A = G.WHO[r].toUpperCase(), how = (w) => (D.howT[w] ? (D.howT[w] === 'take' ? 'Take it: <b>GRAB</b>' : 'Throw it: <b>GRAB</b>') : ''), done = q.shape === 'build' ? D.got : null;
     // alone: the partner says it, the words are on the boxes before him: nobody has to change only to read
     if (G.mode === 'solo') { G.tell(o, askHtml(q, { done, small: how(o) }), { tag: says(r, `${A} ${q.shape === 'pick' ? 'ASKS' : 'SAYS'}`) }); G.tell(r, askHtml(q, { done }), { tag: says(o, `{${o === 'a' ? 'A' : 'B'}} FINDS IT`) }); return; }
-    G.tell(r, askHtml(q, { done, small: how(r) }), { tag: `READ IT TO ${B}` }); G.tell(o, done ? askHtml({ shape: 'build', ask: { text: 'What comes next?' }, want: q.want, full: q.full }, { done, small: how(o) }) : `Which box?${how(o) ? `<small>${how(o)}</small>` : ''}`, { tag: `ASK ${A}` });
+    G.tell(r, askHtml(q, { done, small: how(r) }), { tag: `READ IT TO ${B}` }); G.tell(o, done ? askHtml({ shape: 'build', ask: { text: 'What is next?' }, want: q.want, full: q.full }, { done, small: how(o) }) : `Which box?${how(o) ? `<small>${how(o)}</small>` : ''}`, { tag: `ASK ${A}` });
   },
   // how it works, one step at a time, until the first thing lies on the tray (to carry it there is not enough: GRAB again throws it)
   how(G) { const D = G.data, on = (D.first ? D.k === 1 : D.k === 0) && !D.fin && D.need && !D.fed; for (const w of ['a', 'b']) { const t = !on ? '' : G.P[w].carry ? 'throw' : 'take'; if ((D.howT[w] || '') !== t) { D.howT[w] = t; if (!D.fin) this.cards(G); } } },   // (a small line in the card of the order: on a phone the word over his head would lie on a second card)
@@ -139,7 +140,7 @@ export default {
     if (!ok) { const later = q.shape === 'build' && q.want.slice(n + 1).some((t) => t === d.n); D.tries++; D.tq = G.T; it.lock(true); d.tag.mark('wrong'); G.say('ab', later ? 'Not yet!' : 'No, thank you!'); G.snd.play('no'); D.shake = 1; if (D.guest) D.guest.f.act('no'); if (!later) G.lose(3, it); sayAsk(q);
       G.after(0.7, () => { if (D.fin || D.q !== q) return; it.lock(false); const h = d.way0 ? d.way0(G.T + 1) : d.f0; it.to(V(h.x, h.y, h.z), 1, 3, () => { this.home(it); if (q.shape === 'pick') { d.out = true; d.tag.mark('off'); } else d.tag.mark(''); }); }); return; }   /* (a box that was wrong stays grey) */
     const N = D.seq.length, gap = Math.min(1.25, 4.6 / N); D.got.push(d.n); D.tq = G.T; D.help = false; D.fed = true; d.off = G.T + 0.01; it.fly = null; it.lock(true); it.pos.set(TRAY.x + ((N - 1) / 2 - n) * gap, TRAY.y + 0.3, TRAY.z); d.tag.hide(); G.points(20, it); G.snd.play('found', n + 1); D.jump = 1; D.guest.f.act('yes'); const over = n + 1 >= N; D.need = [{ n: over ? d.n : D.seq[n + 1], c: 1, got: over ? 1 : 0 }]; if (q.shape === 'build') this.write(G); this.cards(G);
-    if (over) { D.busy = true; const t = G.T - D.t0, fast = Math.max(0, Math.round((50 + 12 * N - t) / 2)) * 2; G.done(q, true, D.tries + 1); showRight(q); for (const x of G.items) if (!x.data.off) x.data.tag.hide(); G.after(0.35, () => { G.points(40 + Math.min(30, fast), D.guest.g); G.big('YUMMY!', '', 900); G.fx.confetti(V(-1, 3.4, 6.4), 0.9, 26); G.snd.play('win'); D.jump = 3; D.guest.f.act('happy'); D.bips.tell('right', TRAY); }); G.hostAfter(D.calm ? 3.9 : 2.3, () => { if (!D.fin) this.next(G, D.k + 1); }); }
+    if (over) { D.busy = true; const t = G.T - D.t0, fast = Math.max(0, Math.round((50 + 12 * N - t) / 2)) * 2; G.done(q, true, D.tries + 1); G.after(D.calm ? 0.8 : 0, () => showRight(q)); /* (never over the line of the teacher) */ for (const x of G.items) if (!x.data.off) x.data.tag.hide(); G.after(0.35, () => { G.points(40 + Math.min(30, fast), D.guest.g); G.big('YUMMY!', '', 900); G.fx.confetti(V(-1, 3.4, 6.4), 0.9, 26); G.snd.play('win'); D.jump = 3; D.guest.f.act('happy'); D.bips.tell('right', TRAY); }); G.hostAfter(D.calm ? 3.9 : 2.3, () => { if (!D.fin) this.next(G, D.k + 1); }); }
   },
 
   // ---------- hands: grab picks up (the core does it), grab again THROWS
@@ -178,13 +179,13 @@ export default {
       if (!q.way && it.weight < 2 && (q.lone = (q.lone || 0) + dt) > 0.8) { q.lone = 0; if (this.noFloor(G, q.f)) this.hang(it, G); }
       const f = q.way ? q.way(G.T) : q.f; it.pos.set(f.x, f.y + 0.09 * Math.sin(G.T * 1.4 + q.ph), f.z); it.vy = 0; it.rest = false; it.on = null; it.yaw += dt * 0.35; }
     D.rides = D.rides.filter((r) => { const b = D.belts[r.i], u = (G.T - r.t) * b.v, it = r.it; if (it.held || it.fly) return false; it.data.f = { x: b.from[0] + b.ux * u, y: 0.62, z: b.from[2] }; if (u < b.L) return true; D.kickT = G.T; D.kickI = r.i; G.snd.play('boing'); it.to(V(TRAY.x + (r.i ? -0.8 : 0.8), TRAY.y + 0.25, TRAY.z), 0.95, 2.6); return false; });
-    for (const w of ['a', 'b']) { const p = G.P[w]; if (!G.mine(w) || p.out) continue; const v = p.carry && p.carry.weight > 1 ? 1.95 : 1.35; if (p.speed !== v) G.speed(w, v);   // (a big thing has no weight, it is only too big for one)
+    for (const w of ['a', 'b']) { const p = G.P[w]; if (!G.mine(w) || p.out) continue; if (!D.calm) G.hot(w, 'grab', !!(p.carry || p.near)); /* (the button that can do something now is lit) */ const v = p.carry && p.carry.weight > 1 ? 1.95 : 1.35; if (p.speed !== v) G.speed(w, v);   // (a big thing has no weight, it is only too big for one)
       // the pad throws up whoever steps on it
       const s = D.spring; if (s && !D.fin && G.T > s.at && p.vel.y <= 0 && G.T - (D['l' + w] || 0) > 0.45 && Math.hypot(p.pos.x - s.x, p.pos.z - s.z) < 0.8 && p.pos.y > s.y - 0.1 && p.pos.y < s.y + 0.45) { D['l' + w] = G.T; G.emit('boing', { w }); }
       // a belt takes him along
       if (p.ground && p.on) { const b = D.belts.find((q) => q.m.solid === p.on); if (b) { p.pos.x += b.ux * b.v * dt; p.pos.z += b.uz * b.v * dt; } } }
     D.lost.tick(dt);
-    for (const w of ['a', 'b']) if (G.moves(w) && !D['h' + w] && !D.fin && !G._gates.some((g) => g.state === 'ask') && !(D.lost.at && !D.lost.at.away)) {   /* (never over a gate or a question) */ const p = G.P[w].pos; if (w === 'b' && p.x > 14) { D.hb = true; G.say('b', 'Throw your PAD and jump on it!', 2600); } if (w === 'a' && p.x < -13.4) { D.ha = true; G.say('a', 'Pull the boxes with your GLOVE!', 2600); } }
+    for (const w of ['a', 'b']) if (G.moves(w) && !D['h' + w] && !D.fin && !G._gates.some((g) => g.state === 'ask') && !(D.lost.at && !D.lost.at.away)) {   /* (never over a gate or a question) */ const p = G.P[w].pos; if (w === 'b' && p.x > 14) { D.hb = true; G.say('b', 'Throw your PAD! Jump on it!', 2600); } if (w === 'a' && p.x < -13.4) { D.ha = true; G.say('a', 'Your GLOVE can pull!', 2600); } }
     // the first order comes when somebody is in the hall: before it there are only the way, the door and a welcome
     this.how(G); if (D.calm && G.host && !D.hey && !D.fin && ['a', 'b'].some((w) => !G.P[w].out && Math.hypot(G.P[w].pos.x - SPOT.x, G.P[w].pos.z - SPOT.z) < 1.5)) { D.hey = true; this.next(G, 0); }
     if (G.host && !D.calm && !D.hey && !D.fin && (['a', 'b'].some((w) => G.P[w].pos.z > -3.6) || G.T > 40)) { D.hey = true; G.emit('hello', {}); G.after(2.2, () => { if (!D.fin) this.next(G, 0); }); }
@@ -261,7 +262,7 @@ export default {
     const L = [], N = 24, M = [], busy = [...P0.food.c.map(([x, , z]) => [x, z]), [-5.4, -1.2], [P0.guest.x, P0.guest.z]]; for (let i = 0; i < N; i++) { let x, z, k = 0; do { x = G.rnd(-5.6, 5.6); z = G.rnd(-1.6, 6); } while (k++ < 20 && busy.some(([a, b]) => Math.hypot(x - a, z - b) < 1.4)); L.push({ t: 0.4 + i * 0.78, x, z, got: false }); }
     for (let i = 0; i < 7; i++) { const m = part('tomato', { size: 0.11, still: 1, lite: 1 }); m.visible = false; G.add(m); M.push(m); } // a ring on the floor where each one comes down: it closes until the tomato is there
     const F = M.map(() => { const r = new THREE.Mesh(new THREE.TorusGeometry(0.8, 0.055, 4, 24).rotateX(Math.PI / 2), G.mat('glow', { color: 0x2fd8d0 })); r.userData.noCast = true; r.visible = false; G.add(r); return r; }), at = (c, t) => Math.max(0, 9 - 0.5 * 9 * (t - c.t) ** 2);
-    const D = plainLight(G, () => G.duel({ x: -5.4, y: 0, z: -1.2, name: 'TOMATO RAIN', how: 'Run under the tomatoes!', when: () => !G.data.first || G.data.k > 1, look: [0, 2], secs: 20,
+    const D = plainLight(G, () => G.duel({ x: -5.4, y: 0, z: -1.2, name: 'TOMATO RAIN', how: 'Catch the tomatoes!', when: () => !G.data.first || G.data.k > 1, look: [0, 2], secs: 20,
       update(d) { const t = 20 - d.left; L.forEach((c, i) => { const m = M[i % 7], f = F[i % 7], on = t > c.t && t < c.t + 4.6 && !c.got; if (on) { const y = at(c, t); const fl = G.W.floor(c.x, 1, c.z, 0); f.position.set(c.x, (fl ? fl.y : 0) + 0.04, c.z); f.scale.setScalar(1 + 1.3 * Math.max(0, 1 - (t - c.t) / 2)); f.visible = true; m.visible = true; m.position.set(c.x, y, c.z); m.scale.setScalar(0.11 * (t > c.t + 4 ? Math.max(0.05, 1 - (t - c.t - 4) / 0.6) : 1)); for (const w of d.near(c.x, c.z)) if (Math.hypot(G.P[w].pos.x - c.x, G.P[w].pos.z - c.z) < 0.95 && y < G.P[w].pos.y + 1.7) d.touch(i, w, 'tom', { i }); } else if (t > c.t && t < c.t + 5) m.visible = f.visible = false; }); }, end() { for (const m of M) m.visible = false; for (const f of F) f.visible = false; } }));
     D.falls = L; D.got.tom = ({ i, w }) => { const c = L[i]; if (c.got) return; c.got = true; G.snd.play('pop', 3); G.fx.confetti(V(c.x, 0.8, c.z), 0.5, 8); D.add(w); };
     return D;

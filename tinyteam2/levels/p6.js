@@ -14,10 +14,10 @@ import { makeGuide } from '/shared/future/guide.js?v=1';
 import { makeBips } from '/shared/future/bips.js?v=1';
 import { makeTeacher } from '/shared/future/teach.js?v=1';
 import { SAVE, store } from '../save.js?v=2';
-import { says, faceKey } from './calm.js?v=1';
+import { says, faceKey, noNudge } from './calm.js?v=1';
 import { askHtml, giveOf, showRight, sayAsk, fits, makeTags } from '/shared/future/tasktags.js?v=1';
 import { show } from '/shared/future/show.js?v=1';
-import { makeFilms, loadFilms } from './workshopfilm.js?v=4';
+import { makeFilms, loadFilms } from './workshopfilm.js?v=5';
 import { makeWords, LACE, BUTTON, LAMP } from './workshopwords.js?v=5';
 const GOO = '<svg viewBox="0 0 24 24"><path d="M12 2.500c3.200 4.600 5.500 7.700 5.500 11a5.500 5.500 0 0 1-11 0c0-3.300 2.300-6.400 5.500-11z" fill="currentColor"/><path d="M3 21.500c2-2 4 0 6-1s3 1 5 .5 4.500-1 7 .5" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"/></svg>', FAN = '<svg viewBox="0 0 24 24"><path d="M2 9h12a3 3 0 1 0-3-3M2 13h17a3 3 0 1 1-3 3M2 17h8a2.500 2.500 0 1 1-2.500 2.500" fill="none" stroke="currentColor" stroke-width="2.300" stroke-linecap="round"/></svg>';
 const PI = Math.PI, WHO = ['a', 'b'], SIDE = { a: 1, b: -1 }, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), sm = (t) => { t = cl(t); return t * t * (3 - 2 * t); }, mix = (a, b, k) => a + (b - a) * k, NAME = { a: '{A}', b: '{B}' }, AREA = new THREE.Box3();
@@ -32,7 +32,7 @@ const STEPS = [{ sole: 1, on: ['sole-1', 'sole-2'] }, { climb: 1 }, { words: 0 }
 const nth = (f) => STEPS.findIndex(f), K0 = { climb: nth((s) => s.climb), lace: nth((s) => s.words === 0), leg: nth((s) => s.leg), button: nth((s) => s.words === 1), lift: nth((s) => s.lift), pocket: nth((s) => s.orders && s.orders[0] === 2), hand: nth((s) => s.hand === 1), hem: nth((s) => s.orders && s.orders[0] === 3), hand2: nth((s) => s.hand === 2), lung: nth((s) => s.lung || s.up), hat: nth((s) => s.orders && s.orders[0] === 4), lamp: nth((s) => s.words === 2), cord: nth((s) => s.cord) }, hs = (D) => D.sub + (D.k === K0.hand2 ? 2 : 0);      // hs = how far the hand is: 0 to the hem, 1 {b} comes after, 2 to the shoulder, 3 {b} comes after, 4 both on his shoulders
 
 export default {
-  id: 'l6', name: "GIANT'S WORKSHOP", room: 'space', sky: ['giant', { turn: 180 }], area: { x: -24, z: -92, w: 48, d: 200 }, time: 430, stars: [600, 1000, 1300], how: 'A giant sleeps here. Climb up to the cord of his lamp and wake him up. He talks in his sleep: do what he says!',
+  id: 'l6', name: "GIANT'S WORKSHOP", room: 'space', sky: ['giant', { turn: 180 }], area: { x: -24, z: -92, w: 48, d: 200 }, time: 430, stars: [600, 1000, 1300], how: 'The giant sleeps. Go up and wake him! He wants things: find them.',
   pics: [{ face: 'me' }, { img: '/tinyteam2/pics/l6-1.jpg', say: 'Wake the giant up!' }, { img: '/tinyteam2/pics/l6-2.jpg', say: 'Goo + air = jump!' }],   // (the page before the first visit: shared/future/firstpage.js)
   joke: { a: 'yawn', b: 'psst' },   // (what he does while he waits: shared/future/jokes.js)
   powers: { a: { id: 'glue', name: 'GOO', icon: GOO }, b: { id: 'wind', name: 'FAN', icon: FAN } }, at: P0.start, steps: STEPS,
@@ -55,12 +55,12 @@ export default {
     G.on('do', ({ w, o, n }) => { const O = D.O[o], t = O.S[n], q = O.q, u = G.other(w), build = !!q && q.shape === 'build', at = O.got ? O.got.length : 0; if (O.state !== 'on' || !q || !t.item || t.used || t.tried) return; t.at = G.T; G.act(w, 'push');
       if (build ? fits(q, at, t.text) : q.give[t.j].ok) { t.used = true; O.got.push(t.text); t.tag.mark('right'); if (build) this.row(G, O); if (build && at + 1 < q.want.length) { G.snd.play('found', at + 1); this.cards(G); return; }   /* (a piece that fits flies up to the row) */
         O.state = 'done'; O.end = G.T; for (const x of O.S) if (x.tag && !x.used) x.tag.hide(); G.done(q, true, O.tries + 1); showRight(q); G.points(O.tries ? 40 : 100, t.at3()); G.snd.play('found', 1); G.sfx.cheer && G.sfx.cheer(); G.fx.confetti(t.at3().clone().add(V(0, 1.6, 0)), 0.6, 14); if (o < 2) this.cog(G, o); }
-      else { const later = build && q.want.slice(at + 1).includes(t.text); t.tried = !build; O.tries++; t.no = G.T; t.tag.mark('wrong'); if (O.tries % 2) D.GI.scratch(o % 2 ? 1 : 2); else D.GI.sneeze(); G.E.shakeA = Math.max(G.E.shakeA || 0, 0.55); G.sfx.aww && G.sfx.aww(); G.snd.play('no'); G.say(w, later ? 'Not yet!' : 'Not this one!', 1300); G.say(u, 'That tickles him!', 1300); if (G.mine(O.reader)) sayAsk(q); }
+      else { const later = build && q.want.slice(at + 1).includes(t.text); t.tried = !build; O.tries++; t.no = G.T; t.tag.mark('wrong'); if (O.tries % 2) D.GI.scratch(o % 2 ? 1 : 2); else D.GI.sneeze(); G.E.shakeA = Math.max(G.E.shakeA || 0, 0.55); G.sfx.aww && G.sfx.aww(); G.snd.play('no'); G.say(w, later ? 'Not yet!' : 'Not this one!', 1300); G.say(u, 'Ha ha!', 1300); if (G.mine(O.reader)) sayAsk(q); }
       this.cards(G); });
     G.on('sub', ({ k }) => { D.sub = k; this.still(G); const S = STEPS[D.k]; if (S.hand) this.ring(G, hs(D) === 1 ? 'pocket' : hs(D) === 3 ? 'hem' : null); if (S.lift) this.ring(G, 'belly'); G.snd.play('found', 1); this.cards(G); });
     G.on('pump', ({ i }) => { if (D.up !== i || D.outT) return; const n = D.pump += G.mode === 'solo' ? 2 : 1; D.up = 1 - i; G.snd.play('boing'); G.points(5, { x: D.bel[i].R.solid.x, y: 2, z: P0.lung.z }); G.big(`${Math.min(n, PUMPS)} / ${PUMPS}`, '', 600); if (n >= PUMPS) this.out(G); });
     G.on('slide', ({ w }) => { if (D.slide[w]) return; D.slide[w] = G.T; G.pose(w, 'hang'); G.snd.play('whistle', 3); D.low[w] = -9; D.fl[w] = null; const c = D.cord.along(0.4); G.pull(w, { x: c.x + SIDE[w] * 0.3, y: c.y + 0.4, z: c.z }, { speed: 6 }); });
-    G.on('ball', ({ w }) => { D.ball[w] = true; G.pose(w, ''); G.snd.play('click'); if (!D.ball[G.other(w)]) { G.say(w, 'I am too light!', 1800); G.say(G.other(w), `${G.WHO[w]} is on the ball. Come too!`, 2200); } this.cards(G); });
+    G.on('ball', ({ w }) => { D.ball[w] = true; G.pose(w, ''); G.snd.play('click'); if (!D.ball[G.other(w)]) { G.say(w, 'I am too light!', 1800); G.say(G.other(w), 'Come here!', 2200); } this.cards(G); });
     G.on('sync', ({ d, h }) => { if (!G.host) { if (Math.abs(D.deep - d) > 0.12) D.deep = d; if (Math.abs(D.hs - h) > 0.08) D.hs = h; } });
     G.on('done', () => { if (D.over) return; D.over = true; for (const w of WHO) G.tell(w, null); G.points(300, { x: 0, y: 22, z: -19 }); G.snd.play('click'); G.after(0.5, () => { D.film.stand(); G.win(); }); });
 
@@ -77,20 +77,20 @@ export default {
   duel(G) {
     const D = G.data, L = Array.from({ length: 80 }, () => ({ x: G.rnd(-9, 9), z: G.rnd(-54, -43) })).filter((p) => Math.hypot(p.x - P0.bell.x, p.z - P0.bell.z) > 1.5), M = [0, 1, 2].map((k) => { const g = new THREE.Group(), m = D.K.thing('coat-button-2', { colour: [COL.yellow, COL.orange, COL.green][k], far: false }); m.scale.setScalar(0.8); m.rotation.x = 0.7; g.add(m); g.visible = false; G.add(g); return { g, on: false, i: -1, x: 0, z: 0, from: 0 }; });
     const seat = (c, k, n, at = G.T) => { const p = L[(n * 3 + k) % L.length]; Object.assign(c, { i: n, x: p.x, z: p.z, on: true, from: at }); c.g.position.set(p.x, 0, p.z); };
-    D.duel = plainLight(G, () => G.duel({ ...P0.bell, when: () => !D.first, name: 'CATCH THE BUTTONS', how: 'Run and touch them. Who is faster?', look: [0, -48], secs: 20, start: () => M.forEach((c, k) => seat(c, k, 0)), end: () => { for (const c of M) { c.on = false; c.g.visible = false; } }, update: (d) => M.forEach((c, k) => { if (c.on && G.T > c.from + 0.15) for (const w of d.near(c.x, c.z)) if (Math.hypot(G.P[w].pos.x - c.x, G.P[w].pos.z - c.z) < 1.1) d.touch(`${k}:${c.i}`, w, 'box', { k, i: c.i }); }) }));
+    D.duel = plainLight(G, () => G.duel({ ...P0.bell, when: () => !D.first, name: 'CATCH THE BUTTONS', how: 'Run and touch them!', look: [0, -48], secs: 20, start: () => M.forEach((c, k) => seat(c, k, 0)), end: () => { for (const c of M) { c.on = false; c.g.visible = false; } }, update: (d) => M.forEach((c, k) => { if (c.on && G.T > c.from + 0.15) for (const w of d.near(c.x, c.z)) if (Math.hypot(G.P[w].pos.x - c.x, G.P[w].pos.z - c.z) < 1.1) d.touch(`${k}:${c.i}`, w, 'box', { k, i: c.i }); }) }));
     D.duel.got.box = ({ w, k, i, at }) => { const c = M[k]; if (c.i !== i || !D.duel.on) return; G.fx.confetti(V(c.x, 0.8, c.z), 0.4, 8); G.snd.play('star', 1); D.duel.add(w, 1); seat(c, k, i + 1, at); }; D.catch = M; },
 
   start(G) { for (const s of BONES) s.dispose(); BONES.clear(); G.root.traverse((o) => { if (o.skeleton) BONES.add(o.skeleton); });   /* (the bones of the giant of the last game leave the graphics chip: 8 small pictures) */ G.data.shown = !!G.data.film.first(); if (G.FIG.a.gadget) { G.FIG.a.gadget('goo'); G.FIG.b.gadget('fan'); } G.speed('a', 1.3); G.speed('b', 1.3); G.data.teach.start(); },
   // THE FIRST VISIT (24 Dec 2026): right before the first ring, one button, the clock stands, no Bips, no bell. The teacher shows: goo, air, up
   first(G, on) {
     const D = G.data, solo = G.mode === 'solo', T = D.teach; D.calm = D.first = !!on;
-    if (on) { const [r1, r2] = D.T, x1 = r1.at().x, x2 = r2.at().x, up = (w) => D.jt[w] > 0 || D.k > 1, air = (r) => r.state === 2, goo = (r) => r.state > 0 || r.busy > G.T, end = { say: 'Climb up! Wake him!', secs: 2, after: 0.6 }, over = () => T.learned(); G._pause(true); D.lost.show(false);
+    if (on) { const [r1, r2] = D.T, x1 = r1.at().x, x2 = r2.at().x, up = (w) => D.jt[w] > 0 || D.k > 1, air = (r) => r.state === 2, goo = (r) => r.state > 0 || r.busy > G.T, end = { say: 'Go up! Wake him!', secs: 2, after: 0.6 }, over = () => T.learned(); G._pause(true); D.lost.show(false);
       G.put('a', { x: x1, y: 0, z: -48 }, 0); G.put('b', solo ? { x: x1 - 2.7, y: 0, z: -45.6 } : { x: x2, y: 0, z: -48 }, solo ? 0.5 : 0); for (const w of WHO) { const c = window.TT.CAMS[w]; c.yaw = 0; c.y = 0; c.spin = 0; }
       const shoot = { say: 'Go to the ring', at: () => r1.at(), ready: () => D.aim.a === r1, then: 'Press GOO', show: 'power', done: () => goo(r1), skip: () => air(r1) }, on1 = (r) => ({ say: 'Go on the jelly!', at: () => r.L[0].at(), near: 0.1, after: 0.4 });
       if (solo) T.teach('solo', [shoot, { from: 'b', say: 'Now my air!', done: () => air(r1), skip: () => air(r1) }, { ...on1(r1), done: () => up('a'), skip: () => up('a') }, end], over);
       else { T.teach('a', [shoot, { ...shoot, at: () => r2.at(), ready: () => D.aim.a === r2, done: () => goo(r2), skip: () => air(r2) }, { ...on1(r1), done: () => up('a'), skip: () => up('a') }, end], over);
         const blow = (r) => ({ say: 'Wait for the goo', at: () => r.at(), ready: () => D.aim.b === r, then: 'Press FAN', show: 'power', late: 1e9, done: () => air(r), skip: () => air(r) }); T.teach('b', [blow(r1), blow(r2), { ...on1(r2), done: () => up('b'), skip: () => up('b') }, end], over); } }
-    this.enter(G, 0); if (!on && !D.shown) G.big("GIANT'S WORKSHOP", 'Climb up and wake him up', 1900); },
+    this.enter(G, 0); if (!on && !D.shown) G.big("GIANT'S WORKSHOP", 'Go up and wake him!', 1900); },
   // ALONE the partner does his half by himself as soon as it is his turn (goo and air belong together: nobody has to change only to press the other button) and comes along. Only for the orders one has to be the one who stands at the things
   alone(G, S) {
     const D = G.data, T = G.T, w = G.active, o = G.other(w), p = G.P[w], q = G.P[o], al = D.al || (D.al = {}); if (D.over || q.far || q.out || S.orders || S.words != null) { D.al = {}; return; }
@@ -133,8 +133,8 @@ export default {
     if (S.orders) for (const i of S.orders) { D.O[i].state = 'on'; D.O[i].t0 = G.T; }
     if (S.hand) { D.GI.dream(1); D.feather.visible = true; if (S.hand === 1) D.hs = 0; } else { D.GI.dream(0); D.feather.visible = false; }
     G.view.dist = S.words === 0 ? 8.6 : S.words === 1 ? 11.2 : S.words === 2 ? 10.6 : 9.8; if (S.words === 2) D.GI.dream(1);   /* (all three words in the picture) */
-    if (S.lung) { D.up = 0; G.big('AAAAH!', 'He yawns!', 1500); G.snd.play('roll'); for (const w of WHO) { G.freeze(w, true); G.after(0.7, () => { if (!G.P[w].far) G.pull(w, D.GI.at('mouth', [0, 0, -1]), { speed: 13 }); }); }
-      G.after(2.1, () => { D.inside = true; Object.assign(D.fly, { x: 0, y: 34, z: P0.lung.z + 2 }); G.DAY.open('within', { turn: 180 }); D.lung.visible = true; for (const b of D.bel) b.g.visible = true; for (const w of WHO) { G.freeze(w, false); G.put(w, { x: SIDE[w] * 2.7, y: 0.2, z: P0.lung.z - 2.6 }, 0); } this.cards(G); G.big('WHOA!', 'We are in his lungs!', 1500); }); }
+    if (S.lung) { D.up = 0; G.big('AAAAH!', '', 1500); G.snd.play('roll'); for (const w of WHO) { G.freeze(w, true); G.after(0.7, () => { if (!G.P[w].far) G.pull(w, D.GI.at('mouth', [0, 0, -1]), { speed: 13 }); }); }
+      G.after(2.1, () => { D.inside = true; Object.assign(D.fly, { x: 0, y: 34, z: P0.lung.z + 2 }); G.DAY.open('within', { turn: 180 }); D.lung.visible = true; for (const b of D.bel) b.g.visible = true; for (const w of WHO) { G.freeze(w, false); G.put(w, { x: SIDE[w] * 2.7, y: 0.2, z: P0.lung.z - 2.6 }, 0); } this.cards(G); G.big('WHOA!', 'We are in the giant!', 1500); }); }
     if (k === K0.lace) D.film.look('leg'); else if (k === K0.button) D.film.look('belly'); else if (k === K0.hat) D.film.look('hat');   /* (one short look down: how high they are, the tiny van) */
     if (S.up) { G.big('AAAH...', '', 900); const front = (w, z, y) => ({ x: SIDE[w] * 2.2, y, z }); for (const w of WHO) { G.freeze(w, true); G.after(0.4, () => { if (!G.P[w].far) G.pull(w, front(w, -9, 33.6), { speed: 13 }); }); }   /* (he breathes in: they come in front of his chin; he sneezes: out under the edge of his hat, and then up on to it) */
       G.after(0.9, () => D.GI.sneeze()); G.after(1.9, () => { G.big('ATCHOO!', '', 1300); G.snd.play('splash'); for (const w of WHO) { G.freeze(w, false); if (!G.P[w].far) { G.put(w, front(w, -9, 33.6), 0); G.pull(w, front(w, -20.5, 35), { speed: 26 }); } } G.after(0.5, () => this.hat(G)); }); }
@@ -153,21 +153,22 @@ export default {
   glide(G, w) { const D = G.data, p = G.P[w], f = D.fl[w]; if (!f) return; const t = G.T - f.t, half = f.bow && t < f.secs * 0.45, r = Math.max(0.12, (half ? f.secs * 0.45 : f.secs) - t); if (p.out || p.pull || t > 0.25 && p.ground || t > f.secs + 0.8) { D.fl[w] = null; return; } const q = f.to(), vx = (q.x - p.pos.x) / (f.secs - t > 0.12 ? f.secs - t : 0.12), vz = (q.z - (half ? f.bow : 0) - p.pos.z) / r, v = Math.hypot(vx, vz), m = v > 11 ? 11 / v : 1; p.vel.x = vx * m + (p.want.x || 0) * 0.3; p.vel.z = vz * m + (p.want.z || 0) * 0.3; },
 
   // who has what to read
-  cards(G) {
+  cards(G) { G.data.shine = false; this.cards0(G); if (!G.data.shine) noNudge(G); },
+  cards0(G) {
     const D = G.data, S = STEPS[D.k] || {}, hold = G.mode === 'solo' ? 'Press' : 'Hold', two = (a, b) => { G.tell('a', ...(a || [null])); G.tell('b', ...(b || [null])); }, both = (h, tag = '') => two([h, { tag }], [h, { tag }]); for (const w of WHO) G.card(w, 'more', null); if (D.over || D.calm) { two(); return; }
     if (S.orders) { const L = S.orders.map((i) => D.O[i]).filter((o) => o.state === 'on' && o.q); for (const w of WHO) { const r = L.find((o) => o.reader === w), d = L.find((o) => o.doer === w), o = G.other(w);
       const card = (x, how) => askHtml(x.q, { done: x.q.shape === 'build' ? x.got : null, small: how || (x.q.ask.sound ? 'Again: <b>GRAB</b>' : '') });
       // alone: the partner hears him and SAYS it, the things stand before the one who is steered. (Only when he changed over in the middle of it the face shines: the things belong to the other one)
-      if (G.mode === 'solo') { const x = d || r; if (!x) { G.tell(w, null); continue; } G.tell(w, card(x, d ? 'Go to it: <b>GRAB</b>' : `Be {${o}}!`), { tag: d ? says(o, `${NAME[o]} SAYS`) : says(o, `${NAME[o]} DOES IT`) }); if (!d && G.active === w) { D.needed = true; G.HUD.nudge(w, true); D.teach.need(o); } continue; }
-      if (r) { G.tell(w, card(r), { tag: `HE TALKS IN HIS SLEEP. TELL ${NAME[o]}` }); if (d) G.card(w, 'more', `Your things: ask {${o}}, then <b>GRAB</b>`); }
-      else if (d) G.tell(w, d.q.shape === 'build' ? askHtml({ shape: 'build', ask: { text: 'What comes next?' }, want: d.q.want, full: d.q.full }, { done: d.got, small: 'Go to it: <b>GRAB</b>' }) : 'Go to it: <b>GRAB</b>', { tag: `ASK ${NAME[o]}: WHAT DOES HE WANT?` }); else G.tell(w, null); } return; }
-    if (S.sole || S.leg) two(['To the ring: <b>GOO</b>', { tag: 'GOO + AIR = JELLY' }], ['Then air: <b>FAN</b>', { tag: 'GOO + AIR = JELLY' }]);
-    else if (S.climb) both('Go on the jelly! Super jump: hold <b>JUMP</b>', 'CLIMB UP');
-    else if (S.lift && D.sub || S.hand && hs(D) % 2) two(['Goo for {b}: <b>GOO</b>', { tag: 'HELP {B} UP' }], ['Then air: <b>FAN</b>', { tag: 'AND JUMP ON IT' }]);
-    else if (S.lift) D.feet.state ? two(['<b>Go to the pocket!</b>', { tag: 'HIS BELLY GOES UP' }], [`${hold} <b>FAN</b>`, { tag: 'BLOW INTO HIS MOUTH' }]) : two(['To the ring: <b>GOO</b>', { tag: 'GLUE THE FEET OF {B}' }], ['Go in the ring!', { tag: 'BLOW INTO HIS MOUTH' }]);
-    else if (S.hand) hs(D) < 4 ? two(['Go on his hand!', { tag: 'HE DREAMS OF A FEATHER' }], [`Go under the feather. ${hold} <b>FAN</b>`, { tag: 'HIS HAND FOLLOWS IT' }]) : both('Go on his shoulders!');
-    else if (S.lung && D.inside) both('Stand on it. It goes up? <b>JUMP!</b>', 'TICKLE HIS LUNGS');
-    else if (S.cord) for (const w of WHO) G.tell(w, D.ball[w] ? 'Too light! Wait for {' + G.other(w) + '}.' : 'Go to the cord: <b>GRAB</b>', { tag: 'BOTH TOGETHER' }); else two(); },
+      if (G.mode === 'solo') { const x = d || r; if (!x) { G.tell(w, null); continue; } G.tell(w, card(x, d ? 'Go to it: <b>GRAB</b>' : `Be {${o}}!`), { tag: d ? says(o, `${NAME[o]} SAYS`) : says(o, `${NAME[o]} DOES IT`) }); if (!d && G.active === w) { D.needed = D.shine = true; G.HUD.nudge(w, true); D.teach.need(o); } continue; }
+      if (r) { G.tell(w, card(r), { tag: `READ IT TO ${NAME[o]}` }); if (d) G.card(w, 'more', `Ask {${o}}! Then <b>GRAB</b>`); }
+      else if (d) G.tell(w, d.q.shape === 'build' ? askHtml({ shape: 'build', ask: { text: 'What is next?' }, want: d.q.want, full: d.q.full }, { done: d.got, small: 'Go to it: <b>GRAB</b>' }) : 'Go to it: <b>GRAB</b>', { tag: `ASK ${NAME[o]}` }); else G.tell(w, null); } return; }
+    if (S.sole || S.leg) two(['To the ring: <b>GOO</b>', { tag: 'GOO + AIR = JELLY' }], ['Now air: <b>FAN</b>', { tag: 'GOO + AIR = JELLY' }]);
+    else if (S.climb) both('Go on the jelly! Hold <b>JUMP</b>', 'GO UP');
+    else if (S.lift && D.sub || S.hand && hs(D) % 2) two(['Goo for {b}: <b>GOO</b>', { tag: 'HELP {B} UP' }], ['Now air: <b>FAN</b>', { tag: 'JUMP ON IT' }]);
+    else if (S.lift) D.feet.state ? two(['<b>Go up!</b>', { tag: 'HE IS BIG NOW' }], [`${hold} <b>FAN</b>`, { tag: 'MAKE HIM BIG' }]) : two(['To the ring: <b>GOO</b>', { tag: 'HELP {B}' }], ['Go in the ring!', { tag: 'MAKE HIM BIG' }]);
+    else if (S.hand) hs(D) < 4 ? two(['Go on his hand!', { tag: 'IT GOES UP' }], [`Go there! ${hold} <b>FAN</b>`, { tag: 'HELP {A} UP' }]) : both('Go up!');
+    else if (S.lung && D.inside) both('It goes up? <b>JUMP!</b>', 'GO ON IT');
+    else if (S.cord) for (const w of WHO) G.tell(w, D.ball[w] ? 'Wait for {' + G.other(w) + '}!' : 'Take it: <b>GRAB</b>', { tag: 'TOGETHER!' }); else two(); },
 
   // where they are: on his leg, his belly, at his pocket …
   is(G, w, id) { const D = G.data, p = G.P[w], { x, y, z } = p.pos, on = (h, e = 0.4) => p.ground && Math.abs(y - h) < e; switch (id) { case 'leg': return p.ground && y > 9.5 && y < 11 && z > -24; case 'belly': return p.ground && y > 14.4 && z > -13.4 && z < -8.2 && y - D.R.belly.solid.y < 0.9; case 'pocket': return on(D.pocket.y) && z > -10.8 && (y - D.R.belly.solid.y > 0.4 || y > D.pocket.y - 0.03); case 'palm': { const s = D.R.palm.solid; return p.on === s || on(s.y, 0.7) && Math.hypot(x - s.x, z - s.z) < 2.5 && z < -9.3; } case 'hem': return on(D.hem.y) && z > -9.7; case 'shoulder': return p.ground && y > 31.5 && z > -5; case 'hat': return p.ground && y > 40 && y < 45; } return false; },
@@ -214,7 +215,7 @@ export default {
       if (T - D.jt[w] > 0.45 && p.vel.y <= 0.6) for (const j of D.jelly) { if (j.state !== 2 || !j.high || T < (j.born || 0) + 0.3) continue; const q = j.at(), dy = p.pos.y - q.y; if (dy < -0.3 || dy > 1 || Math.hypot(q.x - p.pos.x, q.z - p.pos.z) > j.r) continue; const u = j.up && p.hold ? j.up : j; D.jt[w] = T; this.fly(G, w, u.high, u.to, j.bow); G.emit('boing', { w, j: j.i, up: u !== j ? 1 : 0 }); break; }
     }
     // the belly: his feet are glued, he blows, it goes up
-    if (S.lift) { const q = D.feet.at(), me = P.b, in_ = Math.hypot(me.pos.x - q.x, me.pos.z - q.z) < 1.6 && me.pos.y > 14, own = G.mine('b') && !me.far; D.blow = !D.sub && D.on.b && in_ && D.feet.state === 1; if (own && D.blow) me.vel.x = me.vel.z = 0; if (own && D.on.b && !D.sub && !D.feet.state && me.ground) { me.vel.z -= 14 * dt; if (T > (D.slip || 0)) { D.slip = T + 2.5; G.say('b', 'Whoa! I slide away. Glue my feet!', 1600); } } D.deep = cl(D.deep + dt * (D.blow ? 0.5 : -0.22)); } else { D.blow = false; D.deep = cl(D.deep - dt * 0.4); } GI.deep = D.deep;
+    if (S.lift) { const q = D.feet.at(), me = P.b, in_ = Math.hypot(me.pos.x - q.x, me.pos.z - q.z) < 1.6 && me.pos.y > 14, own = G.mine('b') && !me.far; D.blow = !D.sub && D.on.b && in_ && D.feet.state === 1; if (own && D.blow) me.vel.x = me.vel.z = 0; if (own && D.on.b && !D.sub && !D.feet.state && me.ground) { me.vel.z -= 14 * dt; if (T > (D.slip || 0)) { D.slip = T + 2.5; G.say('b', 'Help! I need GOO!', 1600); } } D.deep = cl(D.deep + dt * (D.blow ? 0.5 : -0.22)); } else { D.blow = false; D.deep = cl(D.deep - dt * 0.4); } GI.deep = D.deep;
     // the hand: it follows the feather
     D.fan = false; if (S.hand) { const s = hs(D), near = Math.abs(P.b.pos.x - D.feather.position.x) < 2.7 && P.b.pos.y > 18, up = this.is(G, 'a', 'palm'); D.fy = (s < 2 ? D.pocket.y : D.hem.y) + 3.4; D.fan = D.on.b && near && up && (s === 0 || s === 2); if (D.fan) D.hs = Math.min(s === 0 ? 1 : 2, D.hs + dt * 0.42); if (D.on.b && near && s % 2 === 0 && s < 4 && !up && T > (D.slip || 0)) { D.slip = T + 2.5; G.say('b', 'Wait for {a}!', 1300); } }
     if (D.k >= K0.pocket && D.k <= K0.hand2) { const u = D.hs < 1 ? sm(D.hs) : 1 + sm(D.hs - 1), i = Math.min(1, Math.floor(u)), f = u - i, a = HAND[i], b = HAND[i + 1], o = 1.4 * Math.sin(PI * f); GI.hand(1, [mix(a[0], b[0], f) + o * 0.6, mix(a[1], b[1], f), mix(a[2], b[2], f) - o], { palm: 'up', open: 1, secs: D.hs > 0 ? 0.35 : 1.4 }); D.handOn = true; } else if (D.handOn && T - D.t0 > 2.5) { GI.hand(1, null); D.handOn = false; }
