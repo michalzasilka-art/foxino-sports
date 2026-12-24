@@ -2,7 +2,7 @@
 // Two stretches of sand between hills in round steps (rose and violet: coral would turn red in the shade), corals and weeds at their feet, lamps beside the way; between them the deep valley for the boat, behind the last quay the deep sea of the whale.
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { seaLight } from '/shared/future/sealight.js?v=1';
-import { lightShade, thingShade } from './ziplook.js?v=1';
+import { lightShade, thingShade } from './ziplook.js?v=4';
 const PI = Math.PI, VIO = 0xa080f2, ROSE = 0xf9a2bc, COR = 0xff8a76, SUN = 0xffbe52, GRN = 0x2fae86, DEEP = -9;
 export function land(G, D, H, K, P5) {
   const low = G.E.low; let n = 11; const R = () => { n = (n * 16807) % 2147483647; return n / 2147483647; }, pick = (L) => L[Math.floor(R() * L.length)], add = (name, x, y, z, o = {}) => H.add(name, { x, y, z, yaw: R() * 2 * PI, ...o });

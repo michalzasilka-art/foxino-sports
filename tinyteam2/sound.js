@@ -1,5 +1,5 @@
 // TINY TEAM · the player of the music and the sounds (23 Dec 2026, Coder 3). The numbers come from tunes.js, worked out in a worker, so no picture waits for them.
-//   import { makeSound } from './sound.js?v=3';
+//   import { makeSound } from './sound.js?v=4';
 //   const snd = makeSound();                          at once; it begins to sound with the first tap or key
 //   snd.music('map' | 'l1' … 'l8' | null, { fade })   glides over to that tune (null = silence)
 //   snd.mood({ beat: 0 .. 1, quiet: 0 .. 1 })         more drums (the last thirty seconds) · quieter (somebody reads a card)
