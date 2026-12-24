@@ -4,7 +4,7 @@
 import { makeTeacher } from '/shared/future/teach.js?v=2';
 import { askStep } from '/shared/future/tasktags.js?v=3';
 import { SAVE, store } from '../save.js?v=2';
-import { PLACES } from './diner.js?v=20';
+import { PLACES } from './diner.js?v=21';
 
 export function teach1(G, D, begin) {
   const T = makeTeacher(G, { id: 'l1', key: SAVE.taught, store, begin(first) { if (begin) begin(first); if (first) go(); } });
