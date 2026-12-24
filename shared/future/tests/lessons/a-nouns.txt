@@ -1,0 +1,6 @@
+dog
+cat
+apple
+house
+bus
+sun
