@@ -6,7 +6,7 @@
 import { makeAlive, loadParts } from '/shared/future/alive.js?v=1';
 import { loadPieces } from '/shared/future/pieces.js?v=1';   // (the same number and the same address as in diner.js: the file is read once)
 import { makeWide, skyOf } from '/shared/future/wide.js?v=1';
-import { PLACES as P, F1, F2 } from './diner.js?v=15';
+import { PLACES as P, F1, F2 } from './diner.js?v=16';
 const PI = Math.PI;
 // the fine models of Blender B (cook, stools, shaker, glasses, loose food); without them everything is drawn from the simple shapes of alive.js
 let FINE = null, DINER = null; export async function load(G, F) { if (!/[?&]grey=1/.test(location.search)) DINER = await loadPieces(new URL('../models/diner.glb?v=3', import.meta.url).href, { low: G.E.low, colour: 0xe8402c }).catch(() => null); try { FINE = await loadParts(null, F, G.E.low); } catch (e) { FINE = null; console.warn('alive.glb', e); } }

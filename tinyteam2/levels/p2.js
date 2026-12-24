@@ -5,16 +5,16 @@
 //   turned  the raft: warm air goes up, cold air goes down           mixed    the race down the frozen waterfall: he runs and helps the other lane at the same time      over  the zip closes, one picture
 // The place is in zipland.js, the test player in tests/bot-p2.js.
 import * as THREE from '/penalty/lib/three.module.min.js';
-import { opposites, rng, ready } from '../words.js?v=7';
-import { board } from '../things.js?v=11';
+import { opposites, rng, ready } from '../words.js?v=8';
+import { board } from '../things.js?v=12';
 import * as FUTURE from '/shared/future/future.js?v=1';
-import { place, load, laneY, LOOK, PLACES as P0, F1, F2, Z0, USE, WAY } from './zipland.js?v=3';
-import { makeLost } from '../lost.js?v=4';
+import { place, load, laneY, LOOK, PLACES as P0, F1, F2, Z0, USE, WAY } from './zipland.js?v=4';
+import { makeLost } from '../lost.js?v=5';
 import { kitGate, plainLight } from '/shared/future/gatekit.js?v=1';
 import { makeGuide } from '/shared/future/guide.js?v=1';
 import { makeBips } from '/shared/future/bips.js?v=1';
-import { makeLife } from './zipalive.js?v=3';
-import { makeFilms } from './zipfilm.js?v=2';
+import { makeLife } from './zipalive.js?v=4';
+import { makeFilms } from './zipfilm.js?v=3';
 import { loadPlanets } from '../planets.js?v=1';
 let SPACE = null;
 const SUN = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.6" fill="currentColor"/><path d="M12 1.8v3M12 19.2v3M1.8 12h3M19.2 12h3M4.800 4.800l2.1 2.1M17.100 17.100l2.1 2.1M4.800 19.200l2.1-2.1M17.100 6.900l2.1-2.1" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>', ICE = '<svg viewBox="0 0 24 24"><path d="M12 2v20M3.3 7l17.4 10M3.3 17L20.700 7M9 3.5l3 3 3-3M9 20.5l3-3 3 3M3 11l4-1-1-4M21 13l-4 1 1 4M3 13l4 1-1 4M21 11l-4-1 1-4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';

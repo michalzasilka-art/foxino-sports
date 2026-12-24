@@ -8,9 +8,9 @@
 //   const S = station(G, { x, y, z, near, ask(seed), done(first) }); S.update(dt)                                                          one has the word, the other one two pictures over two buttons
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { mergeGeometries } from '/penalty/lib/BufferGeometryUtils.js?v=2';
-import { part, geoOf, matOf, hexOf } from './parts.js?v=7';
-import { pic, rng, opposites, action } from './words.js?v=7';
-import { WHO } from './ui.js?v=8';
+import { part, geoOf, matOf, hexOf } from './parts.js?v=8';
+import { pic, rng, opposites, action } from './words.js?v=8';
+import { WHO } from './ui.js?v=9';
 import { LOOK, KIND } from './tones.js?v=4';
 import { kindOf, LIGHT } from './look.js?v=5';
 import { makeClay } from './clay.js?v=5';

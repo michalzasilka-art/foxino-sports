@@ -1,7 +1,7 @@
 // TINY TEAM · the giant household things (23 Dec 2026, Coder 1). All made by code from a few round shapes with the materials of look.js: matt wood, cloth, paper, wax, brass: no files, no text on anything.
 // One metre in the game = one centimetre of the house: a cup is 9 m high. Every thing stands on y = 0 with its middle at x = z = 0; long things (spoon, pencil, ruler, sock) lie along x.
 //
-//   import { part, PARTS, COLOR, geoOf, sizeOf } from './parts.js?v=7';
+//   import { part, PARTS, COLOR, geoOf, sizeOf } from './parts.js?v=8';
 //   const cup = part('cup', { color: 'red', size: 1 });       // a THREE.Group. color: a name from COLOR or a number; size: 1 = as big as in the house, 0.2 = small enough to carry
 //   cup.userData = { name, word: 'cup', a: 'a cup', many: 'cups', w, h, d,                        (metres, size counted in)
 //                    solids: [{ t: 'cyl', x, y, z, r, h } | { t: 'box', x, y, z, w, h, d, yaw }], (y = the foot; what a player bumps into and stands on, size counted in)

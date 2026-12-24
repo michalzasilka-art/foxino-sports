@@ -3,14 +3,14 @@
 // The way runs along +z: garden table with a word gate, flight (drops, big flowers, hedge, wind from the side, hedge), a stone wall to land on (contest, word gate, the second plane), flight (paper birds, wind from below, hedges), the little house.
 // Where the plane is: z = one formula of G.T, changed only by events, so it is the same on both devices. x belongs to {a}'s device, y to {b}'s: each one works out his own and reads the other one from the partner's place.
 // The look (MAGIC.md): the garden at night under the northern lights: glowing mushrooms, fireflies, big flowers with a light in their heart, strings of lights. The plane carries two lanterns and leaves two ribbons of stars; after the landing it flies away by itself.
-import { batch, puffs, drops, sections, lampion, rug, ease, clamp as cl } from '../things.js?v=11';
+import { batch, puffs, drops, sections, lampion, rug, ease, clamp as cl } from '../things.js?v=12';
 import { LIGHT, string, floorMaterial, mushroom } from '../look.js?v=5';
 import { makeClay } from '../clay.js?v=5';
 import * as THREE from '/penalty/lib/three.module.min.js';
-import { ring, rng } from '../words.js?v=7';
-import { part } from '../parts.js?v=7';
-import { WHO } from '../ui.js?v=8';
-import * as ends from '../ends.js?v=8';
+import { ring, rng } from '../words.js?v=8';
+import { part } from '../parts.js?v=8';
+import { WHO } from '../ui.js?v=9';
+import * as ends from '../ends.js?v=9';
 import { LOOK, KIND } from '../tones.js?v=4';
 const SLOW = '<svg viewBox="0 0 24 24"><path d="M4 11a8 7 0 0 1 16 0c-1.500-1.300-3-1.300-4 0-1.200-1.300-2.800-1.300-4 0-1.200-1.300-2.800-1.300-4 0-1-1.300-2.500-1.300-4 0zM5 12l6 8M19 12l-6 8M12 12v8" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const WING = new THREE.Vector3(), H = LOOK.garden, SIZE = 0.45, SEAT = { a: 0.75, b: -1.05 }, SIT = 1.42, WIN = 3, GAPX = 7.4, XX = 9.4, YY = [2.4, 11.4], ASK = 64;

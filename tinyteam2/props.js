@@ -12,7 +12,7 @@
 //   K.tick(rdt)                                   every picture (draw)
 //   K.snd(name, k, o), K.loop(name, k)            the sounds, silent when there is no player yet
 import * as THREE from '/penalty/lib/three.module.min.js';
-import { part, COLOR } from './parts.js?v=7';
+import { part, COLOR } from './parts.js?v=8';
 import { makeClay, picture, topGeo } from './clay.js?v=5';
 import { material, kindOf, candle, LIGHT } from './look.js?v=5';
 import { carpetPic } from './carpets.js?v=1';

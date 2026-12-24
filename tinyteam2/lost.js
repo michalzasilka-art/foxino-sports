@@ -8,10 +8,10 @@
 //   bip(i) = the figure: act('wait' | 'show' | 'no' | 'free' | 'home') is called at the right moments (Coder 5's bips.js; without it a grey bean stands there)
 //   D.lost.free = [false, …] who is free; D.lost.count = how many
 import * as THREE from '/penalty/lib/three.module.min.js';
-import { part, sizeOf } from './parts.js?v=7';
-import { word, pic } from './words.js?v=7';
-import { makeSign } from './play.js?v=11';
-import { esc } from './ui.js?v=8';
+import { part, sizeOf } from './parts.js?v=8';
+import { word, pic } from './words.js?v=8';
+import { makeSign } from './play.js?v=12';
+import { esc } from './ui.js?v=9';
 import { thingLife } from '/shared/future/gatelife.js?v=1';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), sm = (t) => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); }, HUE = [0xe0503e, 0xf0a020, 0x3a78d8], CSS = ['#a8322a', '#a8650c', '#235f9e'], NEAR = 3.4, AWAY = 6;
 
