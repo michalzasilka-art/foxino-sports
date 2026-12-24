@@ -3,12 +3,12 @@
 //   party       through the lobby's party link (sports/mp.js), when the game is opened by two in a party: NET.party()
 //   local       two frames of one browser (two.html, tests): ?net=local  (nothing goes to the internet; ?mplag=80 = 80 ms on the way)
 //                (&mploss=3 = 3 of 100 packets get lost, as on bad Wi-Fi: the line sends them again, so they come half a second later, and everything behind them waits)
-//   NET.send(m)   in order, nothing gets lost     NET.on.msg(m) NET.on.open() NET.on.quiet() NET.on.back() NET.on.lost(why) NET.on.error(text) NET.on.note(text) = he goes on trying, this is what he waits for   NET.on.name(name) = the friend's typed name came later (it never goes over a public server)
+//   NET.send(m)   in order, nothing gets lost     NET.on.msg(m) NET.on.open() NET.on.quiet() NET.on.back() NET.on.lost(why) NET.on.error(text) NET.on.note(text, bad) = he goes on trying, this is what he waits for (bad: it does not look good)   NET.on.name(name) = the friend's typed name came later (it never goes over a public server)
 //   NET.create(name, code) and NET.join(code, name, true) = the same room again after a reload
 //   back(true) = he is back, but his page is new: the host opens the level again for both (the guest waits until it does)
 // Quiet: nothing was heard for 2.5 s (tunnel, screen locked). He has 45 s to come back (both dial again by themselves), then the partner counts as lost and the game goes on ALONE.
 import { MP } from '/sports/mp.js?v=3';
-import { makeWays } from '/shared/future/ways.js?v=1';
+import { makeWays } from '/shared/future/ways.js?v=2';
 import { NAME } from '/shared/future/heroes.js?v=1';
 const Q = new URLSearchParams(location.search), LOCAL = Q.get('net') === 'local', LAG = +Q.get('mplag') || 0, LOSS = (+Q.get('mploss') || 0) / 100, PRE = 'fugio-tiny2-', WAIT = 45, QUIET = 2.5;   // (45: a phone that was reloaded on slow Wi-Fi needs up to 20 s; who does not want to wait presses ALONE)
 const none = () => {};
@@ -52,10 +52,11 @@ export function makeNet() {
   // the one who comes in. A friend whose phone sleeps is waited for; numbers that nobody has are said to be wrong
   N.join = async (code, name, again) => {
     N.close(true); N.name = name || NAME.b; N.host = false; N.code = String(code).replace(/\D/g, ''); const g = ++gen; state = 'wait'; if (LOCAL) { N.kind = 'local'; local(); const say = () => { if (state === 'wait' && g === gen) { hello(); setTimeout(say, 400); } }; say(); return; }
-    N.kind = 'peer'; if (N.code.length !== 6) { state = 'off'; N.on.error("Type your friend's 6-number code."); return; } N.libs(true); W = ways(again); const t0 = performance.now(), end = (text) => { N.close(true); N.on.error(text); }, nr = `${N.code.slice(0, 3)} ${N.code.slice(3)}`; let said = false;
+    N.kind = 'peer'; if (N.code.length !== 6) { state = 'off'; N.on.error("Type your friend's 6-number code."); return; } N.libs(true); W = ways(again); const t0 = performance.now(), end = (text) => { N.close(true); N.on.error(text); }, nr = `${N.code.slice(0, 3)} ${N.code.slice(3)}`; let said = 0;
     const look = () => { if (g !== gen || state !== 'wait') return; const t = (performance.now() - t0) / 1000, up = W.upAt ? (performance.now() - W.upAt) / 1000 : 0; setTimeout(look, 300);
-      if (W.room) { if (t > 3 && !said) { said = true; N.on.note('Waiting for your friend. Is the game open on the other phone?'); } if (t > 900) end('Your friend does not answer. Is the game open on the other phone?'); return; }
-      if (t < (again ? 40 : 12)) return; if (up > 8 || (!W.upAt && W.none > 1)) end(`No room ${nr}. Check the numbers.`); else if (t > 30) end(W.peerUp ? 'This network does not let you meet. Try another Wi-Fi or mobile data.' : 'No internet connection. Is the Wi-Fi on?'); }; look();
+      if (W.room) { if (t > 3 && said !== 1) { said = 1; N.on.note('Waiting for your friend. Is the game open on the other phone?'); } if (t > 900) end('Your friend does not answer. Is the game open on the other phone?'); return; }
+      if (t < (again ? 40 : W.up > 1 ? 12 : 18)) return; if (up > 8 || (!W.upAt && W.none > 1)) { const no = `No room ${nr}. Check the numbers. Is the game open on the other phone?`; if (t > 240) end(no); else if (!said) { said = 2; N.on.note(no, true); } }   /* (he goes on calling: the friend's phone may only sleep, and nobody has a note of his room) */
+      else if (t > 30) end(W.peerUp ? 'This network does not let you meet. Try another Wi-Fi or mobile data.' : 'No internet connection. Is the Wi-Fi on?'); }; look();
   };
   const local = () => { chan = new BroadcastChannel(PRE + N.code); chan.onmessage = (e) => { const d = e.data; if (d && d.from !== sid) got(d.m); }; };
   // two in a party of the lobby: the lobby's link is there already
