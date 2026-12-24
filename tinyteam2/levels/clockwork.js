@@ -9,6 +9,7 @@ import * as FUTURE from '/shared/future/future.js?v=1';
 import { loadKit, makeKit } from '/shared/future/kit.js?v=1';
 import { makeFold } from '/shared/future/fold.js?v=1';
 import { grump } from '/shared/future/grump.js?v=1';
+import { makeFireworks } from '/shared/future/fireworks.js?v=1';
 const PI = Math.PI, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), sm = (t) => { t = cl(t); return t * t * (3 - 2 * t); }, mix = (a, b, k) => a + (b - a) * k, here = (f) => new URL(f, import.meta.url).href, no = { mesh: false, cam: false };
 export const RED = 0xe0342a, BLUE = 0x2f62e0, GOLD = 0xf2b632, PEARL = 0xf4efe4, NIGHT = 0x26308f;
 export const COL = { green: 0x2fae62, orange: 0xff8a1e, purple: 0x7d55e0, pink: 0xff6fb0 };
@@ -72,11 +73,20 @@ export function place(G, D) {
   // the loose wheels on the way: they turn the wrong way round, who stands on one goes along
   const big = him.g.wheels[2]; D.loose = [[0.9, -67.9, -0.42], [-0.9, -60.65, 0.5], [0.3, -53.35, -0.55]].map(([x, z, v], i) => { const n = big.clone(true); n.position.set(x, 0, z); G.add(n); return G.ride(n, { w: 6.2, d: 6.2, oval: true, move(t) { n.position.set(x, 0.1 * Math.sin(t * 1.3 + i * 2), z); n.rotation.y = v * t; } }); }); for (const w of him.g.wheels) if (w.parent) w.removeFromParent();
   // the two wheels for his hands: one pair on his waist, one pair on the pages; the gongs
-  const make = (k, x, y, z, side) => { const g = new THREE.Group(), c = k === 'h' ? RED : BLUE, p = K.thing('crank', { colour: c }), w = K.thing('lost-wheel', { colour: c }); w.position.set(0, 1.05, 0); g.add(p, w); put(g, x, y, z, side); return { k, x, y, z, g, w, p, spin: 0, a: 0 }; }, bell = (x, y, z, side) => { const g = K.thing('gong', {}); put(g, x, y, z, side); return { x, y, z, g, top: g.getObjectByName('gong-bell'), t: 9 }; };
+  const make = (k, x, y, z, side) => { const g = new THREE.Group(), c = k === 'h' ? RED : BLUE, p = K.thing('crank', { colour: c }), w = K.thing('lost-wheel', { colour: c }); w.position.set(0, 0.8, 0); p.position.y = -0.25; for (const n of ['crank-step', 'crank-far-step']) { const q = p.getObjectByName(n); if (q) q.visible = false; } g.add(p, w); put(g, x, y, z, side); return { k, x, y, z, g, w, p, spin: 0, a: 0 }; }, bell = (x, y, z, side) => { const g = K.thing('gong', {}); put(g, x, y, z, side); return { x, y, z, g, top: g.getObjectByName('gong-bell'), t: 9 }; };
   { const d = P0.deck, p = P0.page; D.deck = { h: make('h', d.wheel, d.y, d.z), m: make('m', -d.wheel, d.y, d.z), bells: [bell(0, d.y, d.z - 0.35)], y: d.y }; D.page = { h: make('h', p.x, 0, p.z, 1), m: make('m', -p.x, 0, p.z, -1), bells: [bell(p.gong, 0, p.z, 1), bell(-p.gong, 0, p.z, -1)], y: 0 }; for (const q of [D.page.h, D.page.m]) G.cyl({ x: q.x, y: 0, z: q.z + 0.1, r: 0.35, h: 1.1, ...no }); }
   // the golden fences over both pages, three cuckoo boxes before each (clockwords.js puts them there)
   D.fence = [1, -1].map((s) => { const m = K.thing('fence', {}); if (s < 0) m.rotation.y = PI; put(m, 0, -3, P0.fence, s); const b = G.box({ x: s * 7, y: -9, z: P0.fence, w: 14, h: 3, d: 0.5, ...no }); return { s, m, b, up: 0, to: 0 }; });
   // the ring of the sky behind him: the sun and the moon run on it, backwards as long as he is grumpy
   { const g = D.sky = new THREE.Group(), r = D.skyRun = new THREE.Group(), one = (n, x, y, z, s, to = g) => { const m = far(n); m.position.set(x, y, z); m.scale.setScalar(s); to.add(m); return m; }; one('sky-ring', 0, 0, 0, 1); one('sky-sun', 0, 20, -0.8, 1, r); const mo = one('sky-moon', 0, -20, -0.8, 1.15, r); mo.rotation.z = PI; g.add(r); D.cogs = [one('sky-wheel-1', 23, -9, 3, 1), one('sky-wheel-2', -26, -14, 6, 1), one('sky-wheel-1', -20, 15, 5, 0.8)]; g.scale.setScalar(1.35); g.position.set(0, 10, 62); G.add(g); D.skyV = -0.12; D.skyA = 0.7; }
+  // the pages are the face of a giant clock: rings and minutes round him, painted a hair above the paper
+  { const R = [[13.2, 13.5, 'gold'], [15.4, 15.52, 'gold'], [22.4, 22.7, 'gold'], [24.6, 24.72, 'gold'], [31.6, 31.9, 'gold'], [33.8, 33.92, 'gold']], quad = (L, a) => { for (const i of [0, 1, 2, 0, 2, 3]) L.push(a[i][0], 0.014, a[i][1]); }, inside = (x, z) => z > P0.z0 + 0.1 && z < P0.z1 - 0.1 && Math.abs(x) < 13.3 && Math.abs(x) > 0.62;
+    const H = { 1: { gold: [], blue: [] }, '-1': { gold: [], blue: [] } }, at = (r, a) => [r * Math.sin(a), P0.him.z - r * Math.cos(a)];
+    const add = (c, p) => { const s = Math.sign(p[0][0]); if (p.every((q) => inside(q[0], q[1]) && Math.sign(q[0]) === s)) quad(H[s][c], p); };
+    for (const [r0, r1, c] of R) for (let i = -48; i < 48; i++) { const a = i * PI / 96, b = (i + 1) * PI / 96; add(c, [at(r0, a), at(r0, b), at(r1, b), at(r1, a)]); }
+    for (const r of [13.5, 22.7, 31.9]) for (let i = -14; i <= 14; i++) { const a = i * PI / 30, big = i % 5 === 0, w = (big ? 0.17 : 0.07) / r, l = big ? 1.5 : 0.9; add(big ? 'blue' : 'gold', [at(r + 0.2, a - w), at(r + 0.2, a + w), at(r + 0.2 + l, a + w), at(r + 0.2 + l, a - w)]); }
+    for (const s of [1, -1]) for (const c of ['gold', 'blue']) { const L = H[s][c]; if (!L.length) continue; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(L, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(L.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3)); const m = new THREE.Mesh(g, G.mat('gloss', { color: c === 'gold' ? 0xe9bd62 : 0x7f8ad8 })); m.userData.noCast = true; m.receiveShadow = true; half(m, s); } }
+  // the fireworks: one drawing for all of them
+  D.fw = makeFireworks({ low }); G.add(D.fw.mesh);
   return F;
 }
