@@ -8,7 +8,7 @@ import * as THREE from '/penalty/lib/three.module.min.js';
 import * as FUTURE from '/shared/future/future.js?v=1';
 import { timeText, clockPic, ready } from '../words.js?v=8';
 import { place, load, COL, PLACES as P0 } from './clockwork.js?v=1';
-import { makeLost } from '../lost.js?v=8';
+import { makeLost, freed } from '../lost.js?v=8';
 import { kitGate, plainLight } from '/shared/future/gatekit.js?v=2';
 import { makeGuide } from '/shared/future/guide.js?v=1';
 import { makeBips } from '/shared/future/bips.js?v=1';
@@ -29,7 +29,7 @@ const STEPS = [{ way: 1 }, { words: 0 }, { wake: 1 }, { pillow: 1 }, { float: 1 
 const K0 = { gate: nth((s) => s.words === 0), wake: nth((s) => s.wake), pillow: nth((s) => s.pillow), float: nth((s) => s.float), t0: nth((s) => s.time === 0), shake: nth((s) => s.shake), roll: nth((s) => s.roll), box: nth((s) => s.words === 1), t2: nth((s) => s.time === 2), flat: nth((s) => s.flat), hop: nth((s) => s.hop), bird: nth((s) => s.words === 2), tickle: nth((s) => s.tickle), jelly: nth((s) => s.jelly), t4: nth((s) => s.time === 4), t5: nth((s) => s.time === 5), bells: nth((s) => s.bells) };
 
 export default {
-  id: 'l8', name: 'THE GRUMPY CLOCKWORK', room: 'space', sky: ['clock', { turn: 180 }], area: { x: -30, z: -84, w: 60, d: 162 }, time: 480, stars: [700, 1200, 1700], how: 'The big clock is grumpy: time runs the wrong way round! One of you knows the time, the other one turns the hands.', last: 'Thank you for playing together!',
+  id: 'l8', name: 'THE GRUMPY CLOCKWORK', room: 'space', sky: ['clock', { turn: 180 }], area: { x: -30, z: -84, w: 60, d: 162 }, time: 480, stars: [700, 1200, 1700], how: 'The big clock is grumpy: time runs the wrong way round! One of you knows the time, the other one turns the hands.', get last() { const n = freed(); return `${n ? `You freed ${n} ${n > 1 ? 'Bips' : 'Bip'}. ` : ''}Thank you for playing together!`; },
   powers: POW, at: P0.start, steps: STEPS, times: TIMES, K0,
   load: (G) => Promise.all([ready(), load(G), loadFilms(G)]),
   build(G) {
