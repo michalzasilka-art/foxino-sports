@@ -3,7 +3,7 @@
 const ALL = [
   { id: 'l1', file: './levels/p1.js?v=69', name: 'SPACE DINER', need: 0, live: true },
   { id: 'l2', file: './levels/p2.js?v=4', name: 'HOT & COLD', need: 0, live: true },   // (23 Dec 2026, Michal: "publish first 2 levels": both are open from the start; the stars count from level 3 on)
-  { id: 'l3', file: './levels/p3.js?v=1', name: 'CARGO MOON', need: 3 },
+  { id: 'l3', file: './levels/p3.js?v=1', name: 'CARGO MOON', need: 0, live: true },
   { id: 'l4', file: './levels/l4.js?v=11', name: 'TOY TRAIN', need: 5 },
   { id: 'l5', file: './levels/l5.js?v=7', name: 'DUCK BOAT', need: 7 },
   { id: 'l6', file: './levels/l6.js?v=13', name: 'GLUE AND WIND', need: 9 },
@@ -15,4 +15,4 @@ const ALL = [
 ];
 const Q = new URLSearchParams(location.search), DEV = Q.get('live') !== '1' && (Q.get('all') === '1' || /^(localhost|127\.|\[::1\])/.test(location.hostname));
 export const LEVELS = ALL.filter((l) => l.live || DEV);
-export const MAPFILE = './map.js?v=10';   // (the van map: public since v216; an empty text = the plain list)
+export const MAPFILE = './map.js?v=11';   // (the van map: public since v216; an empty text = the plain list)

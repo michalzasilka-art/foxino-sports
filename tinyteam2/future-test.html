@@ -11,7 +11,7 @@
 <body><canvas id="gl"></canvas><div id="ui"></div>
 <script type="module">
 import * as THREE from '/penalty/lib/three.module.min.js'; import { makeStage } from '/sports/toy/toystage.js?v=2'; import { makeBlobs } from '/sports/toy/toykit.js?v=4'; import { makeFigures } from '/shared/future/figs.js?v=1';
-import { makeDay, makeTiles, material, dress, USE, WAY, CARE, PEARL, SMOKE, STEEL } from '/shared/future/future.js?v=1'; import { makeClay, roundRect } from '/shared/future/forms.js?v=1'; import { CSS } from '/shared/future/glass.js?v=1'; import './days.js?v=1';
+import { makeDay, makeTiles, material, dress, USE, WAY, CARE, PEARL, SMOKE, STEEL } from '/shared/future/future.js?v=1'; import { makeClay, roundRect } from '/shared/future/forms.js?v=1'; import { CSS } from '/shared/future/glass.js?v=1'; import './days.js?v=2';
 const Q = new URLSearchParams(location.search), V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), err = []; addEventListener('error', (e) => err.push(e.message)); addEventListener('unhandledrejection', (e) => err.push(String(e.reason)));
 document.head.appendChild(Object.assign(document.createElement('style'), { textContent: CSS }));
 const E = makeStage({ shadow: 15, far: 340, fov: 40 }), low = E.low, S = E.scene, split = Q.get('split') === '1', F2 = window.F2 = { E, err, THREE, low }; if (Q.get('gfx')) E.post.GFX.level = +Q.get('gfx');
