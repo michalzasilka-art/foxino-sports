@@ -1,5 +1,5 @@
 // TINY TEAM 2 · small helpers for the first visit of a planet (Coder 1, 24 Dec 2026): one thing at a time on the screen
-//   import { says, faceKey } from './calm.js?v=1';
+//   import { says, faceKey } from './calm.js?v=2';
 //   says('b', 'PIX SAYS')      the line over a card with the small round face of the one who speaks
 //   keys(jump, grab)           in every picture: false = this button is away now
 //   faceKey(G, false)          in every picture, ALONE: the button "be the other one" is away as long as nobody needs it (it comes back by itself half a second after the last call, so it can never be lost on another planet)
