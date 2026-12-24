@@ -9,6 +9,7 @@ import * as FUTURE from '/shared/future/future.js?v=1';
 import { loadKit, makeKit } from '/shared/future/kit.js?v=1';
 import { makeFold } from '/shared/future/fold.js?v=1';
 import { grump } from '/shared/future/grump.js?v=1';
+import { makeSide } from './clockside.js?v=1';
 import { makeFireworks } from '/shared/future/fireworks.js?v=1';
 const PI = Math.PI, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), sm = (t) => { t = cl(t); return t * t * (3 - 2 * t); }, mix = (a, b, k) => a + (b - a) * k, here = (f) => new URL(f, import.meta.url).href, no = { mesh: false, cam: false };
 export const RED = 0xe0342a, BLUE = 0x2f62e0, GOLD = 0xf2b632, PEARL = 0xf4efe4, NIGHT = 0x26308f;
@@ -18,8 +19,8 @@ export const PLACES = {
   him: { x: 0, y: 0, z: 6 }, deck: { y: 4.55, r: 3.75, wheel: 2.2, z: 3.95, stand: 3.05 }, page: { x: 5, z: -5.2, gong: 2 }, side: 4.5, fence: -8.6, box: -12.6, jelly: { x: 3.2, z: -0.4 },
   bips: [{ x: -5, y: 0, z: -67, yaw: 0.6 }, { x: -5.4, y: 0, z: -38, yaw: PI / 2 }, { x: 5.6, y: 0, z: -28.4, yaw: -PI / 2 }, { x: 12.2, y: 0, z: -17, yaw: -PI / 2 }, { x: -12.2, y: 0, z: -9, yaw: PI / 2 }],
 };
-const P0 = PLACES; let RAW = null, KITS = null, SET = null;
-export async function load(G) { const low = G.E.low, gl = (f) => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(here(f)), [g, s, k] = await Promise.all([RAW || gl('../models/clock.glb?v=1'), SET || gl('../models/clockset.glb?v=1'), loadKit({ low, accent: GOLD, ground: 0xe6def2 })]); RAW = g; SET = s; KITS = [makeKit(s.scene, { low, accent: GOLD, ground: 0xf6e4c1 }), k]; }
+const P0 = PLACES; let RAW = null, KITS = null, SET = null, SIDE = null;
+export async function load(G) { const low = G.E.low, gl = (f) => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(here(f)), [g, s, d, k] = await Promise.all([RAW || gl('../models/clock.glb?v=1'), SET || gl('../models/clockset.glb?v=1'), SIDE || gl('../models/clockside.glb?v=1'), loadKit({ low, accent: GOLD, ground: 0xe6def2 })]); RAW = g; SET = s; SIDE = d; KITS = [makeKit(s.scene, { low, accent: GOLD, ground: 0xf6e4c1 }), k, makeKit(d.scene, { low, accent: GOLD, ground: 0xf6e4c1 })]; }
 
 // ---------- HIM. b.mood = one of FEEL; b.clock = null (his moustache does what the feeling says) or { h, m } (what the two have set); b.act('stamp') …; b.update(dt, T) once in every picture
 // While the sheet is folded every lens sees him upright at the end of its own page (b.folds)
@@ -32,8 +33,10 @@ export function makeHim(G, D) {
     spot: (n) => g.spot(n), at: (n, v) => g.joint(n).localToWorld(v), folds: null, extra: [] };
   const X = new THREE.Matrix4(), R = new THREE.Matrix4(), S = new THREE.Matrix4();
   // everything that stands with him (his stand too) looks upright in both pictures
-  const upright = (q) => { const m = q.m, was = m.onBeforeRender; m.onBeforeRender = (r, sc, cam, ...z) => { const F = b.folds, a = F && F.k > 0.001 ? cam.userData.turn ?? 0 : 0; if (a) m.matrixWorld.multiplyMatrices(X.multiplyMatrices(R.makeRotationZ(a), S.makeTranslation(Math.sign(a) * P0.side * F.k, 0, 0)), q.own); else m.matrixWorld.copy(q.own); was.call(m, r, sc, cam, ...z); }; }; for (const q of L) upright(q);
+  const upright = (q, live = false) => { const m = q.m, was = m.onBeforeRender; m.onBeforeRender = (r, sc, cam, ...z) => { const F = b.folds, a = F && F.k > 0.001 ? cam.userData.turn ?? 0 : 0; if (a) m.matrixWorld.multiplyMatrices(X.multiplyMatrices(R.makeRotationZ(a), S.makeTranslation(Math.sign(a) * P0.side * F.k, 0, 0)), q.own); else if (!live) m.matrixWorld.copy(q.own); was.call(m, r, sc, cam, ...z); }; }; for (const q of L) upright(q);
   b.with = (o) => { o.updateMatrixWorld(true); o.traverse((m) => { if (m.isMesh) { const q = { m, own: m.matrixWorld.clone(), cast: m.castShadow, still: true }; upright(q); L.push(q); m.matrixAutoUpdate = false; } }); return o; };
+  // the same for a whole tree with things in it that move
+  const LIVE = []; b.live = (o) => { const l = []; o.traverse((m) => { if (m.isMesh) { const q = { m, own: new THREE.Matrix4(), cast: m.castShadow, still: true, wide: !m.frustumCulled }; upright(q, true); L.push(q); l.push(q); } }); LIVE.push({ o, l }); return o; };
   let folded = false;
   b.update = (dt, T) => {
     const p = g.p, k = 1 - Math.exp(-dt * b.rate); copy(p, clean); g.feel(b.mood, k); p.skirt = 0; copy(clean, p);
@@ -53,10 +56,15 @@ export function makeHim(G, D) {
     /* he bends down over them (b.bow = how far he shall, b.bend = how far he is) */ b.bend += cl(b.bow - b.bend, -dt / 0.7, dt / 0.5); if (b.bend > 0.001) { const w = sm(b.bend); p.lean += 14 * w; p.z += 2.7 * w; p.y -= 0.45 * w; p.nod += 6 * w; for (const k of ['L', 'R']) { p['foot' + k][2] += 2 * w; p['hand' + k][2] += 2.6 * w; } }
     if (b.look) { p.look[0] = mix(p.look[0], b.look[0], 0.8); p.look[1] = mix(p.look[1], b.look[1], 0.8); }
     if (b.pose) b.pose(p, T);   /* (a film has the last word) */
-    H.updateMatrixWorld(true); g.set(); for (const q of L) if (!q.still) q.own.copy(q.m.matrixWorld);
+    H.updateMatrixWorld(true); g.set(); for (const q of L) if (!q.still) q.own.copy(q.m.matrixWorld); if (b.folds && b.folds.k > 0.001) for (const { o, l } of LIVE) { o.updateMatrixWorld(true); for (const q of l) q.own.copy(q.m.matrixWorld); }
     const f = !!(b.folds && b.folds.k > 0.001); if (f !== folded) { folded = f; for (const q of L) { q.m.frustumCulled = !f && !q.wide; q.m.castShadow = q.cast && !f; } }
   };
   for (const q of L) { q.wide = !q.m.frustumCulled; }
+  // help: the figures of a time glow softly on his face, red for the short hand, blue for the long one:  b.hint([h, m])  h = figure 1 .. 12, m = minutes · b.hint(null)
+  const soft = (r0, r1, r2) => { const n = 28, P = [], C = [], I = []; for (const [r, a] of [[r0, r0 ? 0 : 0.95], [r1, 0.95], [r2, 0]]) for (let i = 0; i <= n; i++) { const u = i / n * 2 * PI; P.push(r * Math.cos(u), r * Math.sin(u), 0); C.push(1, 1, 1, a); } for (let k = 0; k < 2; k++) for (let i = 0; i < n; i++) { const a = k * (n + 1) + i, c = a + n + 1; I.push(a, c, a + 1, a + 1, c, c + 1); } const o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); o.setAttribute('color', new THREE.Float32BufferAttribute(C, 4)); o.setIndex(I); return o; };
+  const HINT = [[soft(0, 0.42, 0.95), 0xff3b2e], [soft(0.62, 0.86, 1.2), 0x2f6bff]].map(([o, color], i) => { const m = new THREE.Mesh(o, new THREE.MeshBasicMaterial({ color, vertexColors: true, transparent: true, opacity: 0, depthWrite: false })); m.visible = false; m.renderOrder = 2 + i; m.userData.noCast = true; g.joint('at_12').add(m); const q = { m, own: new THREE.Matrix4(), cast: false }; upright(q); L.push(q); return m; }); let hint = null, hk = 0;
+  b.hint = (t) => { if (t) { hint = t; const f = [t[0], t[1] / 5 || 12]; HINT.forEach((m, i) => { const at = g.joint('at_' + f[i]); if (m.parent !== at) at.add(m); m.scale.setScalar(i && f[0] !== f[1] ? 0.9 : 1); }); } b.hinted = !!t; }; b.hinted = false;
+  b.glow = (dt, T) => { hk += cl((b.hinted ? 1 : 0) - hk, -dt / 0.5, dt / 0.9); HINT.forEach((m) => { m.visible = hk > 0.01; m.material.opacity = sm(hk) * (0.72 + 0.28 * Math.sin(T * 3.2)); }); };
   // hopping from foot to foot: [how far the left one is up, the right one] (glued ones stay down)
   b.glued = [false, false]; b.feet = (T) => { const u = (T / 1.3) % 2, f = (v) => (v > 0 && v < 0.62 ? Math.sin(PI * v / 0.62) : 0); return [b.glued[0] ? 0 : f(u), b.glued[1] ? 0 : f(u - 1)]; };
   let far = -1; b.far = (cams) => { let d = 1e9; for (const c of cams) d = Math.min(d, Math.hypot(c.position.x, c.position.z - 6)); const f = d > (low ? 34 : 46) + (far === 2 ? -3 : 0) ? 2 : d > (low ? 9 : cams.length > 1 ? 17 : 24) + (far === 1 ? -1.5 : 0) ? 1 : 0; if (f !== far) { far = f; g.far(f); } };
@@ -65,7 +73,7 @@ export function makeHim(G, D) {
 
 // all things that move are trees of their own (K.thing); each hangs in the half of the book it stands on
 export function place(G, D) {
-  const low = G.E.low, [K, K2] = KITS, F = D.F = makeFold({ THREE, K, z0: P0.z0, z1: P0.z1, tape: false, flaps: false }); D.K = K; D.K2 = K2; const len = P0.z1 - P0.z0, mid = (P0.z1 + P0.z0) / 2, half = (o, s) => { F.group(s).add(o); return o; }, far = (n, cast = false) => { const o = SET.scene.getObjectByName(n).clone(true); o.position.set(0, 0, 0); return FUTURE.fit(o, { one: true, cast }); }, put = (o, x, y, z, s = 0) => { o.position.set(x, y, z); return s ? half(o, s) : G.add(o); }; G.add(F.group(1)); G.add(F.group(-1));
+  const low = G.E.low, [K, K2, K3] = KITS, F = D.F = makeFold({ THREE, K, z0: P0.z0, z1: P0.z1, tape: false, flaps: false }); D.K = K; D.K2 = K2; const len = P0.z1 - P0.z0, mid = (P0.z1 + P0.z0) / 2, half = (o, s) => { F.group(s).add(o); return o; }, far = (n, cast = false) => { const o = SET.scene.getObjectByName(n).clone(true); o.position.set(0, 0, 0); return FUTURE.fit(o, { one: true, cast }); }, put = (o, x, y, z, s = 0) => { o.position.set(x, y, z); return s ? half(o, s) : G.add(o); }; G.add(F.group(1)); G.add(F.group(-1));
   const slab = (x, z, w, d) => { K2.floor({ x, y: 0, z, w, d }); G.box({ x, y: -1, z, w, h: 1, d, ...no }); };
   slab(0, -70, 14, 12); slab(0, -33.5, 14, 15);
   // the book: solid, with walls nobody sees; at its end his round stand
@@ -88,6 +96,7 @@ export function place(G, D) {
     for (const [r0, r1, c] of R) for (let i = -48; i < 48; i++) { const a = i * PI / 96, b = (i + 1) * PI / 96; add(c, [at(r0, a), at(r0, b), at(r1, b), at(r1, a)]); }
     for (const r of [13.5, 22.7, 31.9]) for (let i = -14; i <= 14; i++) { const a = i * PI / 30, big = i % 5 === 0, w = (big ? 0.17 : 0.07) / r, l = big ? 1.5 : 0.9; add(big ? 'blue' : 'gold', [at(r + 0.2, a - w), at(r + 0.2, a + w), at(r + 0.2 + l, a + w), at(r + 0.2 + l, a - w)]); }
     for (const s of [1, -1]) for (const c of ['gold', 'blue']) { const L = H[s][c]; if (!L.length) continue; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(L, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(L.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3)); const m = new THREE.Mesh(g, FUTURE.material('matt', { color: c === 'gold' ? 0xf0b840 : 0x6f7fe0 })); m.userData.noCast = true; m.receiveShadow = true; half(m, s); } }
+  D.side = makeSide(G, D, K3, SET);
   // the fireworks: one drawing for all of them
   D.fw = makeFireworks({ low }); G.add(D.fw.mesh);
   return F;
