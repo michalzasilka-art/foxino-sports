@@ -5,7 +5,7 @@
 //   conn.on('open') ('data', m) ('close') ('name', his typed name, when a direct line is there)      conn.send(m)   m = { t: 'word', … }      conn.close()      conn.open
 //   warm()   when the page with the code opens: the servers are dialled already, so the code comes at once
 //   o = { name, again: true = my own code from before, loose(m), mask(m), app }   loose, mask: see ways.js. Without a mask the keys name and names are taken out of everything that goes over a public server
-import { makeWays, warm } from './ways.js?v=2';
+import { makeWays, warm } from './ways.js?v=3';
 const now = () => performance.now(), GONE = 30000;
 class Talk { constructor() { this._f = {}; } on(n, f) { (this._f[n] = this._f[n] || []).push(f); return this; } _say(n, ...a) { for (const f of (this._f[n] || []).slice()) { try { f(...a); } catch (e) { console.error('waypeer', n, e); } } } }
 const without = (m) => { if (!m || typeof m !== 'object' || !('name' in m || 'names' in m || (m.d && typeof m.d === 'object'))) return m; const { name, names, ...r } = m; if (r.d && typeof r.d === 'object' && !Array.isArray(r.d)) r.d = without(r.d); return r; };

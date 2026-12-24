@@ -8,7 +8,7 @@
 //   D.ride = makeRide(G, D, cards)   .board(leg)  .update(dt)  .draw(rdt, t)  .F = the state  .A = the question
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { WHO as NAMES } from '../ui.js?v=18';
-import * as PLAY from '../play.js?v=21';
+import * as PLAY from '../play.js?v=22';
 import { SCALE } from '/shared/future/song.js?v=1';
 import * as FUTURE from '/shared/future/future.js?v=1';
 import { makeMoth } from '/shared/future/moth.js?v=2';
