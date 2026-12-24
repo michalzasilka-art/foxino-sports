@@ -14,6 +14,9 @@ import { makeLost } from '../lost.js?v=9';
 import { kitGate, plainLight } from '/shared/future/gatekit.js?v=2';
 import { makeGuide } from '/shared/future/guide.js?v=1';
 import { makeBips } from '/shared/future/bips.js?v=1';
+import { makeTeacher } from '/shared/future/teach.js?v=1';
+import { SAVE, store } from '../save.js?v=1';
+import { says, small, faceKey } from './calm.js?v=1';
 const LAMP = '<svg viewBox="0 0 24 24"><path d="M3 9.500l6-3v11l-6-3zM9 7.500h3l2 4.500-2 4.500H9" fill="currentColor"/><path d="M16.500 12h5M16 7.500l4-2.500M16 16.500l4 2.500" stroke="currentColor" stroke-width="2.400" stroke-linecap="round"/></svg>', MAGNET = '<svg viewBox="0 0 24 24"><path d="M5 3v9a7 7 0 0 0 14 0V3h-4.500v9a2.500 2.500 0 0 1-5 0V3z" fill="none" stroke="currentColor" stroke-width="2.300" stroke-linejoin="round"/><path d="M5 7.500h4.500M14.500 7.500H19" stroke="currentColor" stroke-width="2.300"/></svg>';
 const PI = Math.PI, WHO = ['a', 'b'], USE = 0x2fd8d0, WAY = 0xffc24a, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), sm = (t) => { t = cl(t); return t * t * (3 - 2 * t); }, mix = (a, b, k) => a + (b - a) * k, sg = (x) => (x < 0 ? -1 : 1);
 const REACH = 3.4, SECS = 2.6, HELP = 14, TOTAL = 7, CHIPS = ['#7a4fd0', '#0f8f88', '#c25a12', '#2f62c8', '#a8325f'];
@@ -32,7 +35,7 @@ export default {
     const F = place(G, D), half = (o, side) => { F.group(side).add(o); return o; }, puz = (c) => { const m = D.K.thing('puzzle', { colour: c, far: false }), g = new THREE.Group(); m.position.y = -0.75; g.add(m); g.visible = false; g.traverse((x) => { x.userData.noCast = true; }); return g; };
     G.add(F.group(1)); G.add(F.group(-1));
     // ---------- the pieces: first only the one who reads sees it (a wall shows it to him), then it comes out for both
-    D.J.forEach((j, i) => { j.m = half(puz(Object.values(COL)[i % 4]), j.side); const q = j.P[j.right]; j.at0 = V(q.x, q.y + (q.prep === 'in' ? 0.9 : 0.95), q.z); j.road = V(j.side * 1.9, 0, cl(q.z, 2, 200)); if (j.how === 'pass') { j.at0.set(P0.scan.x, 1.6, P0.scan.z); j.road.set(-1.9, 0, P0.scan.z); D.pass = j; } });
+    D.J.forEach((j, i) => { j.m = half(puz(Object.values(COL)[i % 4]), j.side); j.seat = () => { const q = j.P[j.right]; j.at0 = V(q.x, q.y + (q.prep === 'in' ? 0.9 : 0.95), q.z); j.road = V(j.side * 1.9, 0, cl(q.z, 2, 200)); }; j.seat(); if (j.how === 'pass') { j.at0.set(P0.scan.x, 1.6, P0.scan.z); j.road.set(-1.9, 0, P0.scan.z); D.pass = j; } });
     // the marks: a ring for the one who has the tool, over every place that can be meant
     const ring = new THREE.TorusGeometry(0.62, 0.075, 5, 26).rotateX(PI / 2), use = G.mat('glow', { color: USE }), way = G.mat('glow', { color: WAY }); D.mats = { use, way };
     for (const j of D.J) if (j.how !== 'pass') for (const q of j.P) { const m = q.mark = new THREE.Mesh(ring, use); m.userData.noCast = true; m.position.set(q.x, q.my, q.z); m.visible = false; G.only(j.doer, half(m, j.side)); }
@@ -57,6 +60,7 @@ export default {
     G.on('done', () => { if (D.over) return; D.over = true; D.last.lock(); D.fly = { t: 0, from: D.last.pos.clone() }; G.tell('a', null); G.tell('b', null); D.n = TOTAL; G.points(100, P0.puzzle); G.snd.play('win'); D.pic[6].show(true); G.big('COMPLETE!', 'All seven pieces', 1500); G.sfx.cheer && G.sfx.cheer(); for (const x of [-3, 0, 3]) G.fx.confetti(V(x, 3, P0.puzzle.z - 2), 0.9, 22); G.after(1.6, () => G.win()); });
     G.zone({ x: P0.scan.x, y: 0, z: P0.scan.z, w: 5, d: 5, h: 3, what: 'item' }, (it) => { if (G.host && it.data.i != null && D.pass.state === 'on') G.emit('scan', { id: it.id }); });
 
+    D.teach = makeTeacher(G, { id: 'l3', key: SAVE.taught, store, begin: (on) => this.first(G, on) });
     // ---------- the lost Bips, the side contest, the arrows
     const B = D.bips = makeBips({ scene: G.root, W: G.W, low: G.E.low });
     D.lost = makeLost(G, { places: P0.bips, words: ['key', 'cup', 'book', 'shoe', 'ball', 'lamp', 'umbrella'], points: [40, 20], secs: 5, van: P0.van, K: D.K2, when: () => G.T > 6 && !this.moving(G) && !D.over && !(D.last.held) && !D.hold.a && !D.hold.b, bip: (i) => B.figure({ size: 2, color: [0xff8f33, 0x2f9bf0, 0xff78b4, 0x47c46a, 0x8f6bff][i], top: ['lamp', 'cap', 'propeller', 'phones', 'spoon'][i], act: 'wait' }) });
@@ -73,7 +77,14 @@ export default {
     D.duel = plainLight(G, () => G.duel({ ...P0.bell, name: 'CATCH THE PARCELS', how: 'Run and touch them. Who is faster?', look: [0, 68], secs: 20, start: () => M.forEach((c, k) => seat(c, k, 0)), end: () => { for (const c of M) { c.on = false; c.g.visible = false; } }, update: (d) => M.forEach((c, k) => { if (c.on && G.T > c.from + 0.15) for (const w of d.near(c.x, c.z)) if (Math.hypot(G.P[w].pos.x - c.x, G.P[w].pos.z - c.z) < 1.1) d.touch(`${k}:${c.i}`, w, 'box', { k, i: c.i }); }) }));
     D.duel.got.box = ({ w, k, i, at }) => { const c = M[k]; if (c.i !== i || !D.duel.on) return; G.fx.confetti(V(c.x, 0.8, c.z), 0.4, 8); G.snd.play('star', 1); D.duel.add(w, 1); seat(c, k, i + 1, at); }; D.catch = M; for (const o of G.root.children.slice(n0)) half(o, 1); },
 
-  start(G) { const film = G.data.film.first(); if (G.FIG.a.gadget) { G.FIG.a.gadget('scan'); G.FIG.b.gadget('magnet'); } G.speed('a', 1.3); G.speed('b', 1.3); this.enter(G, 0); if (!film) G.big('CARGO MOON', 'Seven puzzle pieces are lost here', 1700); },
+  start(G) { G.data.shown = !!G.data.film.first(); if (G.FIG.a.gadget) { G.FIG.a.gadget('scan'); G.FIG.b.gadget('magnet'); } G.speed('a', 1.3); G.speed('b', 1.3); G.data.teach.start(); },
+  // THE FIRST VISIT (24 Dec 2026): one piece, near, led by the teacher; the clock stands, no Bips. ALONE (always) {a} has the tool for the first piece and {b} says where it is: nobody has to change only to read
+  first(G, on) {
+    const D = G.data, J = D.J[0], solo = G.mode === 'solo'; D.calm = D.first = !!on; if (solo) { J.doer = 'a'; J.reader = 'b'; for (const q of J.P) G.only('a', q.mark); }
+    if (on) { const w = J.doer, r = J.reader, q = J.P[0], T = D.teach; J.right = 0; J.seat(); G._pause(true); D.lost.show(false); G.put(w, { x: -4.4, y: 0, z: -2.4 }, 0); G.put(r, { x: -2.2, y: 0, z: solo ? 0.6 : -2.4 }, solo ? 3.6 : 0); for (const v of ['a', 'b']) { const c = window.TT.CAMS[v]; c.yaw = 0; c.y = 0; c.spin = 0; }
+      const hit = () => J.state !== 'on', got = () => J.state === 'got', find = { at: () => ({ x: q.x, y: q.my || 0.6, z: q.z }), ready: () => !!D.aim[w] && D.aim[w].p === J.right, then: `Press ${w === 'a' ? 'LAMP' : 'MAGNET'}`, show: 'power', done: hit, skip: hit }, take = { say: 'Take it!', at: () => ({ x: J.road.x, y: 0.4, z: J.road.z }), near: 0.1, after: 0.9, done: got, skip: got }, end = { say: 'Find all seven!', secs: 2, after: 1.1 }, over = () => T.learned();
+      if (solo) T.teach('solo', [{ ...find, from: 'b', say: text(q) }, take, end], over); else { T.teach(w, [{ ...find, say: 'Where is it?', listen: true, late: 6 }, take, end], over); T.teach(r, [{ say: `“${text(q)}”`, read: true, done: hit, skip: hit }, take, end], over); } }
+    this.enter(G, 0); if (!on && !D.shown) G.big('CARGO MOON', 'Seven puzzle pieces are lost here', 1700); },
   moving: (G) => G.T - G.data.upT < SECS + 0.1,
   // the sheet: 1 = folded, 0 = flat. Both stand still until it is done
   fold(G, k) { const D = G.data; if (D.up === k) return; D.up = k; D.upT = G.T; D.pull = !!(D.hold.a || D.hold.b); if (G.fold) D.F.to(k, SECS); for (const w of WHO) { G.freeze(w, true); G.tell(w, null); } G.snd.play('roll'); for (const [t, r] of [[0.05, 0.55], [0.7, 0.7], [1.25, 0.62], [1.8, 0.8]]) G.after(t, () => G.snd.play('net', 0, { rate: r, vol: 0.8 }));   /* (cardboard) */
@@ -81,7 +92,7 @@ export default {
 
   // a new step: on both devices
   enter(G, k) {
-    const D = G.data, S = STEPS[k]; if (!S || D.k >= k) return; D.k = k; D.t0 = G.T;
+    const D = G.data, S = STEPS[k]; if (!S || D.k >= k) return; D.k = k; D.t0 = G.T; if (k && D.calm) { D.calm = false; G._pause(false); } if (D.first && k === 7) { D.lost.show(true); G.big('NEW!', 'Somebody needs help in a glass!', 1700); }
     if (S.jobs) for (const i of S.jobs) { const J = D.J[i]; J.state = 'on'; J.t0 = G.T; for (const q of J.P) if (q.mark) q.mark.visible = true; if (J.how !== 'pass') { J.m.visible = true; J.m.position.copy(J.at0); G.only(J.reader, J.m); if (!D.up) J.m.visible = false; } }
     if (S.fold != null) G.after(0.9, () => { this.fold(G, S.fold); G.big('WHOA!', 'The box folds up!', 1600); });
     if (S.gate != null) D.g[S.gate].asked = false; if (k === 5) D.life.snail();
@@ -93,15 +104,22 @@ export default {
 
   // who has what to read
   cards(G) {
-    const D = G.data, S = STEPS[D.k] || {}; if (!G.playing && D.k > 0) return; for (const w of WHO) { G.card(w, 'more', null); }
+    const D = G.data, S = STEPS[D.k] || {}; if (!G.playing && D.k > 0) return; for (const w of WHO) { G.card(w, 'more', null); if (D.calm) G.tell(w, null); } if (D.calm) return; const solo = G.mode === 'solo';
     if (S.jobs) { const L = S.jobs.map((i) => D.J[i]), out = L.find((j) => j.state === 'out');
       for (const w of WHO) { const o = G.other(w), r = L.find((j) => j.state === 'on' && j.reader === w), d = L.find((j) => j.state === 'on' && j.doer === w), tool = w === 'a' ? 'LAMP' : 'MAGNET';
+        // alone: the partner SAYS where it is. Only the wall one has to see oneself: then the face shines
+        if (solo && d && (d.how !== 'see' || d.help)) { G.tell(w, `<b>${text(d.P[d.right])}</b>${small(d.how === 'pass' ? `Take that parcel and throw it: <b>GRAB</b>` : `Go there: <b>${tool}</b>`)}`, { tag: says(o, `{${o === 'a' ? 'A' : 'B'}} SAYS`) }); continue; }
+        if (solo && d) { G.tell(w, `Only {${o}} sees it: be {${o}}!`, { tag: 'IT IS ON THE WALL' }); if (G.active === w) this.face(G, o); continue; }
+        if (solo && r && (r.how !== 'see' || r.help)) { G.tell(w, `<b>${text(r.P[r.right])}</b>${small(`{${o}} has the ${o === 'a' ? 'LAMP' : 'MAGNET'}: be {${o}}!`)}`); if (G.active === w) this.face(G, o); continue; }
         if (r) { const q = r.P[r.right], open = r.how === 'see' && !r.help, preps = [...new Set(r.P.map((p) => p.prep))]; G.tell(w, open ? `It is <b>?</b> ${rest(q)}.<div class="ways">${preps.map((p, i) => `<span style="background:${CHIPS[i % 5]}">${p}</span>`).join('')}</div>` : `<b>${text(q)}</b>`, { tag: open ? `LOOK AT THE WALL. WHERE IS IT? TELL {${o === 'a' ? 'A' : 'B'}}` : `READ IT TO {${o === 'a' ? 'A' : 'B'}}` }); }
         else if (d) G.tell(w, d.how === 'pass' ? `Take the right parcel and throw it to {${o}}: <b>GRAB</b>` : `Go to it and press <b>${tool}</b>`, { tag: `ASK {${o === 'a' ? 'A' : 'B'}}: WHERE IS IT?` });
         else if (out) G.tell(w, 'There it is! <b>Take it!</b>'); else G.tell(w, null);
         if (r && d) G.card(w, 'more', `Your ${tool}: ask {${o}} where!`); } return; }
     if (S.rope != null) for (const w of WHO) G.tell(w, `Hold the ropes, both together: <b>GRAB</b>`, { tag: S.to ? 'FOLD THE BOX' : 'LAY THE BOX FLAT' });
     else if (S.big) for (const w of WHO) G.tell(w, `It is <b>heavy</b>. Lift it together: <b>GRAB</b>`, { tag: 'THE LAST PIECE IS IN IT' }); else for (const w of WHO) G.tell(w, null); },
+
+  // alone: now one has to be the other one
+  face(G, o) { G.data.needed = true; G.HUD.nudge(G.active, true); G.data.teach.need(o); },
 
   // how many metres along the tape he is away from where he sees the piece on the wall well (1 to 12 m before it)
   sees(j, p) { const d = j.P[j.right].z - p.z; return d < 1.2 ? 1.2 - d : d > 12 ? d - 12 : 0; },
@@ -143,16 +161,18 @@ export default {
     if (S.big) D.last.r = 1 + 1.1 * (D.up ? sm((T - D.upT) / SECS) : 0);   /* (the box is folded: one goes on each half, further apart) */
     D.lost.tick(dt); if (!G.host) return;
     if (S.jobs) for (const i of S.jobs) { const J = D.J[i]; if (J.state === 'out' && T - J.at > 0.9 && T - (J.sent || -9) > 1) for (const w of G.nearer(J.road.x, J.road.z)) if (Math.hypot(P[w].pos.x - J.road.x, P[w].pos.z - J.road.z) < 1.7) { J.sent = T; G.emit('got', { j: i, w }); break; } }
+    // alone the partner helps by himself: he takes the other rope, and he throws the parcel he caught into the scanner
+    if (G.mode === 'solo') { const o = G.other(G.active), q = P[o]; if (S.rope != null && D.hold[G.active] && !D.hold[o] && !mov && !q.out) { const s = -D.hold[G.active]; if (!D.come) { D.come = T; G.pull(o, { x: s * (P0.rope + 0.9), y: 0.05, z: P0.ropes[S.rope] - 0.3 }, { speed: 12 }); } else if (T - D.come > 0.8 && !q.pull) { D.come = 0; G.emit('hold', { w: o, s }); } } else D.come = 0; const it = q.carry; if (it && it.data.i != null && D.pass.state === 'on') { if (!D.toT) D.toT = T; else if (T - D.toT > 0.8) { D.toT = 0; G.emit('toss', { id: it.id, w: o, to: 'scan' }); } } else D.toT = 0; }
     if (S.rope != null && D.hold.a && D.hold.b && D.up !== S.to && !mov && T - (D.fs || -9) > 1) { D.fs = T; G.emit('fold', { k: S.to }); }
     if (S.big && !D.over && D.last.up && !mov && (D.last.pos.z > P0.puzzle.z - 3.6 || Math.max(P.a.pos.z, P.b.pos.z) > P0.puzzle.z - 1.4) && T - (D.ds || -9) > 1) { D.ds = T; G.emit('done', {}); }
-    const over = S.jobs ? S.jobs.every((i) => D.J[i].state === 'got') : S.fold != null ? D.up === S.fold && !mov : S.rope != null ? D.up === S.to && !mov : S.gate != null ? D.g[S.gate].open : false; if (over && T - D.sent > 0.8 && T - D.t0 > 0.3) { D.sent = T; G.emit('step', { k: D.k + 1 }); }
+    const over = S.jobs ? S.jobs.every((i) => D.J[i].state === 'got') && !(D.calm && T - D.J[0].gone < 3.4) : S.fold != null ? D.up === S.fold && !mov : S.rope != null ? D.up === S.to && !mov : S.gate != null ? D.g[S.gate].open : false; if (over && T - D.sent > 0.8 && T - D.t0 > 0.3) { D.sent = T; G.emit('step', { k: D.k + 1 }); }
     // nobody lies under or behind something for ever: a parcel that fell out of the world comes home
     if (D.pass.state === 'on') for (const q of D.pass.P) if (!q.it.held && !q.it.fly && (q.it.pos.y < -0.5 || Math.abs(q.it.pos.x) > 13.6)) q.it.back(); },
 
   draw(G, rdt) {
     G.data.film.tick(rdt);   /* (first of all: when the first film ends in this picture, everything below already chooses its near and far forms for the two lenses) */
     const D = G.data, F = D.F, T = G.T, cams = D.cams = window.TT.view().map((v) => v.cam); if (!G.fold) F.update(rdt); D.life.draw(rdt);   /* (the core moves the sheet) */
-    this.far(G, rdt);
+    D.teach.draw(rdt); faceKey(G, !D.first || !!D.needed || D.k > 7); this.far(G, rdt);
     // folded: the lens stands higher and looks straight ahead, not down: the wall is the picture
     const k = F.k, v = G.view, v0 = D.view; v.pitch = mix(v0.pitch, -0.06, k); { const L = window.TT.view()[0], half = L.rh < 470 && L.rw < L.rh * 1.3, wide = !half && L.rw > L.rh * 1.1; v.dist = mix(v0.dist, wide || half ? 12 : 9, k); v.high = mix(v0.high, wide ? 3.8 : half ? 3.2 : 3.9, k); v.fov = half && k > 0 ? mix(L.rw < L.rh * 1.1 ? 58 : 50, 70, k) : v0.fov; D.low = half ? 0.19 + 1.4 * cl((L.rect.w < 1 ? 203 : 165) / L.rh - 0.42, 0, 0.08) : 0.15; }   /* (a wide picture shows less above and below: further back; half a phone is low, a card at the top, big buttons at the bottom: further back, lower and wider, so that the piece on the wall is under the card and he stands above the buttons. D.low = how far it looks up at the wall: the lower the half, the more of it the card takes, 165 px, in two rows 203) */
     this.eyes(G);
@@ -166,5 +186,5 @@ export default {
     for (const c of D.catch) { c.g.visible = c.on && G.T > c.from; if (c.g.visible) { c.g.rotation.y += rdt * 2; c.g.position.y = 0.25 * Math.abs(Math.sin(T * 4)); } }
     for (const w of WHO) { const g = D.guide.list.find((l) => l.w === w), s = sg(G.P[w].pos.x); if (k > 0.01 ? g.m.parent !== F.group(s) : g.m.parent !== G.root) (k > 0.01 ? F.group(s) : G.root).add(g.m); }
     D.guide.draw(rdt); D.lost.draw(rdt); for (const g of D.gk) g.tick(rdt); const at = [G.P.a.pos, G.P.b.pos]; D.K.update(rdt, at, cams); D.K2.update(rdt, at, cams); D.bips.update(rdt, { t: T, people: [G.P.a, G.P.b], cams }); },
-  end(G) { if (G.data.film) G.data.film.stop(); },
+  end(G) { G.data.teach.stop(); if (G.data.film) G.data.film.stop(); },
 };
