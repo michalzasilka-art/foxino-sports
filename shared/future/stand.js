@@ -5,7 +5,7 @@
 //   GAME.step(dt, { a: { x, z }, b: { x, z } })     once a picture: the clock, what moves, both players (x, z = where they want to go, 0 .. 1 long, in the world)
 //   GAME.draw(dt, FIG)                              their figures (figs.js) follow them
 import * as THREE from '/penalty/lib/three.module.min.js';
-import { makeWorld, MOVE } from './phys.js?v=1';
+import { makeWorld, MOVE } from './phys.js?v=2';
 import { makeClay } from './forms.js?v=1';
 import { material, PEARL } from './future.js?v=1';
 import { setGame } from './host.js?v=1';

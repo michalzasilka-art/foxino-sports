@@ -84,6 +84,10 @@ Nothing else glows in these three. On the page: white glass = read this, dark gl
 | `alive.js`, `alivemore.js` + `models/alive.glb` | belts, cooks, doors, lamps, signs, floating things, a roof that opens, no weight |
 | `scatter.js`, `crumbs.js` | hundreds of small things that roll away |
 | `zip.js`, `fold.js` | two halves of the ground that a slider closes; a floor that folds up along its middle, so each player's wall is his floor |
+| `turned.js` | a world whose halves are turned in the picture (folding sheet, somebody under the floor): lens, figures, things, shadows |
+| `flip.js` | a floor with two sides: one on top, the other on the underside, each upright in his own picture |
+| `ride.js` | ground that belongs to a moving thing (the back of a whale, a boat, a hand): one stands, jumps and carries on it as on the ground, also over the net |
+| `handsign.js` | the small hand over the thing GRAB would take |
 | `wide.js` | the great moment: one wide lens for both |
 | `guide.js` | arrows of light to the next thing to do |
 | `space.js`, `drift.js`, `pieces.js` + `models/van.glb`, `nest.glb` | van, mother whale, rings, stars, post boxes; clouds and stones; big models that lie far away |
