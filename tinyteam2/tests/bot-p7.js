@@ -3,7 +3,7 @@
 //   B.step(seconds)  or  await B.run(seconds, TWO.step)      B.log = what happened
 //   hand = 0.25: a hand on keys (all or nothing) that sees everything a quarter of a second late
 //   wrong = how often a wrong ring or word · slow = seconds a child thinks before every new job · bips / duel: 1 = they also free the lost Bips, ring the bell · wild = 0..1 how badly they steer (0.3 = like two who do not talk)
-import { P7 } from '../levels/canyonland.js?v=2';
+import { P7 } from '../levels/canyonland.js?v=3';
 const A1 = P7.one, B2 = P7.two;
 export function makeBot(PAGES, o = {}) {
   const A = PAGES.a, G = A.G, D = (w = 'a') => PAGES[w].G.data, log = [], job = { a: null, b: null }, me = (w) => PAGES[w].P[w], at = (w) => me(w).pos, idle = (w) => !PAGES[w].busyBot(w), say = (t) => log.push(`${G.T.toFixed(1)} ${t}`), S = { a: 1, b: -1 }, no = () => Math.random() < (o.wrong || 0);

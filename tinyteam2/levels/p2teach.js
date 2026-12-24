@@ -2,8 +2,8 @@
 //   build: D.teach = teach2(G, D);   start: D.teach.start();   draw: D.teach.draw(rdt);   end: D.teach.stop();
 // ALONE: 1 "Melt the ice!" (one button, he need not walk)  2 the friend answers by himself  3 "Go to the handle" "Take it!"  4 ZIP  5 "Melt the big ice!"  6 the first time he is the other one: "Freeze the lava!"  7 he runs across. That is the whole game.
 import { makeTeacher } from '/shared/future/teach.js?v=1';
-import { SAVE, store } from '../save.js?v=1';
-import { PLACES as P0 } from './zipland.js?v=5';
+import { SAVE, store } from '../save.js?v=2';
+import { PLACES as P0 } from './zipland.js?v=6';
 
 export function teach2(G, D) {
   const T = makeTeacher(G, { id: 'l2', key: SAVE.taught, store, begin(first) { D.calm = first; if (first) go(); } }), z0 = P0.stops[0] + P0.grip.z, P = G.P;

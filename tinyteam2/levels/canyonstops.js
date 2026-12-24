@@ -7,9 +7,9 @@
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { WHO as NAMES } from '../ui.js?v=14';
 import { rng } from '../words.js?v=8';
-import { sign, askHtml, pieces, given, told, hear, esc } from './taskview.js?v=1';
+import { sign, text, askHtml, pieces, given, told, hear, esc } from './taskview.js?v=1';
 import * as FUTURE from '/shared/future/future.js?v=1';
-import { P7, TINT, at, board, part, each } from './canyonland.js?v=2';
+import { P7, TINT, at, board, part, each } from './canyonland.js?v=3';
 const PI = Math.PI, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), sm = (t) => { t = cl(t); return t * t * (3 - 2 * t); }, WHO = ['a', 'b'], SIDE = { a: 1, b: -1 }, A = P7.one, B = P7.two, LOW = 0.1, EDGE = -0.62, PRESS = { a: 0xff7a6a, b: 0x7a9cff };
 const BUS = { v: 7.5, gap: 13, w: 9.6, d: 3.6, n: 6, stop: 1.0, size: 1.13 }, CUSHION = 6.4, FAT = 1.9;
 
@@ -29,9 +29,9 @@ export function makeStops(G, D, cards) {
   one.sw = plate(pA(A.switch[0], 0, A.switch[1]), 'b'); one.L = { a: D.thing('lantern', pA(A.lantern.a[0], 0.3, A.lantern.a[1])), b: D.thing('lantern', pA(A.lantern.b[0], 0.3, A.lantern.b[1])) };
   ['a', 'b'].forEach((w, n) => { const z = w === 'a' ? A.rim.a : A.rim.b + 6.4, P = A.posts.map((x, i) => { const v = pA(x, 0, z), p = plate(v, w), s = sign(3.5, 1.25, { rim: w === 'a' ? '#ff5a4a' : '#3f74ff' }).show('?'), q = board(1.2, 1.2, { text: '?' }); s.position.set(v.x, v.y + 2.7, v.z + 1.1); q.position.copy(s.position); G.add(s); G.add(q); G.only(w, s); G.only(G.other(w), q); return { ...p, s, q, i, x, shut: false, no: -9 }; }); one.R.push({ w, o: G.other(w), q: null, k: -1, P, tries: 0, done: false, lane: null, t: 0 }); });
   // a question of the lesson (shape pick, 2 or 3 answers) comes on the boards of round n: the host sends it with 'dark' and with the first 'over'
-  const give = (n, q) => { const r = one.R[n]; if (!r || !q) return; r.q = q; r.k = q.give.findIndex((x) => x.ok); r.P.forEach((p, i) => { const x = q.give[i]; p.none = !x; p.g.visible = !!x; if (x) slow.push(() => p.s.show(given(q, i))); }); };
+  const give = (n, q) => { const r = one.R[n]; if (!r || !q) return; r.q = q; r.k = q.give.findIndex((x) => x.ok); const big = q.give.some((x) => text(x).length > 9) ? 1.22 : 1; r.P.forEach((p, i) => { const x = q.give[i]; p.s.scale.setScalar(big); p.none = !x; p.g.visible = !!x; if (x) slow.push(() => p.s.show(given(q, i))); }); };
   const seen = (n) => n < 2 && D.step === 2 && one.n === n && (n ? one.lan.b : one.dark > 0 && one.lan.a) && !one.R[n].done;
-  G.on('dark', ({ q }) => { if (one.dark) return; one.dark = G.T; give(0, q); LAMPS.a.on = 0; G.snd.play('switch'); G.snd.play('lose'); G.say('ab', 'Oh! It is dark!', 1500); cards(); });
+  G.on('dark', ({ q }) => { if (one.dark) return; one.dark = G.T; give(0, q); LAMPS.a.on = 0; G.snd.play('switch'); G.snd.play('lose'); cards(); });
   G.on('lan', ({ w }) => { if (one.lan[w]) return; one.lan[w] = true; one.got[w] = G.T; G.snd.play('lift'); G.act(w, 'yay'); G.pose(w, 'hold'); G.say(w, 'She follows your lantern!', 1900); cards(); });
   G.on('pick', ({ n, i }) => { const r = one.R[n], p = r.P[i]; if (r.done || p.shut || p.none) return; one.hold = 0; if (i === r.k) { r.done = true; G.pose(r.w, ''); D.moth.joy(); r.lane = A.posts[i]; r.t = G.T; G.points(r.tries ? 40 : 100, p.v); G.snd.play('found'); told(r.q); G.done(r.q, true, r.tries + 1); D.puff(v0.copy(p.v).setY(p.v.y + 2), { n: 14, color: 0xffe08a }); cards(); return; }
     r.tries++; p.shut = true; p.no = G.T; one.no = G.T; D.moth.shake(); G.lose(3, p.v); G.snd.play('no'); G.say('ab', 'No, not this one.', 2000); cards(); });
@@ -65,7 +65,7 @@ export function makeStops(G, D, cards) {
     if (two.L && two.n < two.L.length) two.plates.forEach((p, i) => { if (p.text == null || p.done) return; const w = p.w, me = stands(w, p.v, 0.85); p.on = me ? p.on + dt : 0; if (p.on > 0.32 && !(p.said > T - 1.5)) { p.said = T; G.emit('call', { i, w }); } });
   }
   // where the lens looks: straight at the boards while there is something to read, so nobody reads them from the side
-  const looks = () => { const r = one.R[Math.min(1, one.n)], k = D.duel.on ? '' : D.step === 2 && one.n < 2 && seen(one.n) ? 'p' + one.n : D.step === 6 && two.L && !two.full ? 'w' : ''; for (const w of WHO) { const on = k && (k[0] === 'p' || inB(w).z > B.c[0]); if (on) { const p = pos(w), o = k[0] === 'p' ? A.o : B.o, l = LOOKS[w]; l.x = o.x + (p.x - o.x) * 0.8; l.z = p.z + 14; G.look(w, l); looked[w] = true; } else if (looked[w]) { looked[w] = false; G.look(w, null); } } }, LOOKS = { a: { x: 0, z: 0 }, b: { x: 0, z: 0 } }, looked = {};
+  const looks = () => { const r = one.R[Math.min(1, one.n)], k = D.duel.on ? '' : D.step === 2 && one.n < 2 && seen(one.n) ? 'p' + one.n : D.step === 6 && two.L && !two.full ? 'w' : '', slim = innerWidth < innerHeight && G.mode !== 'split', far = slim && k[0] === 'p'; if (far !== !!looked.far) { looked.far = far; if (far) looked.d = G.view.dist; G.view.dist = far ? 11.5 : looked.d; }   /* (a phone upright: from further back all three boards are in the picture) */ for (const w of WHO) { const on = k && (k[0] === 'p' || inB(w).z > B.c[0]); if (on) { const p = pos(w), o = k[0] === 'p' ? A.o : B.o, l = LOOKS[w]; l.x = o.x + (p.x - o.x) * (far ? 0.15 : 0.8); l.z = far ? Math.max(r.P[0].v.z + 2, p.z + 6) : p.z + 14; G.look(w, l); looked[w] = true; } else if (looked[w]) { looked[w] = false; G.look(w, null); } } }, LOOKS = { a: { x: 0, z: 0 }, b: { x: 0, z: 0 } }, looked = { far: false, d: G.view.dist || 8.2 };
   function cushion() { for (const w of WHO) { const p = G.P[w], q = inB(w); if (!G.mine(w) || p.out || p.pull || !p.ground || Math.abs(q.x) > 3.8 || Math.abs(q.z - B.lorry) > 2.6 || q.y > 0.4) continue; G.launch(w, CUSHION, { x: -q.x * 0.25, z: 4.6 }, 0.4); G.emit('boing', { w }); } }
   G.on('boing', () => { two.push = two.honk = G.T; G.snd.play('boing'); });
 
