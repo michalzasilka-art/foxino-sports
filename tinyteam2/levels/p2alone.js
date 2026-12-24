@@ -3,6 +3,7 @@
 //   const go = makeAlone(G, D);   go()  in every update
 // He never does a word and never opens a door.
 
+import { puffTo } from '/shared/future/mate.js?v=7';
 const S = { a: 1, b: -1 };
 
 export function makeAlone(G, D) {
@@ -18,6 +19,7 @@ export function makeAlone(G, D) {
     if (D.step === 2 && !D.raft.on) {
       if (D.raft.done) return p.z < 101.5 && q.z > 100 ? ['off', [to(s * 2, 102.6)]] : p.z < 105 && q.z > 102.4 ? ['word2', [to(s * 9, 103), to(s * 7.4, 106.4)]] : null;
       if (p.y < 4.7 && p.z < 46.5) return q.z > 33 ? ['ramp', [...(p.z < 34 && p.x * s < 3 ? [to(p.x, 31), to(s * 7.5, 31)] : []), ...(p.z < 38 ? [to(s * 7.5, 38.6)] : []), to(s * 7.5, 47.6), to(s * 8.5, 49.8)]] : null;
+      if (p.y < 4.7 && p.z < 57.5 && p.z > 46.5 && q.y > 4.7 && q.z > 57.5 && !D.on[o]) { let did = false; return ['up', [{ max: 1, wait: 0.9, near: 99, to: () => { if (!did) { did = true; puffTo(G, o, { x: s * 8.5, y: 5.25, z: 57 }); } return G.P[o].pos; } }]]; }   /* (the player is up already: he comes up by himself, nobody goes back for him) */
       if (p.y < 4.7 && p.z < 57.5) return o === 'b' ? (wet() > 3.5 ? ['water', [to(-8.5, 50.6), to(-8.5, 53, { max: 3 }), { to: () => p, max: 4, until: () => p.y > 5.4 || wet() < 0 }, to(-8.5, 56.8, { max: 4 })]] : null) : (ice() > 5 ? ['stairs', [to(8.5, 50.4), ...[52, 53.3, 54.4, 56.6].map((z) => to(8.5, z, { hop: true, max: 4 }))]] : null);
       if (!D.g[0].open) return p.z < 57.8 && q.y > 4.7 && q.z > 55 ? ['gate', [to(s * 8, 60.6), to(s * 2.5, 60.6)]] : null;
       return p.z < 68 && q.z > 61 ? through(D.g[0], s, [to(s * 1.4, 66), to(s * 1.4, 70)]) : null; }
