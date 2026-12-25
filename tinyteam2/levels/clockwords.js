@@ -13,7 +13,7 @@ const PI = Math.PI, cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), sm = 
 export const BOX = { z: P0.box, x: 7, gap: 2.9, s: 1.25 }, SPRING = { z: -5.4, gap: 2.7, s: 1.5 };
 
 export function makeWords(G, D, step) {   // step(n) = is it the turn of question n now?
-  const K = D.K, F = D.F, him = D.him, P = [[], [], []], paint = (n) => (i, hex) => { for (const f of P[n][i] || []) f(hex); }, own = (n, i, g) => (P[n][i] = P[n][i] || []).push(tint(g)), wrong = (text) => () => { him.act('no'); G.snd.play('tock', 0, { rate: 0.6 }); nay(G, 'ab', text); }, shake = (T, h) => (T.state !== 'open' && T.hit >= 0 && h < 0.8 ? 1 - h / 0.8 : 0);
+  const K = D.K, F = D.F, him = D.him, P = [[], [], []], paint = (n) => (i, hex) => { for (const f of P[n][i] || []) f(hex); }, own = (n, i, g) => (P[n][i] = P[n][i] || []).push(tint(g)), wrong = (text) => () => { him.act('no'); G.snd.play('tock', 0, { rate: 0.6 }); nay(G, 'ab', text, 1100); }, shake = (T, h) => (T.state !== 'open' && T.hit >= 0 && h < 0.8 ? 1 - h / 0.8 : 0);
   const show = [[], [], []], A = [() => {}, null, null]; D.words = [D.gate && D.gate.T];
   // ---------- the cuckoo boxes
   { const sets = [1, -1].map((s) => ({ s, who: s > 0 ? 'a' : 'b', L: [0, 1, 2].map((i) => { const x = s * BOX.x + (1 - i) * BOX.gap, g = K.thing('box', { colour: 0xffffff }); g.position.set(x, 0, BOX.z); g.scale.setScalar(BOX.s); g.visible = false; D.half(g, s); own(1, i, g); show[1].push(g); const b = G.box({ x, y: -9, z: BOX.z, w: 1.6, h: 1.9, d: 1, ...no }); return { x, g, b, door: g.getObjectByName('box-door'), bird: g.getObjectByName('box-bird'), spring: g.getObjectByName('box-spring') }; }) }));

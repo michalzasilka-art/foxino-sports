@@ -35,7 +35,7 @@ const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<
 export default {
   id: 'l1', name: 'SPACE DINER', room: 'space', sky: ['diner1', { turn: 180 }], area: { x: -32, z: -24, w: 64, d: 64 }, time: 280, stars: [250, 550, 850], how: 'They are hungry! Read it and throw the right box to them.',
   joke: { a: 'juggle', b: 'pancake' },   // (what he does while he waits: shared/future/jokes.js)
-  pics: [{ face: 'me' }, { img: '/tinyteam2/pics/l1-1.webp', say: 'Read it. Find it!' }, { img: '/tinyteam2/pics/l1-2.webp', say: 'Throw it here!' }],   // (the page before the first visit: shared/future/firstpage.js)
+  pics: [{ face: 'me' }, { img: '/tinyteam2/pics/l1-find.webp', say: 'Read it. Find it!' }, { img: '/tinyteam2/pics/l1-throw.webp', say: 'Throw it here!' }],   // (the page before the first visit: shared/future/firstpage.js)
   powers: { a: { id: 'glove', name: 'GLOVE', icon: GLOVE }, b: { id: 'pad', name: 'PAD', icon: PAD } }, at: P0.start,
   load: (G) => Promise.all([ready(), load(G), loadAlive(G, FUTURE)]),
   build(G) {

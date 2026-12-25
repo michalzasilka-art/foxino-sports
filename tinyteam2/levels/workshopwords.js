@@ -16,7 +16,7 @@ const text = (w, h) => { const c = document.createElement('canvas'), k = 150; c.
 const kids = (g, n) => { const r = []; g.traverse((q) => { if (q.name === n || q.name === n.replace(/^([a-z]+-[a-z]+)/, '$1-far')) r.push(q); }); return r; };
 
 export function makeWords(G, D, step) {   // step(n) = is it the turn of question n now?
-  const low = G.E.low, K = D.K, clay = () => makeClay({ thin: low ? 0.65 : 1 }), P = [[], [], []], A = [[], [], []], show = [[], [], []], scratch = () => { D.GI.sneeze(); G.E.shakeA = Math.max(G.E.shakeA || 0, 0.5); }, wrong = (tag) => (i, tries) => { scratch(tries); nay(G, 'ab', tag); };
+  const low = G.E.low, K = D.K, clay = () => makeClay({ thin: low ? 0.65 : 1 }), P = [[], [], []], A = [[], [], []], show = [[], [], []], scratch = () => { D.GI.sneeze(); G.E.shakeA = Math.max(G.E.shakeA || 0, 0.5); }, wrong = (tag) => (i, tries) => { scratch(tries); nay(G, 'ab', tag, 1100); };
   const paint = (n) => (i, hex) => { for (const f of P[n][i] || []) f(hex); }, own = (n, i, g) => { (P[n][i] = P[n][i] || []).push(tint(g)); };
   D.words = [];
   // ---------- his laces: on both legs the same, one pair of boots
