@@ -7,11 +7,11 @@
 // The place: sealand.js. How things look and move: sealook.js. The ride and the whale: searide.js. The test player: tests/bot-p5.js.
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { rng, ready } from '../words.js?v=8';
-import { sign, askHtml, pieces, told, hear, esc } from './taskview.js?v=4';
+import { sign, askHtml, pieces, told, hear, esc, gateEyes, makeLit, makeBlocked } from './taskview.js?v=5';
 import { WHO as NAMES } from '../ui.js?v=19';
 import { place, load, P5, TINT, LOOK } from './sealand.js?v=3';
 import { shade } from './seareef.js?v=1';
-import { makeRide } from './searide.js?v=12';
+import { makeRide } from './searide.js?v=13';
 import { ACT } from './seawhale.js?v=3';
 import { makeLife } from './sealife.js?v=1';
 import { makeFilms } from './seafilm.js?v=6';
@@ -19,14 +19,14 @@ import { loadPlanets } from '../planets.js?v=4';
 import { makeLine } from './sealine.js?v=4';
 import { makeSong, tune } from '/shared/future/song.js?v=1';
 import { makeBubbles } from '/shared/future/bubbles.js?v=1';
-import { kitGate, plainLight } from '/shared/future/gatekit.js?v=4';
+import { kitGate, plainLight } from '/shared/future/gatekit.js?v=5';
 import { makeGuide } from '/shared/future/guide.js?v=3';
 import { seeThrough } from '/shared/future/seethrough.js?v=2';
 import { makeBips } from '/shared/future/bips.js?v=1';
 import * as FUTURE from '/shared/future/future.js?v=1';
-import { makeLost } from '../lost.js?v=17';
-import { makeAlive, makeLazy, tipGate } from '/shared/future/mate.js?v=6';
-import { teach5 } from './p5teach.js?v=6';
+import { makeLost } from '../lost.js?v=18';
+import { makeAlive, makeLazy, tipGate } from '/shared/future/mate.js?v=7';
+import { teach5 } from './p5teach.js?v=7';
 const PI = Math.PI, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), sm = (t) => { t = cl(t); return t * t * (3 - 2 * t); }, back = (t) => { t = cl(t); return 1 + 2.2 * (t - 1) ** 3 + 1.2 * (t - 1) ** 2; }, WHO = ['a', 'b'], SIDE = { a: 1, b: -1 }, svg = (d) => `<svg viewBox="0 0 24 24"><path d="${d}" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const NET = svg('M4 6c5-3 11-3 16 0-1 8-4 12-8 14-4-2-7-6-8-14zM8 5l5 14M16 5l-5 14M5 10h14M7 14h10'), BUB = svg('M10 21a6 6 0 1 0 0-12 6 6 0 0 0 0 12zM7.500 14a3 3 0 0 1 2-2M18 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19 15.500a1.500 1.500 0 1 0 0-3 1.500 1.500 0 0 0 0 3z');
 // under water: soft long jumps, two strokes with the arms in the water, he sinks slowly
@@ -35,6 +35,8 @@ const SEA = { weight: 0.42, high: 0.85, speed: 1.24, sink: 2.5, stroke: 3.3, str
 // letters one mixes up: they hang between the right ones
 const NEAR = { A: 'E', E: 'I', I: 'E', O: 'U', U: 'O', B: 'P', P: 'B', C: 'K', K: 'C', G: 'J', J: 'G', S: 'C', M: 'N', N: 'M', T: 'D', D: 'T', F: 'V', V: 'F', W: 'V', L: 'R', R: 'L', H: 'N', Y: 'J' }, ABC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', WORDS = [0, 4, 6];   // (the steps in which there are words)
 
+// planet 5, before the whale: who is there while the other one is not ('a', 'b' or null)
+const early = (G, D) => { if (D.step !== 7) return null; const at = (w) => G.P[w].pos.z > P5.quay[1] - 5.4, w = at('a') === at('b') ? null : at('a') ? 'a' : 'b'; return G.mode === 'solo' && w !== G.active ? null : w; };   /* (alone: only the player himself counts) */
 export default {
   oneDoes: (G) => !!(G.data.q || G.data.on),   // (alone: the pieces and the boat need no change of the figure)
   id: 'l5', name: 'BUBBLE OCEAN', room: 'space', sky: ['sea', { turn: 180 }], area: { x: -40, z: -26, w: 80, d: 300 }, time: 540, stars: [650, 1100, 1450], how: 'The reef has lost its song! Build what you hear: {b} blows bubbles, {a} throws the net of light.',
@@ -57,13 +59,13 @@ export default {
 
     // ----- the letters: what happens, on both devices in the same order
     D.signs = Array.from({ length: 9 }, () => { const s = sign(2.5, 0.95, { rim: '#3c63dc', px: 96 }); s.visible = false; G.add(s); return s; });   /* (pieces longer than two letters stand on a sign over the jellyfish) */
-    G.on('word', ({ no, seed, q }) => { if (!D.q) newWord(G, D, no, seed, q); });
+    G.on('word', ({ no, seed, q, use }) => { if (!D.q) newWord(G, D, no, seed, q, use); });
     G.on('nil', ({ w }) => { G.act(w, 'throw'); G.snd.play(w === 'a' ? 'net' : 'bubble'); const p = G.P[w].pos, y = G.P[w].yaw; if (w === 'b') D.B.puff(p.x + Math.sin(y), p.y + 1.1, p.z + Math.cos(y), { n: 8, r: 0.16, up: 0.9, push: { x: Math.sin(y) * 6, z: Math.cos(y) * 6 } }); else D.cast = { t: G.T, x: p.x + Math.sin(y) * 4, y: p.y + 1.6, z: p.z + Math.cos(y) * 4, r: 0.8 }; });
     G.on('bub', ({ i }) => { const f = D.L[i], p = G.P.b.pos; G.act('b', 'throw'); G.snd.play('bubble'); D.fly = { t: G.T, i, x: p.x, y: p.y + 1.1, z: p.z }; if (!f || f.st !== 'swim') return; f.st = 'bub'; f.t = G.T + 0.22; });
     G.on('free', ({ i }) => { const f = D.L[i]; if (!f || f.st !== 'bub') return; f.st = 'swim'; f.t = G.T; f.y1 = 1.3; G.snd.play('pop'); const q = spot(f, G.T); D.B.puff(q.x, q.y, q.z, { n: 14, r: 0.18, wide: 1.2 }); });
     G.on('net', ({ i }) => { const f = D.L[i], q = D.q; G.act('a', 'throw'); G.snd.play('net'); if (!f || !q || f.st !== 'bub') return; const next = q.got.indexOf(false), k = q.need[next] === f.ch ? next : -1, s = spot(f, G.T); D.cast = { t: G.T, ...s, r: 1.9 }; f.from = s; f.t = G.T; D.B.puff(s.x, s.y, s.z, { n: 12, r: 0.2, wide: 1.3 });
       if (k < 0) { q.bad++; q.miss++; f.st = 'wrong'; D.shake = G.T + FLY; const m = f.k = Math.max(0, next), later = q.need.some((c, j) => c === f.ch && !q.got[j]); G.after(FLY, () => { D.P[m].bad = G.T; D.song.oops(q.tune[m]); D.line.no(); G.say('ab', later ? `"${f.ch}" comes later!` : `No, not "${f.ch}".`, 2000); if (D.q === q) cards(G, D); }); G.after(2.2, () => { if (f.st === 'wrong') { f.st = 'swim'; f.t = G.T; f.y1 = 0; } }); return; }
-      q.got[k] = true; q.miss = 0; f.st = 'home'; f.k = k; D.nod = G.T + FLY; G.after(FLY, () => { tone(G, D, q, k, 0.5); LOOK.write(D.P[k], f.ch); D.P[k].full = true; const p = pipeAt(D, k); G.points(10, { x: p.x, y: 3, z: p.z }); D.line.got(k, f.ch); D.B.puff(p.x, 3.4, p.z, { n: 9, r: 0.14 }); cards(G, D); });
+      q.got[k] = true; q.miss = 0; f.st = 'home'; f.k = k; D.nod = G.T + FLY; G.after(FLY, () => { tone(G, D, q, k, 0.5); LOOK.write(D.P[k], f.ch); D.P[k].full = true; const p = pipeAt(D, k); G.points(10, { x: p.x, y: 3, z: p.z }); D.line.got(k, f.ch); D.B.puff(p.x, 3.4, p.z, { n: 9, r: 0.14 }); cards(G, D); if (D.q === q) for (const w of WHO) show5(G, D, w, 1.5, true); });
       if (q.got.every(Boolean)) sung(G, D, q); });
     G.on('board', () => D.ride.board()); D.ride = makeRide(G, D, () => cards(G, D));
     if (!D.grey) { D.alive = makeLife(G, D); D.film = makeFilms(G, D, SPACE); G.film(D.film.end); } D.H.done();
@@ -72,7 +74,7 @@ export default {
     const B = D.bips = makeBips({ scene: G.root, W: G.W, low, material: (k) => FUTURE.material(k === 'matt' ? 'soft' : k, { vertexColors: true, own: 1, keep: 1 }) });
     D.lost = makeLost(G, { places: P5.bips, points: [40, 20], secs: 5, van: P5.van, K: D.K, when: () => !D.on && D.step < 8 && !D.g.some((g) => g.state === 'ask') && !D.calm && G.T > D.calmT + 6, bip: (i) => B.figure({ size: 2, color: [0xff8f33, 0x2f9bf0, 0xff78b4, 0x47c46a, 0x8f6bff][i], top: ['phones', 'cap', 'propeller', 'lamp', 'spoon'][i], act: 'wait' }) });
     if (D.lost.show && D.calm) D.lost.show(false); D.teach = teach5(G, D, spot); D.pal = makeAlive(G, { things: () => (D.q ? D.L.filter((f) => f.st !== 'home').map((f) => spot(f, G.T)) : null), home: (m) => { const v = (D.step === 2 || D.step === 7) && this.goal(G, m), far = (w) => Math.hypot(G.P[w].pos.x - v.x, G.P[w].pos.z - v.z); return v && far(m) < 7 && far(G.active) < 6 ? { x: v.x, z: v.z, r: 1 } : null; }, off: () => D.on || D.step > 7 }); D.lazy = lazy(G, D);
-    this.duel(G); D.guide = makeGuide(G, { area: () => 'c', links: {}, goal: (w) => this.goal(G, w) }); D.K.done(); D.line.set(0, null); D.clear = seeThrough(H, /^(coral|kelp|flower|lampweed|terrace)/);
+    this.duel(G); D.eyes = gateEyes(G, D.g); D.guide = makeGuide(G, { area: () => 'c', links: {}, goal: (w) => this.goal(G, w) }); D.K.done(); D.line.set(0, null); D.clear = seeThrough(H, /^(coral|kelp|flower|lampweed|terrace)/);
   },
 
   // the side contest: big bubbles rise from the sand, who swims into one has it
@@ -95,25 +97,26 @@ export default {
     // the first visit: calm until the first word is sung. Alone the friend always has the word and says it
     if (D.calm) { G.S.left += dt; if (D.words > 0 || T > 240) { D.calm = false; D.calmT = T; if (D.lost.show) D.lost.show(true); } } else if (D.lost.off && D.lost.show) D.lost.show(true);
     if (G.mode === 'solo' && D.q && D.q.r === G.active) { D.q.r = G.other(G.active); for (const s of D.signs) G.only(G.active, s); cards(G, D); } if (D.q && D.q.show === 'fade' && !D.q.faded && T - D.q.t0 > 7) { D.q.faded = true; cards(G, D); }
-    for (const w of WHO) swim(G, D, w, dt); D.ride.update(dt); aims(G, D);
+    for (const w of WHO) swim(G, D, w, dt); D.ride.update(dt); aims(G, D); { const lit = D.lit = D.lit || makeLit(G), solo = G.mode === 'solo'; for (const w of WHO) lit(w, 'power', !D.teach.on && G.playing && (solo ? w === G.active && (D.aim.a >= 0 || (D.aim.b >= 0 && !D.L.some((f) => f.st === 'bub'))) : D.aim[w] >= 0)); const up = D.up && D.aim.b < 0 && !D.teach.on && !D.L.some((f) => f.st === 'bub'); if (up) D.upT = T; const wall = D.wall = D.wall || makeBlocked(G); for (const w of WHO) { const b = wall(w, dt); lit(w, 'jump', G.playing && !D.teach.on && !D.on && (b || up) && (solo ? w === G.active : b || w === 'b')); } D.high = T - (D.upT ?? -9) < 1.5; if (D.far && D.aim.b < 0) { D.farT = T; D.col = D.far; } D.high2 = !!D.q && T - (D.farT ?? -9) < 4 && G.P[solo ? G.active : 'b'].pos.y < 2.6 ? D.col : null; }   /* (his button shines while a word is in reach. One hangs too high right before him: JUMP shines) */
     if (G.host) {
-      const R = P5.reefs[D.r]; if (!D.q && WORDS.includes(D.step) && D.count < R.lens.length && T > D.nextAt && S.word !== D.words && !D.duel.on && WHO.some((w) => P[w].pos.z > R.z0 - 1)) { S.word = D.words; G.emit('word', { no: D.words, seed: Math.floor(Math.random() * 1e9), q: G.task('build', { n: D.words < 1 ? 3 : D.words < 2 ? 4 : 5, max: 60 }) }); }
+      const R = P5.reefs[D.r]; if (!D.q && WORDS.includes(D.step) && D.count < R.lens.length && T > D.nextAt && S.word !== D.words && !D.duel.on && (G.mode === 'solo' ? [G.active] : WHO).some((w) => P[w].pos.z > R.z0 - 1)) {   /* (alone: when the player himself is through the door, not when the friend has run ahead) */ S.word = D.words; const q = G.task('build', { n: D.words < 1 ? 3 : D.words < 2 ? 4 : 5, max: 60 }); G.emit('word', { no: D.words, seed: Math.floor(Math.random() * 1e9), q, ...choose(G, D, q) }); }
       D.L.forEach((f, i) => { if (f.st !== 'bub') { f.sent = false; return; } if (T - f.t > HOLD && !f.sent) { f.sent = true; G.emit('free', { i }); } });
       if (D.step === 1 || D.step === 5) { const g = D.g[D.step >> 2]; if (g.state === 'idle' && !S['g' + g.id]) { S['g' + g.id] = true; g.asked = false; } } }
     if (D.step === 1 && D.g[0].open) D.step = 2; if (D.step === 5 && D.g[1].open) { D.step = 6; D.r = 2; D.count = 0; D.nextAt = T + 1.4; }
     D.lazy();
-    D.lost.tick(dt); this.words(G); D.pal();
+    D.lost.tick(dt); this.words(G); D.eyes(); G.view.dist = D.q && slim() ? 11.4 : 9.2; if (D.eye) for (const w of WHO) if (D.eye[w] && G.T > D.eye[w][1]) { D.eye[w] = null; G.look(w, null); } D.pal();
   },
 
   // one line for each of them: what to do now
   words(G) {
-    const D = G.data, q = D.q, A = D.ride.ask, bub = D.L.some((f) => f.st === 'bub'), key = [D.step, q ? q.no : '-', bub ? 1 : 0, D.on ? 1 : 0, A.state, D.duel.on ? 1 : 0, D.words].join('|'); if (key === D.said.key) return; D.said.key = key; const say = (a, b, tag = '') => { const o = { tag, with: !!q }; G.tell('a', a, o); G.tell('b', b, o); };   /* (with = while the letters or words are asked, this line says how: it stays beside the question, ui.js) */
-    if (D.duel.on || D.step >= 8) return say(null, null);
-    if (q) { const all = G.mode === 'solo'; if (D.words < 1 || (D.words < 2 && !q.got.some(Boolean))) return all ? (bub ? say('Throw the <b>net</b>! {power}', 'Throw the <b>net</b>! {power}') : say('Blow a <b>bubble</b> {power} at it!', 'Blow a <b>bubble</b> {power} at it!')) : bub ? say('Throw the <b>net</b>! {power}', null) : say(null, 'Blow a <b>bubble</b> {power} at it!'); return say(null, null);   /* (only the one whose turn it is gets a hint: on a phone two cards beside each other are too much) */ }
-    if (D.step === 2) return D.on ? say(null, null) : say('Go to <b>PUFF</b>, the boat!', 'Go to <b>PUFF</b>, the boat!', 'BOTH TOGETHER'); if (D.step === 3) return A.state === 'ask' ? say(null, null) : say('You steer: ◀ ▶', G.mode === 'solo' ? 'You steer: ◀ ▶' : 'You blow: ▲ ▼', 'THROUGH THE RINGS');
+    const D = G.data, q = D.q, A = D.ride.ask, bub = D.L.some((f) => f.st === 'bub'), key = [D.step, q ? q.no : '-', bub ? 1 : 0, D.on ? 1 : 0, A.state, D.duel.on ? 1 : 0, D.words, D.high2 ? 2 : q && D.high ? 1 : 0, D.ride.quiet() ? 1 : 0, early(G, D) || ''].join('|'); if (key === D.said.key) return; D.said.key = key; const say = (a, b, tag = '') => { const o = { tag, with: !!q || A.state === 'ask' }; G.tell('a', a, o); G.tell('b', b, o); };   /* (with = while the letters or words are asked, this line says how: it stays beside the question, ui.js) */
+    if (D.step === 8 && !D.duel.on) return say('Hold on to the <b>whale</b>!', 'Hold on to the <b>whale</b>!', 'BOTH TOGETHER'); if (D.duel.on || D.step >= 8) return say(null, null);
+    if (q && (D.high || D.high2) && !bub) { const t = D.high2 ? 'It is high. Go into the <b>bubbles</b>!' : 'It is high. <b>JUMP!</b>'; return G.mode === 'solo' ? say(t, t) : say(null, t); } if (q) { const all = G.mode === 'solo'; if (D.words < 1 || (D.words < 2 && !q.got.some(Boolean))) return all ? (bub ? say('Throw the <b>net</b>! {power}', 'Throw the <b>net</b>! {power}') : say('Blow a <b>bubble</b> {power} at it!', 'Blow a <b>bubble</b> {power} at it!')) : bub ? say('Throw the <b>net</b>! {power}', null) : say(null, 'Blow a <b>bubble</b> {power} at it!'); return say(null, null);   /* (only the one whose turn it is gets a hint: on a phone two cards beside each other are too much) */ }
+    if (D.step === 2) return D.on ? say(null, null) : say('Go to <b>PUFF</b>, the boat!', 'Go to <b>PUFF</b>, the boat!', 'BOTH TOGETHER'); if (D.step === 3) return A.state === 'ask' ? (D.ride.quiet() ? say('Steer to the <b>word</b>: ◀ ▼ ▶', 'Steer to the <b>word</b>: ◀ ▼ ▶') : say(null, null)) : say('You steer: ◀ ▶', G.mode === 'solo' ? 'You steer: ◀ ▶' : 'You blow: ▲ ▼', 'THROUGH THE RINGS');
+    if (D.step === 7 && early(G, D)) { const o = G.other(early(G, D)), t = `Wait for <b>{${o}}</b>!`; const go = 'Go to the <b>whale</b>!'; return G.mode === 'solo' ? say(t, t) : o === 'b' ? say(t, go) : say(go, t); }   /* (he stands before the whale already and the other one is still on his way) */
     if (D.step === 7) return say('Go to the <b>whale</b>!', 'Go to the <b>whale</b>!', 'BOTH TOGETHER'); return say(null, null);
   },
-  goal(G, w) { const D = G.data; if (D.teach.on && w === G.active) return null; const p = G.P[w].pos, to = (x, z, stop = 0.8) => ({ x, z, in: 'c', stop }); if (D.on || D.duel.on || D.q || D.g.some((g) => g.state === 'ask')) return null; const s = SIDE[w] * 1.6, R = P5.reefs[D.r]; if (WORDS.includes(D.step)) return p.z < R.z0 + 6 ? to(s, R.z0 + 9) : null; if (D.step === 1) return to(s, P5.gates[0].z - 4); if (D.step === 5) return to(s, P5.gates[1].z - 4); if (D.step === 2) return to(s * 0.8, P5.dock[1] - 1.6, 0.4); if (D.step === 7) return to(s, P5.quay[1] - 3.4, 0.4); return null; },
+  goal(G, w) { const D = G.data; if (D.teach.on && w === G.active) return null; const p = G.P[w].pos, to = (x, z, stop = 0.8) => ({ x, z, in: 'c', stop }); if (D.high2 && !D.on && !D.duel.on && w === (G.mode === 'solo' ? G.active : 'b')) return to(D.high2.x, D.high2.z, 0.2); if (D.on || D.duel.on || D.q || D.g.some((g) => g.state === 'ask')) return null; const s = SIDE[w] * 1.6, R = P5.reefs[D.r]; if (WORDS.includes(D.step)) return p.z < R.z0 + 6 ? to(s, R.z0 + 9) : null; if (D.step === 1) return to(s, P5.gates[0].z - 4); if (D.step === 5) return to(s, P5.gates[1].z - 4); if (D.step === 2) return to(s * 0.8, P5.dock[1] - 1.6, 0.4); if (D.step === 7) return to(s, P5.quay[1] - 3.4, 0.4); return null; },
 
   draw(G, rdt) {
     const D = G.data; if (!D.H || !D.ride) return; D.t = (D.t || 0) + rdt; reef(G, D, rdt); D.ride.draw(rdt, D.t); if (D.alive) D.alive.draw(rdt); if (D.film) D.film.tick(rdt); D.line.tick(rdt); D.B.update(rdt);
@@ -132,15 +135,26 @@ function swim(G, D, w, dt) {
 
 // ---------- a word of the lesson (ENGLISH-FIRST: shape build): its letters and up to three wrong ones that look or sound like them; a long word comes in pieces, a sentence in words. They are caught in the right order: the next place in the bubble glows
 const odds = (R, need, room) => { if (need.some((c) => c.length > 1)) return []; const up = need.every((c) => c === c.toUpperCase()), c0 = (c) => (up ? c : c.toLowerCase()), has = need.map((c) => c.toUpperCase()), odd = R.shuffle(has.map((c) => NEAR[c]).filter((c, i, A) => c && !has.includes(c) && A.indexOf(c) === i)).slice(0, 2); for (let i = 0; odd.length < 3 && i < 60; i++) { const c = ABC[R.int(26)]; if (!has.includes(c) && !odd.includes(c) && !'QXZ'.includes(c)) odd.push(c); } return odd.slice(0, Math.max(0, Math.min(3, room))).map(c0); };
-function newWord(G, D, no, seed, task) {
+// THE ANSWERS ARE IN THE PICTURE (CLEAR-AND-ALIVE, rule 1; only the host): of all places of this reef those that the lens sees at once when it turns to them, for an upright phone, too: it stands 9 to 11 m behind him (3 m less here: he runs on while he reads) and sees a third of the way to each side.   use = the places, 0… = jellyfish, then the shells
+const slim = () => innerWidth < innerHeight * 0.8;
+const places = (F) => [...F.jelly.map(([x, y, z]) => ({ x, y, z })), ...F.clam.map(([x, z]) => ({ x, y: 1, z }))];
+function choose(G, D, task) {
+  const F = P5.reefs[D.r], L = places(F), n = L.length, solo = G.mode === 'solo', a = G.P[G.active].pos, b = G.P[G.other(G.active)].pos, px = solo ? a.x : (a.x + b.x) / 2, pz = solo ? a.z : (a.z + b.z) / 2, v = window.TT.view().find((q) => q.who === G.active) || window.TT.view()[0], half = Math.min(0.55, Math.tan(v.cam.fov * PI / 360) * v.cam.aspect) * (G.mode === 'room' ? 0.7 : 1), want = Math.min(n, pieces(task, 5).need.length + (pieces(task, 5).need.some((c) => c.length > 1) ? 0 : 3)), late = D.words > 0, back0 = slim() ? 7.5 : 6; let best = null;
+  for (let k = 0; k < 36; k++) { const y = k * PI / 18, s = Math.sin(y), c = Math.cos(y), ex = px - s * back0, ez = pz - c * back0, out = L.map((q, i) => { const dx = q.x - ex, dz = q.z - ez, d = dx * s + dz * c, u = (dx * c - dz * s) / Math.max(1, d), off = Math.abs(u) * d + 1.4 - d * half; return { i, u, r: 1.4 / Math.max(6, d), v: q.y / Math.max(1, d), bad: (d < back0 + 2.5 ? back0 + 5.5 - d : 0) + Math.max(0, off) + Math.max(0, d - 34) * 0.3 + (late || q.y < 3 ? 0 : 6) + ((q.y - 3.2) / Math.max(4, d) > (slim() ? 0.17 : 0.06) && (slim() || Math.abs(dx * c - dz * s) < 0.3 * d) ? 4 : 0) /* (so high it would hang behind the card) */ }; }), S = []; while (S.length < want) { let b = null; for (const q of out) { if (S.includes(q)) continue; const c = q.bad + (S.some((p) => Math.abs(p.u - q.u) < p.r + q.r && Math.abs(p.v - q.v) < 0.09) ? 2.5 : 0); if (!b || c < b.c) b = { q, c }; } b.q.bad = b.c; S.push(b.q); } const bad = S.reduce((t, q) => t + q.bad, 0) + 0.4 * (1 - Math.cos(turn(y, v.cam))); if (!best || bad < best.bad) best = { bad, S }; }
+  return { use: best.S.map((q) => q.i) };
+}
+const turn = (y, cam) => { const d = cam.getWorldDirection(new THREE.Vector3()); return y - Math.atan2(d.x, d.z); };
+// the lens turns to all words that are left (never to the right one alone)
+const show5 = (G, D, w, secs, ifNot) => { const S = D.L.filter((f) => f.st === 'swim' || f.st === 'bub').map((f) => spot(f, G.T)), v = window.TT.view().find((q) => q.who === w); if (!S.length || G.P[w].out || !v) return; if (ifNot && S.every((s) => { const q = new THREE.Vector3(s.x, s.y, s.z).project(v.cam); return q.z < 1 && Math.abs(q.x) < 0.9; })) return;   /* (they are all in his picture already) */ const p = G.P[w].pos, y = S.map((s) => Math.atan2(s.x - p.x, s.z - p.z)), m = Math.atan2(y.reduce((t, q) => t + Math.sin(q), 0), y.reduce((t, q) => t + Math.cos(q), 0)), o = { x: p.x + 14 * Math.sin(m), z: p.z + 14 * Math.cos(m) }; G.look(w, o); D.eye = { ...(D.eye || {}), [w]: [o, G.T + secs] }; };
+function newWord(G, D, no, seed, task, use) {
   const R = rng(seed), F = P5.reefs[D.r], P = pieces(task, 5), need = P.need, room = F.clam.length + F.jelly.length;
-  D.q = { task, show: P.show, bare: P.copy && P.show !== 'none', seps: P.seps, full: P.full, need, got: need.map(() => false), r: G.mode === 'solo' ? G.other(G.active) : no % 2 ? 'b' : 'a', bad: 0, miss: 0, no, t0: G.T, tune: tune(R, need.length) }; const all = R.shuffle([...need, ...odds(R, need, room - need.length)]), nc = Math.min(F.clam.length, all.length - Math.min(F.jelly.length, all.length - F.clam.length)), slots = R.shuffle(F.jelly), C = R.shuffle(F.clam); if (!no) { slots.sort((a, b) => (a[1] > 3) - (b[1] > 3)); all.sort((a, b) => !need.includes(a) - !need.includes(b)); }   /* (the very first word: all its pieces hang low, nobody has to jump yet) */
-  D.L = all.map((ch, i) => { const c = i < nc, s = c ? C[i] : slots[i - nc]; return { ch, i, clam: c, n: c ? i : i - nc, x: s[0], y: c ? 1 : s[1], z: s[c ? 1 : 2], st: 'swim', t: -9, y1: 0, born: G.T + 0.3 + i * 0.16, p: R() * 5, long: ch.length > 2 }; });
-  D.L.forEach((f, i) => { for (const w of WHO) LOOK.write((f.clam ? D.C : D.J)[f.n][w], f.long ? ' ' : f.ch); const s = D.signs[i]; if (f.long) { s.show(f.ch); G.only(G.other(D.q.r), s); } }); Object.assign(D.organ, { r: D.r, n: need.length, up: true }); D.P.forEach((p, i) => { LOOK.write(p, ' '); p.full = false; if (i < need.length) p.len = 2.5 - D.q.tune[i] * 0.082; }); cards(G, D); D.line.set(D.words, D.q); G.snd.play('piece', 1); need.forEach((c, i) => G.after(0.5 + i * 0.12, () => D.song.drip(i))); hear(G, task, D.q.r);
+  D.q = { task, show: P.show, bare: P.copy && P.show !== 'none', seps: P.seps, full: P.full, need, got: need.map(() => false), r: G.mode === 'solo' ? G.other(G.active) : no % 2 ? 'b' : 'a', bad: 0, miss: 0, no, t0: G.T, tune: tune(R, need.length) }; const all = R.shuffle([...need, ...odds(R, need, room - need.length)]), at = places(F), S = R.shuffle(use || []); for (const i of R.shuffle(at.map((_, i) => i))) if (!S.includes(i)) S.push(i); const now = S.slice(0, all.length); if (no < 2) { now.sort((a, b) => (at[a].y > 3) - (at[b].y > 3)); all.sort((a, b) => !need.includes(a) - !need.includes(b)); }   /* (the word of the teacher and the first one of his own: all their pieces hang low, nobody has to jump yet) */ const nth = [0, 0];
+  D.L = all.map((ch, i) => { const s = at[now[i]], c = now[i] >= F.jelly.length; return { ch, i, clam: c, n: nth[c ? 1 : 0]++, x: s.x, y: s.y, z: s.z, st: 'swim', t: -9, y1: 0, born: G.T + 0.3 + i * 0.16, p: R() * 5, long: ch.length > 2 }; });
+  D.L.forEach((f, i) => { for (const w of WHO) LOOK.write((f.clam ? D.C : D.J)[f.n][w], f.long ? ' ' : f.ch); const s = D.signs[i]; if (f.long) { s.show(f.ch); G.only(G.other(D.q.r), s); } }); Object.assign(D.organ, { r: D.r, n: need.length, up: true }); D.P.forEach((p, i) => { LOOK.write(p, ' '); p.full = false; if (i < need.length) p.len = 2.5 - D.q.tune[i] * 0.082; }); cards(G, D); D.line.set(D.words, D.q); G.snd.play('piece', 1); need.forEach((c, i) => G.after(0.5 + i * 0.12, () => D.song.drip(i))); hear(G, task, D.q.r); for (const w of WHO) show5(G, D, w, 2.6);
 }
 // all letters are home: the pipes play the word, the whale answers and comes nearer
 function sung(G, D, q) {
-  D.words++; D.count++; D.q = null; D.last = q; G.done(q.task, true, 1 + q.bad); const n = q.need.length, t0 = FLY + 0.6, t1 = t0 + n * 0.4, ta = t1 + 0.4; D.nextAt = G.T + ta + ACT + 0.1; D.ride.acts.start(D.words, ta); for (const g of D.L) if (g.st === 'swim' || g.st === 'bub') { g.from = spot(g, G.T); g.st = 'off'; g.t = G.T + 0.5; }
+  D.eye = null; D.words++; D.count++; D.q = null; D.last = q; G.done(q.task, true, 1 + q.bad); const n = q.need.length, t0 = FLY + 0.6, t1 = t0 + n * 0.4, ta = t1 + 0.4; D.nextAt = G.T + ta + ACT + 0.1; D.ride.acts.start(D.words, ta); for (const g of D.L) if (g.st === 'swim' || g.st === 'bub') { g.from = spot(g, G.T); g.st = 'off'; g.t = G.T + 0.5; }
   const turn = (o) => { for (const w of WHO) if (!G.P[w].out) G.look(w, o); };   // (everybody looks: first at the pipes, then at the whale)
   G.after(0.45, () => turn({ x: 0, z: P5.reefs[D.r].organ, pitch: 0.12 }));
   G.after(t0 - 0.1, () => { G.points(q.bad ? 30 : 60, { x: 0, y: 4, z: P5.reefs[D.r].organ }); told(q.task); D.line.full(D.words); }); for (let j = 0; j < n; j++) G.after(t0 + j * 0.4, () => tone(G, D, q, j, j === n - 1 ? 0.8 : 0.36));
@@ -152,13 +166,13 @@ function spot(f, T) {
 }
 // ALONE, nothing new: after 20 s the teacher shows the next piece again (the arrow, the hand on the button), after 40 s the friend blows the bubble round it, or says what he thinks at a word gate
 const lazy = (G, D) => makeLazy(G, () => { const q = D.q, g = D.g.find((x) => x.state === 'ask' && !x.away); return D.duel.on ? null : q ? [q.no, q.bad, q.got.filter(Boolean).length, D.L.some((f) => f.st === 'bub')].join() : g ? 'gate' + g.id + g.tries : null; },
-  [[20, () => { if (D.q && !D.teach.on) D.teach.again(); else if (!D.q) G.say(G.active, 'Swim through the right door!', 2400); }], [40, () => { const q = D.q; if (!q) return tipGate(G, D.g); const t = q.need[q.got.indexOf(false)], i = D.L.findIndex((f) => f.st === 'swim' && f.ch === t); if (i >= 0 && !D.L.some((f) => f.st === 'bub')) { G.say(G.active, 'Let me help you! Throw the net!', 2400); G.emit('bub', { i }); } }]]);
-const shellOpen = (f, T) => f.st === 'bub' || (T + f.p) % 5 < 2.5, pipeAt = (D, k) => ({ x: ((D.organ.n - 1) / 2 - k) * STEP * PIPE, z: P5.reefs[D.organ.r].organ });
+  [[20, () => { if (D.q && !D.teach.on) D.teach.again(); else if (!D.q) G.say(G.active, 'Swim through the right door!', 2400); }], [40, () => { const q = D.q; if (!q) return tipGate(G, D.g); const t = q.need[q.got.indexOf(false)], i = D.L.findIndex((f) => f.st === 'swim' && f.ch === t); if (i >= 0 && !D.L.some((f) => f.st === 'bub')) { G.say(G.active, 'Let me help you! Throw the net!', 2400, { now: true }); G.emit('bub', { i }); } }]]);
+const shellOpen = (f, T) => f.st === 'bub' || T < f.born + 5 || (T + f.p) % 5 < 3.6, pipeAt = (D, k) => ({ x: ((D.organ.n - 1) / 2 - k) * STEP * PIPE, z: P5.reefs[D.organ.r].organ });
 function tone(G, D, q, k, secs) { const p = D.P[k]; if (D.alive) D.alive.heard(); p.on = G.T; p.secs = secs; D.song.pipe(q.tune[k] ?? 0, { secs }); const s = pipeAt(D, k); D.B.puff(s.x, 0.6 + p.len * PIPE + 0.8, s.z, { n: 4, r: 0.13, up: 1.8 }); }
 // which jellyfish {b}'s bubble would take, which bubble {a}'s net reaches: roughly before him, the nearest one
 function aims(G, D) {
-  const T = G.T, solo = G.mode === 'solo'; D.shutNear = false; for (const w of WHO) { D.aim[w] = -1; const p = G.P[solo ? G.active : w]; if (!D.q || p.out || D.on || D.duel.on) continue; const fx = Math.sin(p.yaw), fz = Math.cos(p.yaw); let best = 1e9;
-    D.L.forEach((f, i) => { if (f.st !== (w === 'a' ? 'bub' : 'swim') || T < f.born + 0.4) return; const s = spot(f, T), dx = s.x - p.pos.x, dz = s.z - p.pos.z, d = Math.hypot(dx, dz) || 1, dy = Math.abs(s.y - p.pos.y - 1.1), dot = (dx * fx + dz * fz) / d; if (d > REACH[w] || dy > (w === 'a' ? 8 : 2.5) || (d > 1.6 && dot < (w === 'a' ? -0.2 : 0.25))) return; if (w === 'b' && f.clam && !shellOpen(f, T)) { if (d < 5) D.shutNear = true; return; } const v = d + (1 - dot) * 7 + dy; if (v < best) { best = v; D.aim[w] = i; } }); }
+  const T = G.T, solo = G.mode === 'solo'; D.shutNear = false; D.up = false; D.far = null; for (const w of WHO) { D.aim[w] = -1; const p = G.P[solo ? G.active : w]; if (!D.q || p.out || D.on || D.duel.on) continue; const fx = Math.sin(p.yaw), fz = Math.cos(p.yaw); let best = 1e9;
+    D.L.forEach((f, i) => { if (f.st !== (w === 'a' ? 'bub' : 'swim') || T < f.born + 0.4) return; const s = spot(f, T), dx = s.x - p.pos.x, dz = s.z - p.pos.z, d = Math.hypot(dx, dz) || 1, dy = Math.abs(s.y - p.pos.y - 1.1), dot = (dx * fx + dz * fz) / d; if (d > REACH[w] || dy > (w === 'a' ? 8 : 3.2 + (d < 5.5 ? 99 : 0)) || (d > 1.6 && dot < (w === 'a' ? -0.2 : 0.25))) return; if (w === 'b' && dy > 3.2) { if (s.y > 6 && p.pos.y < 2.4) D.far = D.cols.reduce((b, c) => (!b || Math.hypot(c.x - s.x, c.z - s.z) < Math.hypot(b.x - s.x, b.z - s.z) ? c : b), null); else if (s.y > p.pos.y + 1) D.up = true; return; }   /* (two hang so high that only the column of bubbles gets him there) */ if (w === 'b' && f.clam && !shellOpen(f, T)) { if (d < 5) D.shutNear = true; return; } const v = d + (1 - dot) * 7 + dy; if (v < best) { best = v; D.aim[w] = i; } }); }
 }
 // the cards: what is asked, and the places of the word. see = the letters stand there · ghost = faint · fade = faint for a few seconds · none = from memory (after two wrong ones the next letter shows itself)
 function cards(G, D) {

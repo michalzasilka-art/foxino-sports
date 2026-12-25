@@ -8,18 +8,18 @@ import * as THREE from '/penalty/lib/three.module.min.js';
 import { rng, ready } from '../words.js?v=8';
 import { load, place, P7, TINT, at, frame } from './canyonland.js?v=3';
 import { fleet } from './canyoncars.js?v=3';
-import { makeRide } from './mothride.js?v=10';
-import { makeStops } from './canyonstops.js?v=11';
+import { makeRide } from './mothride.js?v=11';
+import { makeStops } from './canyonstops.js?v=12';
 import { makeFilm } from './canyonfilm.js?v=4';
 import { northern, makeLine, sparks, wind, moon, air } from './canyonlight.js?v=3';
 import { makeSong } from '/shared/future/song.js?v=1';
-import { plainLight } from '/shared/future/gatekit.js?v=4';
+import { plainLight } from '/shared/future/gatekit.js?v=5';
 import { makeGuide } from '/shared/future/guide.js?v=3';
 import { makeBips } from '/shared/future/bips.js?v=1';
 import * as FUTURE from '/shared/future/future.js?v=1';
-import { makeLost } from '../lost.js?v=17';
-import { makeAlive, makeLazy } from '/shared/future/mate.js?v=6';
-import { teach7 } from './p7teach.js?v=5';
+import { makeLost } from '../lost.js?v=18';
+import { makeAlive, makeLazy } from '/shared/future/mate.js?v=7';
+import { teach7 } from './p7teach.js?v=6';
 const PI = Math.PI, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), sm = (t) => { t = cl(t); return t * t * (3 - 2 * t); }, WHO = ['a', 'b'], SIDE = { a: 1, b: -1 }, svg = (d) => `<svg viewBox="0 0 24 24"><path d="${d}" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const SING = svg('M12 7v11M12 9c-2-5-8-5-8-1 0 4 5 5 8 4M12 9c2-5 8-5 8-1 0 4-5 5-8 4M12 12c-4 0-6 3-5 6 2 1 4-1 5-4M12 12c4 0 6 3 5 6-2 1-4-1-5-4M10 4l2 3 2-3');
 // D.step: 0 to the moth · 1 flight 1 · 2 stop 1 · 5 flight 2 · 6 stop 2 · 7 the last flight · 8 over
@@ -72,7 +72,7 @@ export default {
     D.lost.tick(dt); this.words(G); D.pal();
   },
   words(G) {
-    const D = G.data, F = D.F, key0 = [D.step, F.mode, D.duel.on ? 1 : 0, D.ready ? 1 : 0].join('|'), L = {}, steer = F.mode === 'fly' && F.leg < 2 && G.T - F.t > 1.8 && G.T - F.t < 8.5; for (const w of WHO) L[w] = steer ? (G.mode === 'solo' ? 'Steer the <b>moth</b>!' : w === F.xw ? 'You steer: ◀ ▶' : 'You steer: ▲ ▼') : D.duel.on || F.mode !== 'rest' || D.step > 6 ? null : D.step === 0 ? (G.T > 0.5 ? 'Go to the <b>moth</b>!' : null) : D.stops.say(w); const key = key0 + L.a + '|' + L.b; if (key === D.said.key) return; D.said.key = key; for (const w of WHO) G.tell(w, L[w], { tag: L[w] && L.a === L.b ? 'BOTH TOGETHER' : '' }); },
+    const D = G.data, F = D.F, key0 = [D.step, F.mode, D.duel.on ? 1 : 0, D.ready ? 1 : 0].join('|'), L = {}, steer = F.mode === 'fly' && F.leg < 2 && G.T - F.t > 1.8 && G.T - F.t < 8.5; const asks = F.mode === 'fly' && D.ride.A.state === 'ask' && !D.duel.on; if (!asks) D.steered = false; else if (G.mode === 'solo') { const s = D.ride.stick(G.active); if (Math.hypot(s.x, s.y) > 0.3) D.steered = true; } for (const w of WHO) L[w] = asks ? (G.mode === 'solo' && !D.steered ? 'Steer to the <b>word</b>: ◀ ▶ ▲ ▼' : null) : steer ? (G.mode === 'solo' ? 'Steer the <b>moth</b>!' : w === F.xw ? 'You steer: ◀ ▶' : 'You steer: ▲ ▼') : D.step === 7 && !D.over ? 'Sing with the <b>moth</b>! {power}' : F.mode === 'fly' && !D.duel.on && G.T - F.t > 1.5 ? 'Follow the <b>light</b>!' : F.mode === 'land' && D.step < 7 ? 'She lands. <b>Hold on!</b>' : D.duel.on || F.mode !== 'rest' || D.step > 6 ? null : D.step === 0 ? (G.T > 0.5 ? 'Go to the <b>moth</b>!' : null) : D.stops.say(w); const key = key0 + L.a + '|' + L.b; if (key === D.said.key) return; D.said.key = key; for (const w of WHO) G.tell(w, L[w], { tag: L[w] && L.a === L.b && !asks ? 'BOTH TOGETHER' : '', with: asks }); },
   goal(G, w) { const D = G.data; if (D.F.mode !== 'rest' || D.duel.on) return null; if (D.step === 0) { const m = D.moth.root.position; return { x: m.x + SIDE[w] * 1.7, z: m.z - 1.6, in: 'c', stop: 0.8 }; } return D.stops.goal(w); },
 
   // the great moment: the canyon ends, the northern lights hang down to the ground, the line is gone, and everybody who was in the way today flies behind them

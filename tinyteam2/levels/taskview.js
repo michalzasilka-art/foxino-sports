@@ -3,15 +3,20 @@
 //   askHtml(task) = what is asked, for a card      html(item) = one item on a card      given(task, i) = an answer to pick, as it is to be shown      pairOk(task, w, p, j) = does the half of the other one of pair j belong to the half of {w} of pair p?
 //   pieces(task, most) -> { need: the pieces in the right order, seps: what stands before each (a space or nothing), full, show: 'none' | 'ghost' | 'fade', upto(n) = the first n of them as one text }
 //   hear(G, task, w) = the voice says what {w} is asked (only on the device of {w})      told(task | text) = the whole right sentence, green, for a moment, and spoken      mix(list) = mixed, only for the host
+import * as THREE from '/penalty/lib/three.module.min.js';
 import { show } from '/shared/future/show.js?v=4';
 import { isAddress as address } from '/shared/future/pics.js?v=1';   // (a picture may be a sign, a file or a drawing in a data: address)
+// a button shines while it does something here:   const lit = makeLit(G);   lit('a', 'power', on)   in every picture (only a change goes to the screen)
+// he runs against something (a rock, a high step):   const blocked = makeBlocked(G);   blocked('a', dt)   in every picture → true after 0.6 s: JUMP shines there
+export const makeBlocked = (G) => { const B = { a: { x: 0, z: 0, t: 0 }, b: { x: 0, z: 0, t: 0 } }; return (w, dt) => { const p = G.P[w], b = B[w], v = Math.hypot(p.pos.x - b.x, p.pos.z - b.z) / Math.max(dt, 1e-3), s = p.want || {}; b.x = p.pos.x; b.z = p.pos.z; b.t = p.ground && !p.out && !p.pull && !p.held && Math.hypot(s.x || 0, s.z || 0) > 0.5 && v < 0.7 ? b.t + dt : Math.max(0, b.t - dt * 2); b.t = Math.min(b.t, 1.6); return b.t > 0.6; }; };
+export const makeLit = (G) => { const H = { a: {}, b: {} }, N = { a: {}, b: {} }; return (w, k, on) => { if (!!H[w][k] !== !!on || (on && G.T > (N[w][k] || 0))) { H[w][k] = !!on; N[w][k] = G.T + 0.6; G.hot(w, k, !!on); } }; };   // (again every 0.6 s: the teacher or a lost thing may have put it out)
 export const esc = (t) => String(t == null ? '' : t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const GAP = /_{2,}/;
 const it = (x) => { x = x == null ? { t: '' } : typeof x === 'object' ? x : { t: String(x) }; const pic = x.pic ? show.pic(x.pic) : null; let t = x.t || x.text || ''; if (!t && !pic) t = x.pic && !address(x.pic) ? x.pic : x.sound && !show.hasVoice() ? x.sound : ''; return { t, pic, sound: x.sound && show.hasVoice() ? x.sound : null }; };
 export const text = (x) => { const o = x && typeof x === 'object' ? x : { t: x }; return String(o.t || o.text || o.sound || (o.pic && /\p{L}/u.test(o.pic) && !address(o.pic) ? o.pic : '') || ''); };
 export const norm = (t) => String(t || '').trim().replace(/\s+/g, ' ').toLowerCase(), key = (x) => [norm(text(x)), (x && x.pic) || '', (x && x.letters) || ''].join('|'), same = (a, b) => a === b || key(a) === key(b);
 export const mix = (l) => { l = l.slice(); for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; } return l; };
-export function sign(w, h, o = {}) { const m = show.sign({ t: '?' }, { w, h, color: o.rim, pad: 0.05, most: Math.min(160, 512 / Math.max(w, h)) * h * 0.64 }); m.geometry.rotateY(Math.PI); m.show = (x) => { m.set(x); return m; }; return m; }
+export function sign(w, h, o = {}) { const m = show.sign({ t: ' ' }, { w, h, color: o.rim, pad: 0.05, most: Math.min(160, 512 / Math.max(w, h)) * h * 0.64 }); m.geometry.rotateY(Math.PI); m.show = (x) => { m.set(x === '' ? { t: ' ' } : x); return m; };   /* (empty = an empty sign, never a '?') */ return m; }
 export const given = show.answer;
 export const pairOk = (q, w, p, j) => { if (p === j) return true; const v = w === 'a' ? 'b' : 'a', [i, k] = w === 'a' ? [p, j] : [j, p]; return same(q.pairs[p][v], q.pairs[j][v]) || (q.also || []).some((x) => x[0] === i && x[1] === k); };
 // on a card: big when it is short, small when it is a whole sentence; a gap is a box, with the first letters in it when the lesson gives them
@@ -27,5 +32,9 @@ export function pieces(q, most = 6) {
   const L = P.map((p) => p.t), seps = P.map((p) => p.sep), more = (q.parts || []).filter((p) => p.extra).map((p) => p.t);
   return { need: L, seps, more, full: q.full, right: q.right, show: ['none', 'ghost', 'fade'][q.ghost || 0], copy: norm(q.ask.text) === norm(q.right), upto: (n) => P.slice(0, n).map((p) => p.sep + p.t).join('') };
 }
+// a word gate asks and not all three words are in his picture: the lens turns to the gate (when it opens, and again when he stands and thinks).   build: D.eyes = gateEyes(G, D.g);   update: D.eyes();
+export function gateEyes(G, L) { const on = {}, was = {}, still = {}, v3 = new THREE.Vector3(); return () => { const g = L.find((q) => q.state === 'ask' && !q.away); for (const w of ['a', 'b']) { const p = G.P[w], o = on[w]; if (o && (!g || G.T > o)) { on[w] = 0; G.look(w, null); } if (!g) { was[w] = null; continue; }
+    if (Math.hypot(p.vel.x, p.vel.z) > 0.5) still[w] = G.T; const key = g.id + '|' + g.tries, fresh = was[w] !== key, d = g.z - p.pos.z; if (on[w] || p.out || d > 15 || d < 1.5 || !(fresh || G.T - (still[w] || 0) > 2.5)) continue; const v = window.TT.view().find((q) => q.who === w); if (!v) continue; was[w] = key; still[w] = G.T;
+    if ([-2.7, 0, 2.7].every((x) => { v3.set(g.x + x, (g.y || 0) + 3, g.z).project(v.cam); return v3.z < 1 && Math.abs(v3.x) < 0.96; })) continue; G.look(w, { x: g.x, z: g.z + 1 }); on[w] = G.T + 1.4; } }; }
 export const hear = (G, q, w) => { const s = q.ask && q.ask.sound; if (s && (!w || G.moves(w))) show.say(s); };
 export const told = (q) => show.full(q, { ok: true });   // (the cards make room for it and the next question waits for its end: ui.js)
