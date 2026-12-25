@@ -16,7 +16,7 @@ import { FACE } from '../ui.js?v=19';
 import { load, place, STAR, MOON, P1, P2, P3, MARKS, markSvg, pin, sign, flower, perch, pad, flap, wheel, bar, cube, ledge, buds, FU, noCast, V, cl, sm, PI, USE, WAY } from './railland.js?v=10';
 import { makeFilms } from './railfilm.js?v=10';
 import { makeAlive } from '/shared/future/mate.js?v=8';
-import { makeGuide } from '/shared/future/guide.js?v=4';
+import { makeGuide } from '/shared/future/guide.js?v=5';
 import { makeEye, makeUnder } from '/shared/future/eye.js?v=1';
 
 const WHO = ['a', 'b'], SIDE = { a: 1, b: -1 }, LEN = 3.42, TAIL = 2 * LEN, BACK = -PI / 2, Z0 = { x: 0, y: 0 }, _o = V(), _d = V(), _t = { p: V(), q: new THREE.Quaternion() };

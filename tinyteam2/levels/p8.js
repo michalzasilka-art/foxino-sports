@@ -12,9 +12,9 @@ import { askHtml, waysHtml, itemOf, fits, showRight, makeTags } from '/shared/fu
 import { show } from '/shared/future/show.js?v=4';
 import { check } from '/shared/future/lesson.js?v=3';
 import { place, load, COL, PLACES as P0 } from './clockwork.js?v=4';
-import { makeLost, freed } from '../lost.js?v=19';
+import { makeLost, freed } from '../lost.js?v=20';
 import { kitGate, plainLight } from '/shared/future/gatekit.js?v=6';
-import { makeGuide } from '/shared/future/guide.js?v=4';
+import { makeGuide } from '/shared/future/guide.js?v=5';
 import { puffTo, makeAlive } from '/shared/future/mate.js?v=8';
 import { makeBips } from '/shared/future/bips.js?v=1';
 import { makeWords, tint } from './clockwords.js?v=13';
