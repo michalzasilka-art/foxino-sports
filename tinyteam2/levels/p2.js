@@ -10,8 +10,8 @@ import { sign, html, text, pairOk, told, mix, gateEyes, makeLit } from './taskvi
 import { board } from '../things.js?v=22';
 import * as FUTURE from '/shared/future/future.js?v=1';
 import { place, load, laneY, LOOK, PLACES as P0, F1, F2, Z0, USE, WAY } from './zipland.js?v=6';
-import { makeLost } from '../lost.js?v=18';
-import { kitGate, plainLight } from '/shared/future/gatekit.js?v=5';
+import { makeLost } from '../lost.js?v=19';
+import { kitGate, plainLight } from '/shared/future/gatekit.js?v=6';
 import { makeGuide } from '/shared/future/guide.js?v=3';
 import { makeBips } from '/shared/future/bips.js?v=1';
 import { makeLife } from './zipalive.js?v=5';

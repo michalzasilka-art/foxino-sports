@@ -8,18 +8,18 @@
 // The place is in workshop.js, the test player in tests/bot-p6.js.
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { place, load, COL, PLACES as P0, jellyBeat } from './workshop.js?v=3';
-import { makeLost } from '../lost.js?v=18';
-import { plainLight } from '/shared/future/gatekit.js?v=5';
+import { makeLost } from '../lost.js?v=19';
+import { plainLight } from '/shared/future/gatekit.js?v=6';
 import { makeGuide } from '/shared/future/guide.js?v=3';
 import { puffTo, makeAlive } from '/shared/future/mate.js?v=8';
 import { makeBips } from '/shared/future/bips.js?v=1';
 import { makeTeacher } from '/shared/future/teach.js?v=6';
 import { SAVE, store } from '../save.js?v=2';
-import { frame, bulky, pickAt, todo, says, faceKey, noNudge } from './calm.js?v=3';
-import { askHtml, giveOf, showRight, sayAsk, fits, makeTags } from '/shared/future/tasktags.js?v=5';
+import { frame, bulky, pickAt, todo, nay, says, faceKey, noNudge } from './calm.js?v=4';
+import { askHtml, giveOf, showRight, sayAsk, fits, makeTags } from '/shared/future/tasktags.js?v=6';
 import { show } from '/shared/future/show.js?v=4';
 import { makeFilms, loadFilms } from './workshopfilm.js?v=6';
-import { makeWords, LACE, BUTTON, LAMP } from './workshopwords.js?v=13';
+import { makeWords, LACE, BUTTON, LAMP } from './workshopwords.js?v=14';
 const GOO = '<svg viewBox="0 0 24 24"><path d="M12 2.500c3.200 4.600 5.500 7.700 5.500 11a5.500 5.500 0 0 1-11 0c0-3.300 2.300-6.400 5.500-11z" fill="currentColor"/><path d="M3 21.500c2-2 4 0 6-1s3 1 5 .5 4.500-1 7 .5" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"/></svg>', FAN = '<svg viewBox="0 0 24 24"><path d="M2 9h12a3 3 0 1 0-3-3M2 13h17a3 3 0 1 1-3 3M2 17h8a2.500 2.500 0 1 1-2.500 2.500" fill="none" stroke="currentColor" stroke-width="2.300" stroke-linecap="round"/></svg>';
 const PI = Math.PI, WHO = ['a', 'b'], SIDE = { a: 1, b: -1 }, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), sm = (t) => { t = cl(t); return t * t * (3 - 2 * t); }, mix = (a, b, k) => a + (b - a) * k, NAME = { a: '{A}', b: '{B}' }, AREA = new THREE.Box3();
 // the orders: which task, how many things. ALONE = the place of the things for the one who is steered (order 0 to 5)
@@ -56,7 +56,7 @@ export default {
     G.on('do', ({ w, o, n }) => { const O = D.O[o], t = O.S[n], q = O.q, u = G.other(w), build = !!q && q.shape === 'build', at = O.got ? O.got.length : 0; if (O.state !== 'on' || !q || !t.item || t.used || t.tried) return; t.at = G.T; G.act(w, 'push');
       if (build ? fits(q, at, t.text) : q.give[t.j].ok) { t.used = true; O.got.push(t.text); t.tag.mark('right'); if (build) this.row(G, O); if (build && at + 1 < q.want.length) { G.snd.play('found', at + 1); this.cards(G); return; }   /* (a piece that fits flies up to the row) */
         O.state = 'done'; O.end = G.T; for (const x of O.S) if (x.tag && !x.used) x.tag.hide(); G.done(q, true, O.tries + 1); showRight(q); G.points(O.tries ? 40 : 100, t.at3()); G.snd.play('found', 1); G.sfx.cheer && G.sfx.cheer(); G.fx.confetti(t.at3().clone().add(V(0, 1.6, 0)), 0.6, 14); if (o < 2) this.cog(G, o); }
-      else { const later = build && q.want.slice(at + 1).includes(t.text); t.tried = !build; O.tries++; t.no = G.T; t.tag.mark('wrong'); if (O.tries % 2) D.GI.scratch(o % 2 ? 1 : 2); else D.GI.sneeze(); G.E.shakeA = Math.max(G.E.shakeA || 0, 0.55); G.sfx.aww && G.sfx.aww(); G.snd.play('no'); G.say(w, later ? 'Not yet!' : 'Not this one!', 1300); G.say(u, 'Ha ha!', 1300); if (G.mine(O.reader)) sayAsk(q); }
+      else { const later = build && q.want.slice(at + 1).includes(t.text); t.tried = !build; O.tries++; t.no = G.T; t.tag.mark('wrong'); if (O.tries % 2) D.GI.scratch(o % 2 ? 1 : 2); else D.GI.sneeze(); G.E.shakeA = Math.max(G.E.shakeA || 0, 0.55); G.sfx.aww && G.sfx.aww(); G.snd.play('no'); nay(G, w, later ? 'Not yet!' : 'Not this one!'); G.say(u, 'Ha ha!', 1300); if (G.mine(O.reader)) sayAsk(q); }
       this.cards(G); });
     G.on('sub', ({ k }) => { D.sub = k; this.still(G); const S = STEPS[D.k]; if (S.hand) this.ring(G, hs(D) === 1 ? 'pocket' : hs(D) === 3 ? 'hem' : null); if (S.lift) this.ring(G, 'belly'); G.snd.play('found', 1); this.cards(G); });
     G.on('pump', ({ i }) => { if (D.up !== i || D.outT) return; const n = D.pump += G.mode === 'solo' ? 2 : 1; D.up = 1 - i; G.snd.play('boing'); G.points(5, { x: D.bel[i].R.solid.x, y: 2, z: P0.lung.z }); G.big(`${Math.min(n, PUMPS)} / ${PUMPS}`, '', 600); if (n >= PUMPS) this.out(G); });
