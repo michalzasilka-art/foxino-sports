@@ -7,7 +7,7 @@
 //   T.state 'idle' | 'ask' | 'no' | 'open', T.open, T.end = when it was opened, T.reader, T.hit = the thing taken last, T.hitAt
 // The words always look into the lens that sees them, never get smaller than `min` of the picture's height and stay in the picture when their thing is a little outside of it, so they can be read on a phone.
 import * as THREE from '/penalty/lib/three.module.min.js';
-import { makeLayout, note } from './labels.js?v=1';
+import { makeLayout, note } from './labels.js?v=2';
 const HUES = [0xe23a2e, 0xffb01f, 0x2f6cf0], CSS = ['#a8322a', '#a8650c', '#235f9e'], NEUTRAL = 0xc9cde0, CSSPLAIN = '#5e4634', WHO = ['a', 'b'], BIG = { a: '{A}', b: '{B}' }, NAME = { a: '{a}', b: '{b}' }, esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])), cl = (v, a, b) => Math.max(a, Math.min(b, v));
 // a thing that can change its colour later (for paint): const f = tint(tree); f(0xff0000). Every mesh keeps how light its corners are
 export const tint = (g) => { const L = []; g.traverse((m) => { if (!m.isMesh || !m.geometry.attributes.color) return; m.geometry = m.geometry.clone(); const a = m.geometry.attributes.color, l = new Float32Array(a.count); let top = 0; for (let i = 0; i < a.count; i++) top = Math.max(top, l[i] = Math.max(a.getX(i), a.getY(i), a.getZ(i))); for (let i = 0; i < a.count; i++) l[i] = 0.82 + 0.18 * l[i] / (top || 1); L.push([a, l]); }); const c = new THREE.Color(); return (hex) => { c.set(hex); for (const [a, l] of L) { for (let i = 0; i < a.count; i++) a.setXYZ(i, c.r * l[i], c.g * l[i], c.b * l[i]); a.needsUpdate = true; } }; };
