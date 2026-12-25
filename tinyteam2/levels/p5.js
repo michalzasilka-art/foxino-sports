@@ -20,11 +20,11 @@ import { makeLine } from './sealine.js?v=4';
 import { makeSong, tune } from '/shared/future/song.js?v=1';
 import { makeBubbles } from '/shared/future/bubbles.js?v=1';
 import { kitGate, plainLight } from '/shared/future/gatekit.js?v=6';
-import { makeGuide } from '/shared/future/guide.js?v=4';
+import { makeGuide } from '/shared/future/guide.js?v=5';
 import { seeThrough } from '/shared/future/seethrough.js?v=2';
 import { makeBips } from '/shared/future/bips.js?v=1';
 import * as FUTURE from '/shared/future/future.js?v=1';
-import { makeLost } from '../lost.js?v=19';
+import { makeLost } from '../lost.js?v=20';
 import { makeAlive, makeLazy, tipGate } from '/shared/future/mate.js?v=8';
 import { teach5 } from './p5teach.js?v=7';
 const PI = Math.PI, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), sm = (t) => { t = cl(t); return t * t * (3 - 2 * t); }, back = (t) => { t = cl(t); return 1 + 2.2 * (t - 1) ** 3 + 1.2 * (t - 1) ** 2; }, WHO = ['a', 'b'], SIDE = { a: 1, b: -1 }, svg = (d) => `<svg viewBox="0 0 24 24"><path d="${d}" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
@@ -91,7 +91,7 @@ export default {
   // {b}: a bubble round the jellyfish before him. {a}: the net over one that floats in a bubble. Alone: the button does what is next
   power(G, who, on) {
     const D = G.data, T = G.T; if (!on || !G.mine(who) || D.on || D.step > 6 || D.duel.on) return; const w = G.mode === 'solo' ? (D.aim.a >= 0 ? 'a' : 'b') : who; if (T < D.cool[w]) return; D.cool[w] = T + 0.6; const i = D.aim[w];
-    if (i >= 0) { G.emit(w === 'a' ? 'net' : 'bub', { i }); return; } G.emit('nil', { w }); if (!D.q) return; if (w === 'a') G.say(who, D.L.some((f) => f.st === 'bub') ? 'Too far! Go to the bubble.' : `First ${NAMES.b} blows a bubble!`, 1600); else if (D.shutNear) G.say(who, 'It is shut! Wait until it opens.', 1600); },
+    if (i >= 0) { if (w === 'a') { const s = spot(D.L[i], T), p = G.P[who]; p.yaw = Math.atan2(s.x - p.pos.x, s.z - p.pos.z); }   /* (he turns to it) */ G.emit(w === 'a' ? 'net' : 'bub', { i }); return; } G.emit('nil', { w }); if (!D.q) return; if (w === 'a') G.say(who, D.L.some((f) => f.st === 'bub') ? 'Too far! Go to the bubble.' : `First ${NAMES.b} blows a bubble!`, 1600); else if (D.shutNear) G.say(who, 'It is shut! Wait until it opens.', 1600); },
   grab(G) { return !!G.data.on || G.data.step >= 8; },
   fell(G, w) { const p = G.P[w].pos; G.data.B.puff(p.x, p.y + 1, p.z, { n: 14, r: 0.16 }); },
 
@@ -175,7 +175,7 @@ function tone(G, D, q, k, secs) { const p = D.P[k]; if (D.alive) D.alive.heard()
 // which jellyfish {b}'s bubble would take, which bubble {a}'s net reaches: roughly before him, the nearest one
 function aims(G, D) {
   const T = G.T, solo = G.mode === 'solo'; D.shutNear = false; D.up = false; D.far = null; for (const w of WHO) { D.aim[w] = -1; const p = G.P[solo ? G.active : w]; if (!D.q || p.out || D.on || D.duel.on) continue; const fx = Math.sin(p.yaw), fz = Math.cos(p.yaw); let best = 1e9;
-    D.L.forEach((f, i) => { if (f.st !== (w === 'a' ? 'bub' : 'swim') || T < f.born + 0.4) return; const s = spot(f, T), dx = s.x - p.pos.x, dz = s.z - p.pos.z, d = Math.hypot(dx, dz) || 1, dy = Math.abs(s.y - p.pos.y - 1.1), dot = (dx * fx + dz * fz) / d; if (d > REACH[w] || dy > (w === 'a' ? 8 : 3.2 + (d < 5.5 ? 99 : 0)) || (d > 1.6 && dot < (w === 'a' ? -0.2 : 0.25))) return; if (w === 'b' && dy > 3.2) { if (s.y > 6 && p.pos.y < 2.4) D.far = D.cols.reduce((b, c) => (!b || Math.hypot(c.x - s.x, c.z - s.z) < Math.hypot(b.x - s.x, b.z - s.z) ? c : b), null); else if (s.y > p.pos.y + 1) D.up = true; return; }   /* (two hang so high that only the column of bubbles gets him there) */ if (w === 'b' && f.clam && !shellOpen(f, T)) { if (d < 5) D.shutNear = true; return; } const v = d + (1 - dot) * 7 + dy; if (v < best) { best = v; D.aim[w] = i; } }); }
+    D.L.forEach((f, i) => { if (f.st !== (w === 'a' ? 'bub' : 'swim') || T < f.born + 0.4) return; const s = spot(f, T), dx = s.x - p.pos.x, dz = s.z - p.pos.z, d = Math.hypot(dx, dz) || 1, dy = Math.abs(s.y - p.pos.y - 1.1), dot = (dx * fx + dz * fz) / d; if (d > REACH[w] || dy > (w === 'a' ? 8 : 3.2 + (d < 5.5 ? 99 : 0)) || (w === 'b' && d > 1.6 && dot < 0.25)) return;   /* (the net reaches all round him: a bubble goes to the middle, often behind the one who has just blown it, and then no button shone until it burst, again and again) */ if (w === 'b' && dy > 3.2) { if (s.y > 6 && p.pos.y < 2.4) D.far = D.cols.reduce((b, c) => (!b || Math.hypot(c.x - s.x, c.z - s.z) < Math.hypot(b.x - s.x, b.z - s.z) ? c : b), null); else if (s.y > p.pos.y + 1) D.up = true; return; }   /* (two hang so high that only the column of bubbles gets him there) */ if (w === 'b' && f.clam && !shellOpen(f, T)) { if (d < 5) D.shutNear = true; return; } const v = d + (1 - dot) * 7 + dy; if (v < best) { best = v; D.aim[w] = i; } }); }
 }
 // the cards: what is asked, and the places of the word. see = the letters stand there · ghost = faint · fade = faint for a few seconds · none = from memory (after two wrong ones the next letter shows itself)
 function cards(G, D) {

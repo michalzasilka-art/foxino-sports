@@ -11,12 +11,12 @@ import { askHtml, sayAsk, showRight, rightIndex, makeTags } from '/shared/future
 import { show } from '/shared/future/show.js?v=4';
 import { teach4 } from './p4teach.js?v=9';
 import { mate4 } from './p4mate.js?v=4';
-import { says, noNudge } from './calm.js?v=4';
+import { says, noNudge, litJump } from './calm.js?v=4';
 import { FACE } from '../ui.js?v=19';
 import { load, place, STAR, MOON, P1, P2, P3, MARKS, markSvg, pin, sign, flower, perch, pad, flap, wheel, bar, cube, ledge, buds, FU, noCast, V, cl, sm, PI, USE, WAY } from './railland.js?v=10';
 import { makeFilms } from './railfilm.js?v=10';
 import { makeAlive } from '/shared/future/mate.js?v=8';
-import { makeGuide } from '/shared/future/guide.js?v=4';
+import { makeGuide } from '/shared/future/guide.js?v=5';
 import { makeEye, makeUnder } from '/shared/future/eye.js?v=1';
 
 const WHO = ['a', 'b'], SIDE = { a: 1, b: -1 }, LEN = 3.42, TAIL = 2 * LEN, BACK = -PI / 2, Z0 = { x: 0, y: 0 }, _o = V(), _d = V(), _t = { p: V(), q: new THREE.Quaternion() };
@@ -186,8 +186,10 @@ export default {
   // the row he still has to climb over: the button there is up as a step
   climbs: (D, G, w) => D.pinRows.find((r) => r.o === w && r.done && D.step < 3 && !D.seat[w] && G.P[w].pos.z < r.z + 3.9 && !(G.P[w].ground && G.P[w].pos.y > 1.9)) || null,   // (he stands on the ledge = he is up, the way goes on)
   // where he should go now (the arrows on the floor)
+  // JUMP shines: while he climbs up, and beside a button that waits (whichever one it is)
+  jumps(D, G, w) { const p = G.P[w], r = D.pinRows[D.step]; if (!p.ground || D.seat[w]) return false; if (this.climbs(D, G, w)) return true; return !!(r && r.q && !r.done && !r.call && p.pos.y < 0.6 && (r.w === w || G.mode === 'solo')) && r.P.some((x, i) => { const s = x.S[SIDE[w]]; return !!s && !r.shut.includes(i) && Math.hypot(s.x - p.pos.x, s.z - p.pos.z) < 1.6; }); },
   goal(G, w) {
-    const D = G.data, S = SIDE[w], at = (x, z, stop = 0.8) => { const f = D.F.flat(S, V(x, S > 0 ? 0 : -0.7, z)); return { x: f.x, z: f.z, in: 'c', stop }; }, to = (p, stop = 0.8) => ({ x: p.x, z: p.z, in: 'c', stop }); if (D.seat[w]) return null; const up = this.climbs(D, G, w); if (up) return G.P[w].pos.y > 0.4 && G.P[w].pos.z > up.z - 1.3 ? null : at(P1.pins[up.right], up.z, 1);
+    const D = G.data, S = SIDE[w], at = (x, z, stop = 0.8) => { const f = D.F.flat(S, V(x, S > 0 ? 0 : -0.7, z)); return { x: f.x, z: f.z, in: 'c', stop }; }, to = (p, stop = 0.8) => ({ x: p.x, z: p.z, in: 'c', stop }); if (D.seat[w]) return null; const up = this.climbs(D, G, w); if (up) return G.P[w].pos.y > 0.4 && G.P[w].pos.z > up.z - 1.3 ? at(P1.pins[up.right], up.z + 3.2, 0) : at(P1.pins[up.right], up.z, 0);   /* (right onto the step and from there up to the ledge: the arrow ended one step before it) */
     if (D.step < 2) { const r = D.pinRows[D.step]; return r.w === w || G.mode === 'solo' ? at(-52, r.z - 2.4, 1) : null; }
     if (D.step === 2 || D.step === 5) return to(D.pads[w][D.step === 2 ? 0 : 1].position, 0.5);   // (the arrow goes out about 0.8 m before `stop`: the place itself must count from further away, or he stands before it and nothing happens)
     if (D.step === 4) { const c = G.P[w].carry && D.cubes.find((x) => x.it === G.P[w].carry); if (c) { const q = this.gate2(w); return c.state === 'over' ? at(q.x, q.z, 0.5) : at(...P2.flap[w], 0.5); } const m = D.cubes.find((x) => x.state === 'over' && x.of === w); if (m) return to(m.it.pos, 0.9); const L = this.asked(D, G, w); return L.length ? at(this.middle(L), P2.cubeZ, 3) : null; }
@@ -358,7 +360,7 @@ export default {
   // ---------- every picture
   look(D, dt) { for (const c of [...D.ch, ...D.gapS]) for (const b of c.B) { b.wait = c.state === 'idle' || D.step > (c.kind === 'gap' ? 6 : 3); b.done = !b.wait && c.state !== 'ask'; } for (const b of D.arms.B) { b.wait = D.step < 7 || b.none; b.done = D.step >= 8; } D.look(dt); },
   draw(G, rdt) {
-    const D = G.data, T = G.T, K = D.gecko, k = 1 - Math.exp(-8 * rdt); this.look(D, rdt); D.film.tick(rdt); if (G.S.film) { D.beam3.visible = false; return; } if (G.playing && !D.teach.on) D.guide.draw(rdt); D.teach.draw(rdt); D.teach.help(rdt); noNudge(G);
+    const D = G.data, T = G.T, K = D.gecko, k = 1 - Math.exp(-8 * rdt); this.look(D, rdt); D.film.tick(rdt); if (G.S.film) { D.beam3.visible = false; return; } if (G.playing && !D.teach.on) D.guide.draw(rdt); D.teach.draw(rdt); D.teach.help(rdt); noNudge(G); litJump(G.playing && WHO.some((w) => (G.mode !== 'solo' || w === G.active) && this.jumps(D, G, w)));
     const n = D.step === 2 ? 0 : D.step === 5 ? 1 : -1; for (const w of WHO) D.pads[w].forEach((p, i) => { p.visible = i === n && !D.seat[w]; if (p.visible) p.tick(T); });
     for (const w of WHO) { const q = D.kn[w]; q.t += rdt; q.g.visible = q.t < 1.4; if (q.g.visible) { const u = (q.t % 0.7) / 0.7; q.g.scale.setScalar(0.5 + 1.7 * u); q.g.material.opacity = 0.9 * (1 - u); } }
     for (const r of D.pinRows) { const k = r.done ? cl((G.T - (r.t1 || 0) - 0.5) / 0.3, 0, 1) : 0; for (const g of r.G) { g.visible = k < 1 && !g.off; g.scale.setScalar(1 - k * 0.98); g.face.visible = r.n <= D.step && !!r.q; } for (const g of r.H) { g.visible = !r.done && !g.off; g.face.visible = r.n <= D.step && !!r.q; } }   // (a row that is done goes away: its old words stood before the new ones)

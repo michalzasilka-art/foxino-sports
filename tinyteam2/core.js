@@ -36,11 +36,11 @@ import { makeDay, dress as dressDay, LIGHT as LIGHT2 } from '/shared/future/futu
 import { setGame } from '/shared/future/host.js?v=1';
 import './days.js?v=3';
 import { skin } from './skin.js?v=3';
-import { LEVELS, MAPFILE, bring } from './levels.js?v=35';
+import { LEVELS, MAPFILE, bring } from './levels.js?v=36';
 import { SAVE, store } from './save.js?v=2';
 import { makeSound } from './sound.js?v=4';
 import { ahead } from '/shared/future/packed.js?v=1';   // (all models come packed)
-import AHEAD from './ahead.js?v=15';   // (what each planet needs: written by tests/ahead.cjs)
+import AHEAD from './ahead.js?v=16';   // (what each planet needs: written by tests/ahead.cjs)
 
 const $ = (id) => document.getElementById(id), V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a, b) => Math.max(a, Math.min(b, v)), QS = new URLSearchParams(location.search), FAST = QS.get('fast') === '1', HOLD = QS.get('hold') === '1', TAU = Math.PI * 2, PEOPLE = ['a', 'b'];
 const turnTo = (a, b) => { let d = (b - a) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; }, other = (w) => (w === 'a' ? 'b' : 'a'), num = (v, n = 3) => +(+v).toFixed(n), sum = (o) => Object.values(o).reduce((a, b) => a + b, 0);
@@ -227,7 +227,7 @@ function aside(w, dt) {
 function wire() {
   const on = G.on;
   on('_pt', (d) => { S.points += d.n; HUD.points(S.points, S.level.stars); if (d.x != null) popAt(`+${d.n}`, d, ''); sfx.star(0); }); on('_ls', (d) => { DID.all = S.T; S.left = Math.max(0, S.left - d.s); if (d.x != null) popAt(`-${d.s} s`, d, 'bad'); });
-  on('_gr', ({ w, id }) => { const it = G.items.find((x) => x.id === id), p = P[w]; if (!it || p.carry || it.locked || it.by.includes(w) || it.by.length >= it.weight) return; if (it.rest && !it.lay) it.lay = it.pos.clone(); it.lone = 0; it.fly = null; it.by.push(w); p.carry = it; it.hk = 0; FIG[w].act('grab'); HUD.busy(w, 'grab', true); sfx.pick(); if (it.weight > 1 && !it.up) HUD.say(w, `Heavy! ${WHO[other(w)]} must help.`); if (S.level.took) run(S.level.took, G, w, it); });
+  on('_gr', ({ w, id }) => { const it = G.items.find((x) => x.id === id), p = P[w]; if (!it || p.carry || it.locked || it.by.includes(w) || it.by.length >= it.weight) return; if (it.rest && !it.lay) it.lay = it.pos.clone(); it.lone = 0; it.fly = null; it.by.push(w); p.carry = it; it.hk = 0; FIG[w].act('grab'); HUD.busy(w, 'grab', it.weight < 2); /* (a thing for two: GRAB would let it go, so it does not shine) */ sfx.pick(); if (it.weight > 1 && !it.up) HUD.say(w, `Heavy! ${WHO[other(w)]} must help.`); if (S.level.took) run(S.level.took, G, w, it); });
   on('_bk', ({ id }) => { const it = G.items.find((q) => q.id === id); if (!it || it.held || !it.lay) return; FX.dust(it.pos, 1); it.to(it.lay, 0.7, 2.2, () => { it.lay = null; }); }); on('_fl', ({ id }) => { const it = G.items.find((q) => q.id === id); if (it) { it.fly = null; it.vy = 0; } }); on('_dr', ({ w, id, x, y, z, a, o }) => { const it = G.items.find((q) => q.id === id); if (!it || !it.by.includes(w)) return; const was = it.up; drop(it); if (it.weight === 1) { world({ x, y, z, o }, it.pos); it.yaw = a + turnOf(o); } if (was) { it.vy = 0; it.rest = false; it.on = null; } FIG[w].act('throw'); if (was && S.level.dropped) run(S.level.dropped, G, w, it); });
   on('_pw', ({ w, on: o }) => { DID[w] = S.T; HUD.busy(w, 'power', o); if (S.level.power) run(S.level.power, G, w, o); }); on('_zn', ({ i, w, id }) => { const z = G.zones[i]; if (z && z.f) run(z.f, w || G.items.find((x) => x.id === id), z); });
   on('_ga', (d) => G._gates[d.id] && G._gates[d.id]._on(d)); on('_du', (d) => G._duels[d.id] && G._duels[d.id]._on(d)); on('_end', (d) => ending(d)); on('_sk', () => { if (S.film && S.phase === 'end') S.endT = 0; });
