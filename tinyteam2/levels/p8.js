@@ -22,7 +22,7 @@ import { makeFilms, loadFilms } from './clockfilm.js?v=8';
 import { makeLight } from './clocklight.js?v=1';
 import { makeTeacher } from '/shared/future/teach.js?v=6';
 import { SAVE, store } from '../save.js?v=2';
-import { says as tells, small, todo, choices, frame, pickAt, gatePts, faceKey, noNudge, litJump } from './calm.js?v=3';
+import { says as tells, small, todo, nay, choices, frame, pickAt, gatePts, faceKey, noNudge, litJump } from './calm.js?v=3';
 const GOO = '<svg viewBox="0 0 24 24"><path d="M12 2.500c3.200 4.600 5.500 7.700 5.500 11a5.500 5.500 0 0 1-11 0c0-3.300 2.300-6.400 5.500-11z" fill="currentColor"/><path d="M3 21.500c2-2 4 0 6-1s3 1 5 .5 4.500-1 7 .5" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"/></svg>', FAN = '<svg viewBox="0 0 24 24"><path d="M2 9h12a3 3 0 1 0-3-3M2 13h17a3 3 0 1 1-3 3M2 17h8a2.500 2.500 0 1 1-2.500 2.500" fill="none" stroke="currentColor" stroke-width="2.300" stroke-linecap="round"/></svg>';
 const POW = { a: { id: 'glue', name: 'GOO', icon: GOO }, b: { id: 'wind', name: 'FAN', icon: FAN } };
 const PI = Math.PI, WHO = ['a', 'b'], SIDE = { a: 1, b: -1 }, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), sm = (t) => { t = cl(t); return t * t * (3 - 2 * t); }, mix = (a, b, k) => a + (b - a) * k, NAME = { a: '{A}', b: '{B}' };
@@ -110,7 +110,7 @@ export default {
     const B = D.bips = makeBips({ scene: G.root, W: G.W, low: G.E.low });
     const bipOK = () => D.k <= K0.gate || D.k === K0.pillow || D.k === K0.hop || D.k === K0.tickle || D.k === K0.jelly;   /* (never while the book is folded: the friend could not come) */
     D.lost = makeLost(G, { places: P0.bips, points: [40, 20], secs: 5, van: P0.van, K: D.K2, when: () => G.T > 4 && !this.moving(G) && !D.over && !D.up && bipOK(), off: () => !bipOK(), bip: (i) => B.figure({ size: 2, color: [0xff8f33, 0x2f9bf0, 0xff78b4, 0x47c46a, 0x8f6bff][i], top: ['lamp', 'cap', 'propeller', 'phones', 'spoon'][i], act: 'wait' }) });
-    for (const q of D.lost.list) if (q.p.z > P0.z0) { const s = q.p.x < 0 ? -1 : 1; for (const o of [q.root, ...q.plates.map((p) => p.m)]) half(o, s); if (q.ask.parent === G.root) half(q.ask, s); }
+    for (const q of D.lost.list) if (q.p.z > P0.z0) { const s = q.p.x < 0 ? -1 : 1; for (const o of [q.root, ...q.plates.map((p) => p.m)]) half(o, s); }
     D.pal = makeAlive(G, { off: () => D.over || this.moving(G), puff: () => this.along(G), home: (m) => { const S = STEPS[D.k] || {}, s = SIDE[m]; return S.time != null && TIMES[S.time].at === 'page' && D.ph ? { x: s * P0.page.x, z: P0.page.z - 0.8, r: 0.9 } : S.tickle && m === 'b' ? { x: s * 3, z: -5, r: 0.5 } : null; } });   // (alone the friend is alive: mate.js)
     this.duel(G); D.guide = makeGuide(G, { area: () => 'r', links: {}, goal: (w) => { const g = this.goal(G, w); return g && { stop: 1.4, ...g, in: 'r' }; } });
     D.film = makeFilms(G, D); G.film(D.film.end); D.K.done(); D.K2.done(); G.add(D.K.root); G.add(D.K2.root); G.fold(F); F.calm(D.sky); D.bips.update(1 / 60, { t: 0, people: [G.P.a, G.P.b], cams: window.TT.view().map((v) => v.cam) });   /* (the shapes of the Bips go to the graphics chip behind the card, not with the first picture of the game) */
@@ -198,7 +198,7 @@ export default {
   // the bell = this one!
   ring(G) {
     const D = G.data, S = STEPS[D.k], q = D.q; if (D.ph !== 'ask' || !q || S.time == null) return; const T = D[TIMES[S.time].at], him = D.him, R = q.rows ? q.rows[D.row] : null, ok = check(q, R ? [D.row, answers(q)[D.cur].t] : D.cur); for (const b of T.bells) b.t = 0; G.snd.play('bell'); him.act('ring');
-    if (!ok) { D.tries++; D.ph = 'no'; D.out.push(D.cur); D.tag.mark('wrong'); him.act('no'); G.lose(5, { x: 0, y: 9, z: 3 }); G.snd.play('no'); G.say('ab', 'Not that one!', 1400); G.after(1.2, () => { if (D.ph !== 'no') return; D.ph = 'ask'; this.next(G, 1); this.hear(G); this.cards(G); }); return; }
+    if (!ok) { D.tries++; D.ph = 'no'; D.out.push(D.cur); D.tag.mark('wrong'); him.act('no'); G.lose(5, { x: 0, y: 9, z: 3 }); G.snd.play('no'); nay(G, 'ab', 'Not that one!', 1200); G.after(1.2, () => { if (D.ph !== 'no') return; D.ph = 'ask'; this.next(G, 1); this.hear(G); this.cards(G); }); return; }
     D.tag.mark('right'); D.rt = G.T; G.points((D.tries ? 40 : 70) + (D.tries ? 0 : Math.round(30 * cl((50 - (G.T - D.tq)) / 40))), { x: 0, y: 9, z: 3 });
     if (!R || D.row > 0 || q.rows.length < 2) { this.right(G, R && R.full); return; }   /* (never more than two lines: his face has no more hours for them) */
     // the first line of the page is right: now the other one has the question

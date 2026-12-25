@@ -15,7 +15,7 @@ import { puffTo, makeAlive } from '/shared/future/mate.js?v=7';
 import { makeBips } from '/shared/future/bips.js?v=1';
 import { makeTeacher } from '/shared/future/teach.js?v=6';
 import { SAVE, store } from '../save.js?v=2';
-import { frame, bulky, pickAt, todo, says, faceKey, noNudge } from './calm.js?v=3';
+import { frame, bulky, pickAt, todo, nay, says, faceKey, noNudge } from './calm.js?v=3';
 import { askHtml, giveOf, showRight, sayAsk, fits, makeTags } from '/shared/future/tasktags.js?v=5';
 import { show } from '/shared/future/show.js?v=4';
 import { makeFilms, loadFilms } from './workshopfilm.js?v=6';
@@ -56,7 +56,7 @@ export default {
     G.on('do', ({ w, o, n }) => { const O = D.O[o], t = O.S[n], q = O.q, u = G.other(w), build = !!q && q.shape === 'build', at = O.got ? O.got.length : 0; if (O.state !== 'on' || !q || !t.item || t.used || t.tried) return; t.at = G.T; G.act(w, 'push');
       if (build ? fits(q, at, t.text) : q.give[t.j].ok) { t.used = true; O.got.push(t.text); t.tag.mark('right'); if (build) this.row(G, O); if (build && at + 1 < q.want.length) { G.snd.play('found', at + 1); this.cards(G); return; }   /* (a piece that fits flies up to the row) */
         O.state = 'done'; O.end = G.T; for (const x of O.S) if (x.tag && !x.used) x.tag.hide(); G.done(q, true, O.tries + 1); showRight(q); G.points(O.tries ? 40 : 100, t.at3()); G.snd.play('found', 1); G.sfx.cheer && G.sfx.cheer(); G.fx.confetti(t.at3().clone().add(V(0, 1.6, 0)), 0.6, 14); if (o < 2) this.cog(G, o); }
-      else { const later = build && q.want.slice(at + 1).includes(t.text); t.tried = !build; O.tries++; t.no = G.T; t.tag.mark('wrong'); if (O.tries % 2) D.GI.scratch(o % 2 ? 1 : 2); else D.GI.sneeze(); G.E.shakeA = Math.max(G.E.shakeA || 0, 0.55); G.sfx.aww && G.sfx.aww(); G.snd.play('no'); G.say(w, later ? 'Not yet!' : 'Not this one!', 1300); G.say(u, 'Ha ha!', 1300); if (G.mine(O.reader)) sayAsk(q); }
+      else { const later = build && q.want.slice(at + 1).includes(t.text); t.tried = !build; O.tries++; t.no = G.T; t.tag.mark('wrong'); if (O.tries % 2) D.GI.scratch(o % 2 ? 1 : 2); else D.GI.sneeze(); G.E.shakeA = Math.max(G.E.shakeA || 0, 0.55); G.sfx.aww && G.sfx.aww(); G.snd.play('no'); nay(G, w, later ? 'Not yet!' : 'Not this one!'); G.say(u, 'Ha ha!', 1300); if (G.mine(O.reader)) sayAsk(q); }
       this.cards(G); });
     G.on('sub', ({ k }) => { D.sub = k; this.still(G); const S = STEPS[D.k]; if (S.hand) this.ring(G, hs(D) === 1 ? 'pocket' : hs(D) === 3 ? 'hem' : null); if (S.lift) this.ring(G, 'belly'); G.snd.play('found', 1); this.cards(G); });
     G.on('pump', ({ i }) => { if (D.up !== i || D.outT) return; const n = D.pump += G.mode === 'solo' ? 2 : 1; D.up = 1 - i; G.snd.play('boing'); G.points(5, { x: D.bel[i].R.solid.x, y: 2, z: P0.lung.z }); G.big(`${Math.min(n, PUMPS)} / ${PUMPS}`, '', 600); if (n >= PUMPS) this.out(G); });
