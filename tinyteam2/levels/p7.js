@@ -68,7 +68,7 @@ export default {
     D.back.solid.solid = F.mode === 'rest'; D.ride.update(dt); D.stops.update(dt);
     if (F.mode !== 'rest' && D.step !== 7) D.step = [1, 5, 7][F.leg]; if (D.over) D.step = 8;
     // both beside her: all aboard
-    if (G.host && F.mode === 'rest' && D.ready && !D.duel.on && D.step < 7) { const l = P7.legs3[F.leg], v = at(l.from, 0, -P7.legs, V()), m = D.moth.root.position, far = (p) => Math.min(Math.hypot(p.x - v.x, p.z - v.z), Math.hypot(p.x - m.x, p.z - m.z)), near = WHO.every((w) => !P[w].out && !P[w].pull && far(P[w].pos) < 3.9 && Math.abs(P[w].pos.y - v.y) < 2.6); D.stand = near ? (D.stand || 0) + dt : 0; if (D.stand > 0.35 && D.sent['b' + F.leg] == null) { D.sent['b' + F.leg] = T; G.emit('board', { leg: F.leg }); } }
+    if (G.host && F.mode === 'rest' && D.ready && !D.duel.on && D.step < 7) { const l = P7.legs3[F.leg], v = at(l.from, 0, -P7.legs, V()), m = D.moth.root.position, far = (p) => Math.min(Math.hypot(p.x - v.x, p.z - v.z), Math.hypot(p.x - m.x, p.z - m.z)), near = WHO.every((w) => !P[w].out && !P[w].pull && far(P[w].pos) < (G.mode === 'solo' && w !== G.active ? 8 : 3.9) && Math.abs(P[w].pos.y - v.y) < 2.6); D.stand = near ? (D.stand || 0) + dt : 0; if (D.stand > 0.35 && D.sent['b' + F.leg] == null) { D.sent['b' + F.leg] = T; G.emit('board', { leg: F.leg }); } }
     D.lost.tick(dt); this.words(G); D.pal();
   },
   words(G) {
