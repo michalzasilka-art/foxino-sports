@@ -7,6 +7,7 @@ import * as THREE from '/penalty/lib/three.module.min.js';
 import { makeClay } from '/shared/future/forms.js?v=1';
 import { wordPick, tint } from '/shared/future/wordpick.js?v=7';
 import { plain } from '../play.js?v=24';
+import { nay } from './calm.js?v=3';
 const PI = Math.PI, cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), sm = (t) => { t = cl(t); return t * t * (3 - 2 * t); }, no = { mesh: false, cam: false }, ROPE = 0xf6e3b6, CLOTH = 0x3f9a7c;
 export const LACE = { x: 9.04, y: 10.08, z: -20.2, gap: 1.75 }, BUTTON = { y: 17.35, z: -10.6, gap: 2.35 }, LAMP = { gap: 2.25, z: 0.86 };
 // a text without a frame, for his dream
@@ -15,7 +16,7 @@ const text = (w, h) => { const c = document.createElement('canvas'), k = 150; c.
 const kids = (g, n) => { const r = []; g.traverse((q) => { if (q.name === n || q.name === n.replace(/^([a-z]+-[a-z]+)/, '$1-far')) r.push(q); }); return r; };
 
 export function makeWords(G, D, step) {   // step(n) = is it the turn of question n now?
-  const low = G.E.low, K = D.K, clay = () => makeClay({ thin: low ? 0.65 : 1 }), P = [[], [], []], A = [[], [], []], show = [[], [], []], scratch = () => { D.GI.sneeze(); G.E.shakeA = Math.max(G.E.shakeA || 0, 0.5); }, wrong = (tag) => (i, tries) => { scratch(tries); for (const w of ['a', 'b']) G.say(w, tag, 1300); };
+  const low = G.E.low, K = D.K, clay = () => makeClay({ thin: low ? 0.65 : 1 }), P = [[], [], []], A = [[], [], []], show = [[], [], []], scratch = () => { D.GI.sneeze(); G.E.shakeA = Math.max(G.E.shakeA || 0, 0.5); }, wrong = (tag) => (i, tries) => { scratch(tries); nay(G, 'ab', tag); };
   const paint = (n) => (i, hex) => { for (const f of P[n][i] || []) f(hex); }, own = (n, i, g) => { (P[n][i] = P[n][i] || []).push(tint(g)); };
   D.words = [];
   // ---------- his laces: on both legs the same, one pair of boots
