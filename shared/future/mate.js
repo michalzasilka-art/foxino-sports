@@ -10,7 +10,7 @@
 // 4  HE IS ALIVE      makeAlive, at the end: beside the player, ahead, waving, jumping, pointing, glad
 // He never answers a question. As soon as one becomes the other one, his own thumb leads him.
 import * as THREE from '/penalty/lib/three.module.min.js';
-import { shownTags } from './tasktags.js?v=4';
+import { shownTags } from './tasktags.js?v=5';
 import { host } from './host.js?v=1';
 const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 export function puffTo(G, m, v) {

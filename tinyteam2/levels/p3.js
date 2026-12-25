@@ -10,15 +10,15 @@ import * as FUTURE from '/shared/future/future.js?v=1';
 import { place, load, COL, PLACES as P0 } from './cargo.js?v=4';
 import { dress } from './cargodress.js?v=4';
 import { makeFilms, loadFilms } from './cargofilm.js?v=6';
-import { makeLost } from '../lost.js?v=17';
-import { kitGate, plainLight } from '/shared/future/gatekit.js?v=4';
+import { makeLost } from '../lost.js?v=18';
+import { kitGate, plainLight } from '/shared/future/gatekit.js?v=5';
 import { makeGuide } from '/shared/future/guide.js?v=3';
 import { makeAlive } from '/shared/future/mate.js?v=7';
 import { makeBips } from '/shared/future/bips.js?v=1';
 import { makeTeacher } from '/shared/future/teach.js?v=6';
 import { SAVE, store } from '../save.js?v=2';
-import { says, faceKey, noNudge } from './calm.js?v=2';
-import { askHtml, askStep, giveOf, sayAsk, showRight, rightIndex, makeTags } from '/shared/future/tasktags.js?v=4';
+import { says, todo, frame, gatePts, faceKey, noNudge } from './calm.js?v=3';
+import { askHtml, askStep, giveOf, sayAsk, showRight, rightIndex, makeTags } from '/shared/future/tasktags.js?v=5';
 import { show } from '/shared/future/show.js?v=4';
 const LAMP = '<svg viewBox="0 0 24 24"><path d="M3 9.500l6-3v11l-6-3zM9 7.500h3l2 4.500-2 4.500H9" fill="currentColor"/><path d="M16.500 12h5M16 7.500l4-2.500M16 16.500l4 2.500" stroke="currentColor" stroke-width="2.400" stroke-linecap="round"/></svg>', MAGNET = '<svg viewBox="0 0 24 24"><path d="M5 3v9a7 7 0 0 0 14 0V3h-4.500v9a2.500 2.500 0 0 1-5 0V3z" fill="none" stroke="currentColor" stroke-width="2.300" stroke-linejoin="round"/><path d="M5 7.500h4.500M14.500 7.500H19" stroke="currentColor" stroke-width="2.300"/></svg>';
 const PI = Math.PI, WHO = ['a', 'b'], USE = 0x2fd8d0, WAY = 0xffc24a, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), sm = (t) => { t = cl(t); return t * t * (3 - 2 * t); }, mix = (a, b, k) => a + (b - a) * k, sg = (x) => (x < 0 ? -1 : 1);
@@ -61,7 +61,8 @@ export default {
     // (one question after the other: the parcel with its answer goes in. A parcel without a word is empty and costs nothing)
     G.on('scan', ({ id }) => { const J = D.pass, it = G.items.find((x) => x.id === id), q = it && J.P[it.data.i]; if (!q || !J.q || J.state !== 'on' || it.locked) return; D.scanT = G.T; const at = { ...P0.scan, y: 2 };
       if (!q.has) { it.back(); G.sfx.aww && G.sfx.aww(); G.say('ab', 'Empty!', 1300); return; } if (!G.check(J.q, [J.row, q.text])) { it.back(); this.wrong(G, J, q, at, ''); return; }
-      const R = J.q.rows[J.row]; it.show(false); q.has = false; showRight(R.full || R.right); if (++J.row >= J.q.rows.length) { for (const p of J.P) if (!p.it.locked) p.it.lock(); G.done(J.q, true, J.tries); this.found(G, J); return; } G.points(20, at); G.snd.play('found', J.row); this.want(G, J); this.cards(G); });
+      const R = J.q.rows[J.row]; showRight(R.full || R.right); if (++J.row < J.q.rows.length) it.back(); /* (it goes back to its place: so every question has all of its answers, not only one box at the end) */ else { it.show(false); q.has = false; }
+      if (J.row >= J.q.rows.length) { for (const p of J.P) if (!p.it.locked) p.it.lock(); G.done(J.q, true, J.tries); this.found(G, J); return; } G.points(20, at); G.snd.play('found', J.row); this.want(G, J); this.cards(G); });
     G.on('got', ({ j, w }) => { const J = D.J[j]; if (J.state !== 'out') return; J.state = 'got'; J.gone = G.T; D.n++; G.points(60, J.road); G.snd.play('found', 1); G.big(`${D.n} / ${TOTAL}`, D.n === TOTAL - 1 ? 'only one more' : '', 1000); G.act(w, 'throw'); D.pic[D.n - 1].show(true); this.cards(G); });
     G.on('toss', ({ id, w, to, x, y, z }) => { const it = G.items.find((q) => q.id === id); if (!it) return; const p = G.P[w].pos; G.act(w, 'toss'); G.snd.play('whistle', 3); if (to === 'scan') it.to(V(P0.scan.x, 0.3, P0.scan.z), cl(Math.hypot(p.x - P0.scan.x, p.z - P0.scan.z) / 11, 0.35, 1.3), 1.6); else { const q = G.P[to].pos, s = cl(Math.hypot(p.x - q.x, p.z - q.z) / 12, 0.35, 1.2); G.say(to, 'Catch!', 800); it.to(to, s, 1.8); G.after(Math.max(0, s - 0.15), () => G.act(to, 'catch')); } });
     G.on('hold', ({ w, s }) => { D.hold[w] = s; G.pose(w, s ? 'pull' : ''); G.snd.play(s ? 'net' : 'drop'); const o = G.other(w); if (s && !D.hold[o]) G.say(o, "Take the other rope!", 2200); });
@@ -102,7 +103,7 @@ export default {
     if (solo || G.mine(r)) this.hear(J); J.said = J.row; },
   moving: (G) => G.T - G.data.upT < SECS + 0.1,
   // the sheet: 1 = folded, 0 = flat. Both stand still until it is done
-  fold(G, k) { const D = G.data; if (D.up === k) return; D.up = k; D.upT = G.T; D.pull = !!(D.hold.a || D.hold.b); if (G.fold) D.F.to(k, SECS); for (const w of WHO) { G.freeze(w, true); G.tell(w, null); } G.snd.play('roll'); for (const [t, r] of [[0.05, 0.55], [0.7, 0.7], [1.25, 0.62], [1.8, 0.8]]) G.after(t, () => G.snd.play('net', 0, { rate: r, vol: 0.8 }));   /* (cardboard) */
+  fold(G, k) { const D = G.data; if (D.up === k) return; D.up = k; D.upT = G.T; D.pull = !!(D.hold.a || D.hold.b); if (G.fold) D.F.to(k, SECS); for (const w of WHO) { G.freeze(w, true); G.tell(w, '<b>Hold on!</b>'); } G.snd.play('roll'); for (const [t, r] of [[0.05, 0.55], [0.7, 0.7], [1.25, 0.62], [1.8, 0.8]]) G.after(t, () => G.snd.play('net', 0, { rate: r, vol: 0.8 }));   /* (cardboard) */
     G.after(SECS, () => { for (const w of WHO) { G.freeze(w, false); D.hold[w] = 0; G.pose(w, ''); G.hot(w, 'grab', false); } if (D.pull) G.points(20, { x: 0, y: 2, z: G.P.a.pos.z }); G.snd.play('slap'); }); },
 
   // a new step: on both devices
@@ -139,7 +140,7 @@ export default {
     const D = G.data, S = STEPS[D.k] || {}; this.looks(G); if (!G.playing && D.k > 0) return; for (const w of WHO) { G.card(w, 'more', null); if (D.calm) G.tell(w, null); } if (D.calm) return; const solo = G.mode === 'solo';
     if (S.jobs) { for (const w of WHO) { const o = G.other(w), { d, r, out } = this.role(G, w), N = `{${o === 'a' ? 'A' : 'B'}}`, tool = w === 'a' ? 'LAMP' : 'MAGNET', row = (j) => (j.how === 'pass' ? j.row : null);
         for (const j of [d, r]) if (j && j.said !== j.row && (solo || (j.how === 'see' ? j === d : j === r))) { j.said = j.row; if (G.mine(w)) this.hear(j); }
-        if (solo && d) G.tell(w, askHtml(d.q, { row: row(d), small: d.how === 'pass' ? 'Take it and throw it: <b>GRAB</b>' : `Go there: <b>${tool}</b>` }), { tag: says(o, `${N} SAYS`) });
+        if (solo && d) G.tell(w, todo(d.how !== 'pass' ? `Run to the right word: <b>${tool}</b>` : G.P[w].carry ? 'Throw it: <b>GRAB</b>' : 'Take the right box: <b>GRAB</b>') + askHtml(d.q, { row: row(d) }));
         else if (d && d.how === 'see') { G.tell(w, askHtml(d.q, { small: `Go there: <b>${tool}</b>` }), { tag: `ASK ${N}: WHICH ONE?` }); if (r) G.card(w, 'more', `Look at the wall! {${o}} asks you.`); }
         else if (r && r.how === 'see') G.tell(w, `Look at the wall! {${o}} asks you.`, { tag: `${N} ASKS` });
         else if (r) G.tell(w, askHtml(r.q, { row: row(r) }), { tag: `READ IT TO ${N}` });
@@ -160,9 +161,13 @@ export default {
   // what is far from both is not drawn: a gate, a Bip under its glass and a crane are many small drawings each
   far(G, rdt) { const D = G.data; if ((D.farT = (D.farT || 0) - rdt) > 0) return; D.farT = 0.25; const d = (z) => Math.min(Math.abs(G.P.a.pos.z - z), Math.abs(G.P.b.pos.z - z)); P0.gates.forEach((z, i) => { D.gk[i].root.visible = d(z) < 46; }); for (const q of D.lost.list) if (q.state !== 'free') { const on = d(q.p.z) < 32; q.root.visible = on; for (const p of q.plates) p.m.visible = on; } for (const q of D.pass.P) q.it.mesh.children[0].visible = q.it.held || d(q.it.pos.z) < 34; for (const [o, z, r] of D.life.far) o.visible = d(o.position.z || z) < r; for (const r of D.ropes) for (const s of [1, -1]) r[s].g.visible = d(r.z) < 34; for (const j of D.J) for (const t of j.T) if (t.h.g) t.h.g.visible = d(t.z) < 52; },
   // the box is folded: who has to look for something sees the wall (his lens turns half to it, so "behind" stays "further away"). With two jobs at once: near the tape he sees the wall, at his own boxes he sees those. Everybody else: straight along the tape (coming round behind somebody who walks away from the wall there would be no room for the lens)
-  eyes(G) { const D = G.data, S = STEPS[D.k] || {}; for (const w of WHO) { const p = G.P[w].pos, s = sg(p.x), o = D.eye || (D.eye = {}); let to = null;
+  // ALL ANSWERS IN ONE PICTURE: the places on the wall, on the floor before him, the parcels behind him. With a parcel in his hands he looks to the scanner
+  all(G, w) { const D = G.data, S = STEPS[D.k] || {}, F = D.F, v = G.view, P = G.P[w], p = P.pos; if (this.moving(G) || D.over || P.out || D.duel.on) return null; if (S.gate != null) { const g = D.g[S.gate], z = P0.gates[S.gate]; return (g.state === 'ask' || g.state === 'no') && p.z < z && F.k < 0.001 ? frame(w, () => gatePts({ x: 0, z }), { key: 'g' + S.gate + g.tries, pitch: v.pitch, dist: D.dist || v.dist, high: v.high }) : null; } if (!S.jobs) return null; const { d, r } = this.role(G, w), j = G.mode === 'solo' ? d : r && r.how === 'see' ? r : d && d.how !== 'see' ? d : null; if (!j || j.state !== 'on') return null;
+    if (j.how === 'pass' && P.carry) return Math.hypot(P0.scan.x - p.x, P0.scan.z - p.z) > 3 ? { x: P0.scan.x, z: P0.scan.z } : null;
+    return frame(w, () => j.P.filter((q) => q.has && q.tag.on).map((q) => { const u = q.tag.p.clone(); if (F.k > 0.001) F.flat(sg(p.x), u); return { x: u.x, y: u.y, z: u.z, tag: q.tag }; }), { key: `${j.i}/${j.row}`, pitch: v.pitch, dist: D.dist || v.dist, high: v.high, most: F.k > 0.001 ? 1.3 : 1.9, /* (folded: the lens stays in the room, before the rows of boxes at its edge, and above the low ones) */ ok: F.k > 0.001 ? (x, y) => Math.abs(x) < 7.6 && x * sg(p.x) > 0.5 && y > 2.8 : null }); },
+  eyes(G, rdt) { const D = G.data, S = STEPS[D.k] || {}; let back = 1; for (const w of WHO) { const p = G.P[w].pos, s = sg(p.x), o = D.eye || (D.eye = {}); let to = null;
     if (D.up && !this.moving(G) && !D.over && !G.P[w].out) { to = { x: p.x, z: p.z + 10 }; if (S.jobs) { const { d, r: r0 } = this.role(G, w), r = r0 || (G.mode === 'solo' ? d : null), wall = o[w] = !!r && s !== r.side && (!d || Math.abs(p.x) < (o[w] ? 5.4 : 4.4)); if (wall) { const c = r.mid, a = cl(Math.atan2(9, c - p.z), 0.62, 1.05); to = { x: p.x - s * 10 * Math.sin(a), z: p.z + 10 * Math.cos(a), low: D.low || 0.15 };   /* (low: a phone on its side, the piece stands under the card, not behind it) */ } } }
-    if (to || D['e' + w]) G.look(w, to); D['e' + w] = !!to; } },
+    { const f = this.all(G, w); if (f) { to = f; if (f.back && G.mine(w)) back = Math.max(back, f.back); } } if (to || D['e' + w]) G.look(w, to); D['e' + w] = !!to; } D.back = (D.back || 1) + (back - (D.back || 1)) * (1 - Math.exp(-3 * rdt)); D.dist = G.view.dist; G.view.dist *= D.back; },
   // which rope is his: the one on the half where he stands, or the free one
   half(G, w) { const D = G.data, o = D.hold[G.other(w)]; return o ? -o : sg(G.P[w].pos.x); },
 
@@ -176,7 +181,7 @@ export default {
   took(G, w, it) { const D = G.data; if (it === D.last && it.up && G.host && !D.up) G.emit('fold', { k: 1 }); },
 
   update(G, dt) {
-    const D = G.data, T = G.T, P = G.P, S = STEPS[D.k]; if (!S) return; if (D.pal) D.pal(); const mov = this.moving(G); if (G.mode === 'solo' && D.act !== G.active) { D.act = G.active; this.cards(G); }   /* (alone: the job goes with the one who is steered) */
+    const D = G.data, T = G.T, P = G.P, S = STEPS[D.k]; if (!S) return; if (D.pal) D.pal(); const mov = this.moving(G); if (G.mode === 'solo' && (D.act !== G.active || D.cw !== !!P[G.active].carry)) { D.act = G.active; D.cw = !!P[G.active].carry; this.cards(G); }   /* (alone: the job goes with the one who is steered) */
     // the tool finds the place by itself: the nearest one that is roughly before him
     for (const w of WHO) { const p = P[w], fx = Math.sin(p.yaw), fz = Math.cos(p.yaw); let b = null, best = 1e9; const J = S.jobs && !p.out && !D.duel.on ? this.role(G, w).d : null; if (J && J.how !== 'pass') { J.P.forEach((q, n) => { if (!q.has || J.tried.has(n)) return; const dx = q.x - p.pos.x, dz = q.z - p.pos.z, d = Math.hypot(dx, dz) || 1, dot = (dx * fx + dz * fz) / d; if (d > REACH) return; const s = d - dot * 1.5; if (s < best) { best = s; b = { j: J.i, p: n, q }; } }); } const was = D.aim[w]; D.aim[w] = b; G.hot(w, 'power', !!b); /* (said in every picture: the core puts the light out when the button is let go, so after one wrong parcel LAMP stayed dark beside the next) */ if (was && was.q.mark) was.q.mark.material = D.mats.use; if (b) b.q.mark.material = D.mats.way; const ear = b && (!was || was.q !== b.q) && b.q.tag.item.sound; if (ear && (G.mode === 'solo' || G.mine(J.how === 'see' ? J.reader : w))) show.say(ear); }   /* (an answer for the ear is heard when one stands before it) */
     // a parcel he brings to the scanner by hand
@@ -202,7 +207,7 @@ export default {
     D.teach.draw(rdt); faceKey(G, !D.first || D.k > 7); this.far(G, rdt);
     // folded: the lens stands higher and looks straight ahead, not down: the wall is the picture
     const k = F.k, v = G.view, v0 = D.view; v.pitch = mix(v0.pitch, -0.06, k); { const L = window.TT.view()[0], half = L.rh < 470 && L.rw < L.rh * 1.3, wide = !half && L.rw > L.rh * 1.1; v.dist = mix(v0.dist, wide || half ? 12 : 9, k); v.high = mix(v0.high, wide ? 3.8 : half ? 3.2 : 3.9, k); v.fov = half && k > 0 ? mix(L.rw < L.rh * 1.1 ? 58 : 50, 70, k) : v0.fov; D.low = half ? 0.19 + 1.4 * cl((L.rect.w < 1 ? 203 : 165) / L.rh - 0.42, 0, 0.08) : 0.15; }   /* (a wide picture shows less above and below: further back; half a phone is low, a card at the top, big buttons at the bottom: further back, lower and wider, so that the piece on the wall is under the card and he stands above the buttons. D.low = how far it looks up at the wall: the lower the half, the more of it the card takes, 165 px, in two rows 203) */
-    this.eyes(G);
+    this.eyes(G, rdt);
     for (const J of D.J) { if (J.state === 'idle') continue; const m = J.m; if (J.state === 'on') continue; if (J.state === 'out') { const u = sm((T - J.at) / 0.9), e = J.road; m.position.lerpVectors(J.at0, e, u); m.position.y = mix(J.at0.y, 1.05, u) + 2.4 * Math.sin(PI * u) + 0.1 * Math.sin(T * 4); m.rotation.y += rdt * 2.4; m.scale.setScalar(0.85 + 0.15 * u); } else { const u = (T - J.gone) / 0.7; m.visible = u < 1; m.position.y += rdt * 7; m.scale.setScalar(Math.max(0.01, 1 - u)); } }
     for (const J of D.J) for (const q of J.P) { const on = q.it ? G.P.a.near === q.it || G.P.b.near === q.it || q.it.held : !!D.aim.a && D.aim.a.q === q || !!D.aim.b && D.aim.b.q === q; q.tag.near = on; if (q.mark && q.mark.visible) { q.mark.scale.setScalar((on ? 1.25 : 1) * (1 + 0.06 * Math.sin(T * 4))); q.mark.position.y = q.my + 0.05 * Math.sin(T * 3); } const t = q.t; if (t.lift != null) { t.lift -= rdt; const y = 2.2 * sm(cl((1.5 - t.lift) / 0.35)) * sm(cl(t.lift / 0.35)); t.h.move(t.x, y, t.z); if (t.lift <= 0) { t.h.move(t.x, 0, t.z); t.lift = null; } } }
     const S = STEPS[D.k] || {}; D.ropes.forEach((r, i) => { const on = S.rope === i && !D.hold.a !== !D.hold.b || S.rope === i; for (const s of [1, -1]) { r[s].r.visible = on; r[s].r.scale.setScalar(1 + 0.12 * Math.sin(T * 5)); r[s].r.rotation.y = T * 1.5; } });
