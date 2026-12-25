@@ -3,7 +3,7 @@
 //   const go = makeAlone(G, D);   go()  in every update
 // He never does a word and never opens a door.
 
-import { puffTo } from '/shared/future/mate.js?v=7';
+import { puffTo } from '/shared/future/mate.js?v=8';
 const S = { a: 1, b: -1 };
 
 export function makeAlone(G, D) {

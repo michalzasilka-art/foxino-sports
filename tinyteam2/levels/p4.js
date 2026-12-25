@@ -15,7 +15,7 @@ import { says, noNudge } from './calm.js?v=3';
 import { FACE } from '../ui.js?v=19';
 import { load, place, STAR, MOON, P1, P2, P3, MARKS, markSvg, pin, sign, flower, perch, pad, flap, wheel, bar, cube, ledge, buds, FU, noCast, V, cl, sm, PI, USE, WAY } from './railland.js?v=10';
 import { makeFilms } from './railfilm.js?v=10';
-import { makeAlive } from '/shared/future/mate.js?v=7';
+import { makeAlive } from '/shared/future/mate.js?v=8';
 import { makeGuide } from '/shared/future/guide.js?v=3';
 import { makeEye, makeUnder } from '/shared/future/eye.js?v=1';
 
