@@ -11,7 +11,7 @@
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { INK, FONT, sheet } from './glass.js?v=1';
 import { show } from './show.js?v=4';
-import { makeLayout } from './labels.js?v=1';
+import { makeLayout, note } from './labels.js?v=2';
 import { fits as fit } from './lesson.js?v=3';
 const cl = (v, a, b) => Math.max(a, Math.min(b, v)), esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])), GAP = /_{4,}/, isAddress = (p) => /^(data:|https?:|blob:|\/|\.\/)/.test(p);
 export const fits = fit, rightIndex = (q) => Math.max(0, (q.give || []).findIndex((g) => g.ok)), want = (q) => q.want || [];
@@ -57,7 +57,7 @@ export function makeTags(G, o = {}) {
   T.add = (a = {}) => {
     const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = 64; c.height = 32; let tex = null; const mat = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, depthTest: false, fog: false, alphaTest: 0.02 }), m = new THREE.Mesh(plane, mat);
     const t = { m, at: a.at, up: a.up ?? 0.9, k: a.k || 1, fit: a.fit || null, near: false, big: 0, on: false, w: 1, h: 0.5, row: 0.3, p: new THREE.Vector3(), item: null, who: null, state: '' }; let see = null; m.visible = false; m.frustumCulled = false; m.renderOrder = 7; m.name = 'tag'; m.userData.noCast = m.userData.own = true;
-    t.clamp = a.clamp; m.onBeforeRender = (r, s, cam) => { const u = t.fit ? 0 : lay(cam).get(t) || 0, { k, tall } = eye(t, cam); /* (leaves e = the place before the lens) */ t.high = u * tall / 2; e.y += t.up + t.high + t.h * k / 2; q0.setFromRotationMatrix(cam.matrixWorld); e.applyMatrix4(cam.matrixWorld); m.matrixWorld.compose(e, q0, sc.set(t.w * k, t.h * k, 1)); if (see) see.seen(cam, m); };   /* (a lone loudspeaker that nobody can hear gets its word after 8 seconds in the picture) */
+    t.clamp = a.clamp; m.onBeforeRender = (r, s, cam) => { const u = t.fit ? 0 : lay(cam).get(t) || 0, { k, tall } = eye(t, cam); /* (leaves e = the place before the lens) */ t.high = u * tall / 2; e.y += t.up + t.high + t.h * k / 2; note(r, s, cam, e.x, e.y, e.z, t.w * k, t.h * k); q0.setFromRotationMatrix(cam.matrixWorld); e.applyMatrix4(cam.matrixWorld); m.matrixWorld.compose(e, q0, sc.set(t.w * k, t.h * k, 1)); if (see) see.seen(cam, m); };   /* (a lone loudspeaker that nobody can hear gets its word after 8 seconds in the picture) */
     const draw = () => { if (see) see.now(t.item); const q = show.read(t.item), text = q.t, most = a.most || (text.length > 44 ? 3 : 2.4), fs = text.length > 44 ? 0.24 : text.length > 14 ? 0.3 : 0.4; g.font = `600 ${fs * PX}px ${FONT}`; const W1 = text.split(' ').filter(Boolean).map((x) => Math.max(g.measureText(x).width / PX, /__/.test(x) ? fs * 2.2 : 0)), sp = g.measureText(' ').width / PX, all = W1.reduce((n, x) => n + x + sp, -sp), cut = W1.some((x) => x > most);
       // how many lines: a word too long for the label goes on in the next line (show.js puts the hyphen)
       let rows = text ? 1 : 0, x = 0, tw = 0; const goal = all > most ? Math.max(...W1.map((v) => Math.min(v, most)), Math.min(most, all / Math.ceil(all / most) * 1.12)) : all; for (const v of W1) { if (v > goal + 0.01) { if (x) rows++; const n = Math.ceil(v * 1.12 / goal); rows += n - 1; x = v - (n - 1) * goal * 0.9; tw = goal; continue; } if (x && x + sp + v > goal + 0.01) { rows++; x = 0; } x += (x ? sp : 0) + v; tw = Math.max(tw, x); }

@@ -4,15 +4,16 @@
 // Each of them is one right answer: D.strike(text) moves his hands one hour on (p8.js).
 // D.words[n] = the question (T of wordpick.js), D.wordDraw(rdt) in every picture: only the place of the step is drawn
 import * as THREE from '/penalty/lib/three.module.min.js';
-import { wordPick, tint } from '/shared/future/wordpick.js?v=7';
+import { wordPick, tint } from '/shared/future/wordpick.js?v=8';
 import { plain } from '../play.js?v=24';
 import { PLACES as P0 } from './clockwork.js?v=4';
+import { nay } from './calm.js?v=4';
 export { tint };
 const PI = Math.PI, cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), sm = (t) => { t = cl(t); return t * t * (3 - 2 * t); }, no = { mesh: false, cam: false };
 export const BOX = { z: P0.box, x: 7, gap: 2.9, s: 1.25 }, SPRING = { z: -5.4, gap: 2.7, s: 1.5 };
 
 export function makeWords(G, D, step) {   // step(n) = is it the turn of question n now?
-  const K = D.K, F = D.F, him = D.him, P = [[], [], []], paint = (n) => (i, hex) => { for (const f of P[n][i] || []) f(hex); }, own = (n, i, g) => (P[n][i] = P[n][i] || []).push(tint(g)), wrong = (text) => () => { him.act('no'); G.snd.play('tock', 0, { rate: 0.6 }); for (const w of ['a', 'b']) G.say(w, text, 1300); }, shake = (T, h) => (T.state !== 'open' && T.hit >= 0 && h < 0.8 ? 1 - h / 0.8 : 0);
+  const K = D.K, F = D.F, him = D.him, P = [[], [], []], paint = (n) => (i, hex) => { for (const f of P[n][i] || []) f(hex); }, own = (n, i, g) => (P[n][i] = P[n][i] || []).push(tint(g)), wrong = (text) => () => { him.act('no'); G.snd.play('tock', 0, { rate: 0.6 }); nay(G, 'ab', text, 1100); }, shake = (T, h) => (T.state !== 'open' && T.hit >= 0 && h < 0.8 ? 1 - h / 0.8 : 0);
   const show = [[], [], []], A = [() => {}, null, null]; D.words = [D.gate && D.gate.T];
   // ---------- the cuckoo boxes
   { const sets = [1, -1].map((s) => ({ s, who: s > 0 ? 'a' : 'b', L: [0, 1, 2].map((i) => { const x = s * BOX.x + (1 - i) * BOX.gap, g = K.thing('box', { colour: 0xffffff }); g.position.set(x, 0, BOX.z); g.scale.setScalar(BOX.s); g.visible = false; D.half(g, s); own(1, i, g); show[1].push(g); const b = G.box({ x, y: -9, z: BOX.z, w: 1.6, h: 1.9, d: 1, ...no }); return { x, g, b, door: g.getObjectByName('box-door'), bird: g.getObjectByName('box-bird'), spring: g.getObjectByName('box-spring') }; }) }));

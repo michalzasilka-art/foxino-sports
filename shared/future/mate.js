@@ -1,5 +1,5 @@
 // FUTURE KIT · THE FRIEND (Coder 4, 24 Dec 2026). ALONE one leads one of the two; the other one is a helper: he comes along by himself, does his own half visibly, and nothing ever waits for a change of faces.
-//   import { makeAlive, makeMate, go, makeLazy, tip, tipGate } from '/shared/future/mate.js?v=7';
+//   import { makeAlive, makeMate, go, makeLazy, tip, tipGate } from '/shared/future/mate.js?v=8';
 //
 // 1  HE COMES ALONG      build:  D.mate = makeMate(G, { goal, gates, off });      update:  D.mate();
 //      goal(m)   where m should go now, { x, z, stop } or null (the same function that shows the arrows, guide.js)      gates()  word gates: he follows through the door with the right word as soon as the other one is through
@@ -10,7 +10,7 @@
 // 4  HE IS ALIVE      makeAlive, at the end: beside the player, ahead, waving, jumping, pointing, glad
 // He never answers a question. As soon as one becomes the other one, his own thumb leads him.
 import * as THREE from '/penalty/lib/three.module.min.js';
-import { shownTags } from './tasktags.js?v=5';
+import { shownTags } from './tasktags.js?v=6';
 import { host } from './host.js?v=1';
 const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 export function puffTo(G, m, v) {
@@ -98,7 +98,7 @@ export function makeAlive(G, o = {}) {
   const round = (v, m) => { const w = G.active, a = P[m].pos, b = his(w), X = X0(w), dx = a.x - b.x, dz = a.z - b.z, f = dx * X.fx + dz * X.fz, l = dx * X.rx + dz * X.rz, gx = v.x - a.x, gz = v.z - a.z, gd = len2(gx, gz) || 1; if (gd < 0.8 || Math.abs(a.y - b.y) > 1.5) return v;
     const ok = (x, z) => may({ x, z }, m) && firm(x, z, a.y) && straight(a, x, z); let k = 0, to = 0;
     if (f < -1.4 && Math.abs(l) < 1.35) { k = l * side > -0.3 ? side : -side; to = f + 1.6; }   /* (behind him: out to the side) */
-    else { const u = -(dx * gx + dz * gz) / gd; if (u > 0 && u < gd) { const cx = dx + gx / gd * u, cz = dz + gz / gd * u; if (len2(cx, cz) < 1.3) { const c = cx * X.rx + cz * X.rz; k = Math.abs(c) > 0.15 ? Math.sign(c) : side; to = 0; } } }   /* (he is in the way: round him) */
+    else { const u = -(dx * gx + dz * gz) / gd; if (u > 0 && u < gd) { const cx = dx + gx / gd * u, cz = dz + gz / gd * u; if (len2(cx, cz) < 1.3) { const A0 = Math.atan2(dx, dz), arc = (g, y) => (g * turnTo(A0, y) + 2 * Math.PI) % (2 * Math.PI), A1 = Math.atan2(v.x - b.x, v.z - b.z), back = Math.atan2(-X.fx, -X.fz), cost = (g) => arc(g, A1) + (arc(g, back) < arc(g, A1) ? 4 : 0); for (const g of cost(1) <= cost(-1) ? [1, -1] : [-1, 1]) { const x = b.x + Math.sin(A0 + g * 0.8) * 1.9, z = b.z + Math.cos(A0 + g * 0.8) * 1.9; if (ok(x, z)) return { x, z }; } } } return v; }   /* (he is in the way: round him in a circle, the shorter way, rather before him than behind him. It was a place 1.85 m to the side: whoever stood just there was there already, and never came past) */
     if (!k) return v; for (const s of [k, -k]) { const x = b.x + X.rx * 1.85 * s + X.fx * to, z = b.z + X.rz * 1.85 * s + X.fz * to; if (ok(x, z)) return { x, z }; } return v; };
   // a leap: in the air he brakes in good time, so he comes down on the stone and not behind it
   const aim = (m, to) => () => { const p = P[m], v = typeof to === 'function' ? to() : to, e = len2(v.x - p.pos.x, v.z - p.pos.z); if (p.ground) return e < 0.6 ? p.pos : v; const u = p.vel.y, T1 = Math.max(0.08, (u + Math.sqrt(Math.max(0, u * u + 39 * (p.pos.y - (v.y ?? p.pos.y))))) / 19.5), k = Math.max(0.14, 0.5 * Math.min(1, e / T1 / (p.speed || 5))) / e; return { x: p.pos.x + (v.x - p.pos.x) * k, z: p.pos.z + (v.z - p.pos.z) * k }; };   // (T1: the seconds until he is down again; so fast that he is there just then)
@@ -154,7 +154,7 @@ export function makeAlive(G, o = {}) {
       else if (cur) { /* on his way */ }
       else if (there) { there = false; if (tp) stand(1.7, 'point', tp); else if (quiet) stand(2.2 + Math.random(), QUIET[n % 4], n % 4 === 1 ? 'him' : A || 'ahead'); else if (len > 3) stand(1.6 + 0.8 * Math.random(), n % 3 ? 'come' : 'hop', 'him'); else stand(1.2 + 1.2 * Math.random(), IDLE[n % 6], n % 2 ? 'him' : 'look'); }
       else if (t >= next) { n++; let g = null;   // the player stands. A way to go: he runs ahead, waves, comes back a little, runs ahead again; a question: at the side; else he looks about
-        if (H) { const e = len2(a.x - H.x, a.z - H.z) > H.r + 0.6; g = e ? (straight(a, H.x, H.z) ? H : corner(a, H, m)) : ring(a, b, X, A, m, H); if (e && !g && t - was.t > 2.5 && puffs()) { const f = near(H.x, H.z, a.y); was.t = t; if (f && puffTo(G, m, { x: H.x, z: H.z, y: f.y })) return; } } else if (len > 3) g = before(R, len, n % 2 ? 5 : 2.8, a, b, m);
+        if (H) { const e = len2(a.x - H.x, a.z - H.z) > H.r + 0.6; g = e ? (straight(a, H.x, H.z) ? H : corner(a, H, m)) : ring(a, b, X, A, m, H); if (e && t - was.t > (g ? 5 : 2.5) && puffs()) { const f = near(H.x, H.z, a.y); was.t = t; if (f && puffTo(G, m, { x: H.x, z: H.z, y: f.y })) return; } } else if (len > 3) g = before(R, len, n % 2 ? 5 : 2.8, a, b, m);
         if (!g && !H) g = pick(mix(quiet ? [[SIDE, -0.4], [SIDE + 0.5, 0.5], [1.7, -1.3], [SIDE + 0.9, -0.6], [1.5, -0.8]] : [[SIDE, 1.4], [SIDE + 0.5, 0], [1.7, 2.6], [SIDE + 1.2, 1.9], [1.8, -0.9], [0.9, 3.4]]), a, b, X, A, m, { min: 0.75, calm: true }) || ring(a, b, X, A, m);
         if (g && len2(g.x - a.x, g.z - a.z) > 0.5) walk(m, () => round(g, m)); else { there = true; if (p.ground) p.jump = true; } }
     }

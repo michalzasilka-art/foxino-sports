@@ -8,21 +8,21 @@
 import * as THREE from '/penalty/lib/three.module.min.js';
 import * as FUTURE from '/shared/future/future.js?v=1';
 import { ready } from '../words.js?v=8';
-import { askHtml, waysHtml, itemOf, fits, showRight, makeTags } from '/shared/future/tasktags.js?v=5';
+import { askHtml, waysHtml, itemOf, fits, showRight, makeTags } from '/shared/future/tasktags.js?v=6';
 import { show } from '/shared/future/show.js?v=4';
 import { check } from '/shared/future/lesson.js?v=3';
 import { place, load, COL, PLACES as P0 } from './clockwork.js?v=4';
-import { makeLost, freed } from '../lost.js?v=18';
-import { kitGate, plainLight } from '/shared/future/gatekit.js?v=5';
+import { makeLost, freed } from '../lost.js?v=19';
+import { kitGate, plainLight } from '/shared/future/gatekit.js?v=6';
 import { makeGuide } from '/shared/future/guide.js?v=3';
-import { puffTo, makeAlive } from '/shared/future/mate.js?v=7';
+import { puffTo, makeAlive } from '/shared/future/mate.js?v=8';
 import { makeBips } from '/shared/future/bips.js?v=1';
-import { makeWords, tint } from './clockwords.js?v=12';
+import { makeWords, tint } from './clockwords.js?v=13';
 import { makeFilms, loadFilms } from './clockfilm.js?v=8';
 import { makeLight } from './clocklight.js?v=1';
 import { makeTeacher } from '/shared/future/teach.js?v=6';
 import { SAVE, store } from '../save.js?v=2';
-import { says as tells, small, todo, choices, frame, pickAt, gatePts, faceKey, noNudge, litJump } from './calm.js?v=3';
+import { says as tells, small, todo, nay, choices, frame, pickAt, gatePts, faceKey, noNudge, litJump } from './calm.js?v=4';
 const GOO = '<svg viewBox="0 0 24 24"><path d="M12 2.500c3.200 4.600 5.500 7.700 5.500 11a5.500 5.500 0 0 1-11 0c0-3.300 2.300-6.400 5.500-11z" fill="currentColor"/><path d="M3 21.500c2-2 4 0 6-1s3 1 5 .5 4.500-1 7 .5" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"/></svg>', FAN = '<svg viewBox="0 0 24 24"><path d="M2 9h12a3 3 0 1 0-3-3M2 13h17a3 3 0 1 1-3 3M2 17h8a2.500 2.500 0 1 1-2.500 2.500" fill="none" stroke="currentColor" stroke-width="2.300" stroke-linecap="round"/></svg>';
 const POW = { a: { id: 'glue', name: 'GOO', icon: GOO }, b: { id: 'wind', name: 'FAN', icon: FAN } };
 const PI = Math.PI, WHO = ['a', 'b'], SIDE = { a: 1, b: -1 }, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), sm = (t) => { t = cl(t); return t * t * (3 - 2 * t); }, mix = (a, b, k) => a + (b - a) * k, NAME = { a: '{A}', b: '{B}' };
@@ -82,14 +82,14 @@ export default {
     G.on('back', ({ w, i }) => { const q = D.C.find((x) => x.on && x.i === i); if (!q || q.back) return; q.back = { w, t: G.T, x: q.m.position.x, y: q.m.position.y, z: q.m.position.z }; G.act(w, 'toss'); G.snd.play('whistle', 3); });
     // a piece flies back to him: is it the next one? (texts are compared, not cushions: the same word can lie there twice)
     G.on('hit', ({ w, i }) => { const c = D.C.find((x) => x.on && x.i === i), q = D.q; if (!c) return; c.on = false; c.back = null; c.m.visible = c.q.visible = false; if (D.ph !== 'ask' || !(STEPS[D.k] || {}).pillow || D.used.includes(c.j)) return; G.fx.confetti(him.spot('throw'), 0.5, 10);
-      if (!fits(q, D.done.length, q.parts[c.j].t)) { D.miss[w]++; D.tries++; G.snd.play('no'); him.act('no'); G.say(w, 'Not this one!', 1500); this.cards(G); return; }
+      if (!fits(q, D.done.length, q.parts[c.j].t)) { D.miss[w]++; D.tries++; G.snd.play('no'); him.act('no'); nay(G, w, 'Not this one!', 1400); this.cards(G); return; }
       D.used.push(c.j); D.done.push(q.want[D.done.length]); D.hitT.a = D.hitT.b = G.T; him.act('hit'); G.snd.play('slap'); G.points(15, { x: 0, y: 5, z: 2 }); if (D.done.length < q.want.length) { this.cards(G); return; } G.points(D.tries ? 40 : 70, { x: 0, y: 9, z: 3 }); this.right(G); });
     G.on('stamp', ({ s }) => { him.act('stamp', { side: s ? 'L' : 'R' }); G.after(0.66, () => { D.rings.push({ t0: G.T }); G.E.shakeA = Math.max(G.E.shakeA || 0, 0.7); G.snd.play('slap', 0, { rate: 0.45 }); }); });
     G.on('wheel', ({ f, l }) => { f.forEach((i, h) => { const r = D.wm[i]; if (!r) return; Object.assign(r, { on: true, t0: G.T, x: (h ? -1 : 1) * [3, 7, 11][l[h]], z: 0 }); }); G.snd.play('roll', 0, { vol: 0.4 }); });
     // the lost wheels: whoever swims to one has it; brought to a golden ring it stays there if both words belong together, if not it floats away again
     G.on('found', ({ w, i }) => { if (D.ph !== 'ask' || D.wst[i] || D.car[w] != null) return; D.wst[i] = 1; D.by[i] = w; D.car[w] = i; D.stay[w] = [-1, 0]; G.snd.play('found', 1); G.points(20, G.P[w]); G.say(w, 'I have a wheel!', 1100); const s = D.q.pairs[i].a.sound; if (s && live()) show.say(s); this.cards(G); });
     G.on('fix', ({ w, j }) => { const i = D.car[w], q = D.q; if (D.ph !== 'ask' || i == null || D.ring[j] != null) return; const p = q.pairs[i], ok = check(q, [i, D.order[j]]) || D.wst.every((s, n) => n === i || s === 2) /* (the last one always fits) */, r = D.deck[j ? 'm' : 'h']; D.car[w] = D.by[i] = null;
-      if (!ok) { D.tries++; D.wst[i] = 0; const o = D.spot[1 - i]; if (!D.first) do D.spot[i] = (D.spot[i] + 1) % 4; while (D.spot[i] === o); D.gT[j].mark('wrong'); G.after(1.3, () => { if (D.ring[j] == null) D.gT[j].mark(''); }); him.act('no'); G.snd.play('no'); G.lose(5, G.P[w]); G.say(w, 'Not this ring!', 1400); this.cards(G); return; }
+      if (!ok) { D.tries++; D.wst[i] = 0; const o = D.spot[1 - i]; if (!D.first) do D.spot[i] = (D.spot[i] + 1) % 4; while (D.spot[i] === o); D.gT[j].mark('wrong'); G.after(1.3, () => { if (D.ring[j] == null) D.gT[j].mark(''); }); him.act('no'); G.snd.play('no'); G.lose(5, G.P[w]); nay(G, w, 'Not this ring!', 1400); this.cards(G); return; }
       D.wst[i] = 2; D.ring[j] = i; D.ringT[j] = G.T; D.gT[j].mark('right'); D.lw[i].visible = false; r.w.visible = true; r.spin -= 2 * PI; G.snd.play('switch'); G.fx.confetti(V(r.x, r.y + 1.2, r.z), 0.5, 10); G.points(D.tries ? 40 : 70, { x: r.x, y: r.y + 2, z: r.z }); if (D.wst.every((s) => s === 2)) this.right(G, p.full); else { if (live()) showRight(p.full); this.strike(G); this.cards(G); } });
     // a new task (made by the host, all of it is in the event)
     G.on('ask', ({ q, r, c = 0 }) => { const S = STEPS[D.k] || {}; if (D.ph) return; Object.assign(D, { q, r, cur: c, row: 0, tip: false, out: [], used: [], done: [], tries: 0, tq: G.T, ph: 'ask' }); D.hitT.a = D.hitT.b = G.T; G.snd.play('tock');
@@ -110,7 +110,7 @@ export default {
     const B = D.bips = makeBips({ scene: G.root, W: G.W, low: G.E.low });
     const bipOK = () => D.k <= K0.gate || D.k === K0.pillow || D.k === K0.hop || D.k === K0.tickle || D.k === K0.jelly;   /* (never while the book is folded: the friend could not come) */
     D.lost = makeLost(G, { places: P0.bips, points: [40, 20], secs: 5, van: P0.van, K: D.K2, when: () => G.T > 4 && !this.moving(G) && !D.over && !D.up && bipOK(), off: () => !bipOK(), bip: (i) => B.figure({ size: 2, color: [0xff8f33, 0x2f9bf0, 0xff78b4, 0x47c46a, 0x8f6bff][i], top: ['lamp', 'cap', 'propeller', 'phones', 'spoon'][i], act: 'wait' }) });
-    for (const q of D.lost.list) if (q.p.z > P0.z0) { const s = q.p.x < 0 ? -1 : 1; for (const o of [q.root, ...q.plates.map((p) => p.m)]) half(o, s); if (q.ask.parent === G.root) half(q.ask, s); }
+    for (const q of D.lost.list) if (q.p.z > P0.z0) { const s = q.p.x < 0 ? -1 : 1; for (const o of [q.root, ...q.plates.map((p) => p.m)]) half(o, s); }
     D.pal = makeAlive(G, { off: () => D.over || this.moving(G), puff: () => this.along(G), home: (m) => { const S = STEPS[D.k] || {}, s = SIDE[m]; return S.time != null && TIMES[S.time].at === 'page' && D.ph ? { x: s * P0.page.x, z: P0.page.z - 0.8, r: 0.9 } : S.tickle && m === 'b' ? { x: s * 3, z: -5, r: 0.5 } : null; } });   // (alone the friend is alive: mate.js)
     this.duel(G); D.guide = makeGuide(G, { area: () => 'r', links: {}, goal: (w) => { const g = this.goal(G, w); return g && { stop: 1.4, ...g, in: 'r' }; } });
     D.film = makeFilms(G, D); G.film(D.film.end); D.K.done(); D.K2.done(); G.add(D.K.root); G.add(D.K2.root); G.fold(F); F.calm(D.sky); D.bips.update(1 / 60, { t: 0, people: [G.P.a, G.P.b], cams: window.TT.view().map((v) => v.cam) });   /* (the shapes of the Bips go to the graphics chip behind the card, not with the first picture of the game) */
@@ -198,7 +198,7 @@ export default {
   // the bell = this one!
   ring(G) {
     const D = G.data, S = STEPS[D.k], q = D.q; if (D.ph !== 'ask' || !q || S.time == null) return; const T = D[TIMES[S.time].at], him = D.him, R = q.rows ? q.rows[D.row] : null, ok = check(q, R ? [D.row, answers(q)[D.cur].t] : D.cur); for (const b of T.bells) b.t = 0; G.snd.play('bell'); him.act('ring');
-    if (!ok) { D.tries++; D.ph = 'no'; D.out.push(D.cur); D.tag.mark('wrong'); him.act('no'); G.lose(5, { x: 0, y: 9, z: 3 }); G.snd.play('no'); G.say('ab', 'Not that one!', 1400); G.after(1.2, () => { if (D.ph !== 'no') return; D.ph = 'ask'; this.next(G, 1); this.hear(G); this.cards(G); }); return; }
+    if (!ok) { D.tries++; D.ph = 'no'; D.out.push(D.cur); D.tag.mark('wrong'); him.act('no'); G.lose(5, { x: 0, y: 9, z: 3 }); G.snd.play('no'); nay(G, 'ab', 'Not that one!', 1200); G.after(1.2, () => { if (D.ph !== 'no') return; D.ph = 'ask'; this.next(G, 1); this.hear(G); this.cards(G); }); return; }
     D.tag.mark('right'); D.rt = G.T; G.points((D.tries ? 40 : 70) + (D.tries ? 0 : Math.round(30 * cl((50 - (G.T - D.tq)) / 40))), { x: 0, y: 9, z: 3 });
     if (!R || D.row > 0 || q.rows.length < 2) { this.right(G, R && R.full); return; }   /* (never more than two lines: his face has no more hours for them) */
     // the first line of the page is right: now the other one has the question

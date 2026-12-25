@@ -10,15 +10,15 @@ import * as FUTURE from '/shared/future/future.js?v=1';
 import { place, load, COL, PLACES as P0 } from './cargo.js?v=4';
 import { dress } from './cargodress.js?v=4';
 import { makeFilms, loadFilms } from './cargofilm.js?v=6';
-import { makeLost } from '../lost.js?v=18';
-import { kitGate, plainLight } from '/shared/future/gatekit.js?v=5';
+import { makeLost } from '../lost.js?v=19';
+import { kitGate, plainLight } from '/shared/future/gatekit.js?v=6';
 import { makeGuide } from '/shared/future/guide.js?v=3';
-import { makeAlive } from '/shared/future/mate.js?v=7';
+import { makeAlive } from '/shared/future/mate.js?v=8';
 import { makeBips } from '/shared/future/bips.js?v=1';
 import { makeTeacher } from '/shared/future/teach.js?v=6';
 import { SAVE, store } from '../save.js?v=2';
-import { says, todo, frame, gatePts, faceKey, noNudge } from './calm.js?v=3';
-import { askHtml, askStep, giveOf, sayAsk, showRight, rightIndex, makeTags } from '/shared/future/tasktags.js?v=5';
+import { says, todo, nay, frame, gatePts, faceKey, noNudge } from './calm.js?v=4';
+import { askHtml, askStep, giveOf, sayAsk, showRight, rightIndex, makeTags } from '/shared/future/tasktags.js?v=6';
 import { show } from '/shared/future/show.js?v=4';
 const LAMP = '<svg viewBox="0 0 24 24"><path d="M3 9.500l6-3v11l-6-3zM9 7.500h3l2 4.500-2 4.500H9" fill="currentColor"/><path d="M16.500 12h5M16 7.500l4-2.500M16 16.500l4 2.500" stroke="currentColor" stroke-width="2.400" stroke-linecap="round"/></svg>', MAGNET = '<svg viewBox="0 0 24 24"><path d="M5 3v9a7 7 0 0 0 14 0V3h-4.500v9a2.500 2.500 0 0 1-5 0V3z" fill="none" stroke="currentColor" stroke-width="2.300" stroke-linejoin="round"/><path d="M5 7.500h4.500M14.500 7.500H19" stroke="currentColor" stroke-width="2.300"/></svg>';
 const PI = Math.PI, WHO = ['a', 'b'], USE = 0x2fd8d0, WAY = 0xffc24a, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), sm = (t) => { t = cl(t); return t * t * (3 - 2 * t); }, mix = (a, b, k) => a + (b - a) * k, sg = (x) => (x < 0 ? -1 : 1);
@@ -74,7 +74,7 @@ export default {
     // ---------- the lost Bips, the side contest, the arrows
     const B = D.bips = makeBips({ scene: G.root, W: G.W, low: G.E.low });
     D.lost = makeLost(G, { places: P0.bips, points: [40, 20], secs: 5, van: P0.van, K: D.K2, when: () => G.T > 6 && !this.moving(G) && !D.over && !(D.last.held) && !D.hold.a && !D.hold.b, bip: (i) => B.figure({ size: 2, color: [0xff8f33, 0x2f9bf0, 0xff78b4, 0x47c46a, 0x8f6bff][i], top: ['lamp', 'cap', 'propeller', 'phones', 'spoon'][i], act: 'wait' }) });
-    for (const q of D.lost.list) { const s = sg(q.p.x); for (const o of [q.root, ...q.plates.map((p) => p.m)]) half(o, s); if (q.ask.parent === G.root) half(q.ask, s); }
+    for (const q of D.lost.list) { const s = sg(q.p.x); for (const o of [q.root, ...q.plates.map((p) => p.m)]) half(o, s); }
     this.duel(G, half);
     // alone the friend is alive (mate.js). The box is folded: he stays on his half
     { const to = (m) => !!G.P[m].carry || G.items.some((i) => i.fly && i.fly.w === m); D.pal = makeAlive(G, { off: (m) => this.moving(G) || !!D.hold[m] || D.over, stay: to, puff: () => !D.up, things: (w) => { const j = !D.up && D.k >= 0 && this.role(G, w).d; return j ? j.P.filter((q, n) => q.has && !q.it && !j.tried.has(n)) : null; }, free: (x, z, m) => !D.up || x * sg(G.P[m].pos.x) > 0.7, ask: (w) => { const j = D.k >= 0 && this.role(G, w).d; return j ? (j.how === 'pass' ? { x: P0.scan.x, z: P0.scan.z } : { x: j.side * 7, z: j.mid }) : null; } }); }
@@ -121,7 +121,7 @@ export default {
     if (pass) this.want(G, J); else { J.right = rightIndex(q); J.seat(); } },
   // which parcel is asked now (for the test player; what counts is the text: G.check)
   want(G, J) { J.right = Math.max(0, J.P.findIndex((p) => p.has && G.check(J.q, [J.row, p.text]))); },
-  wrong(G, J, q, at, then) { J.tries++; q.tag.mark('wrong'); G.after(1.1, () => { if (q.has) q.tag.mark(then); }); G.lose(4, at); G.sfx.aww && G.sfx.aww(); G.say('ab', 'Not this one!', 1300); if (G.mode === 'solo' || G.mine(J.how === 'see' ? J.doer : J.reader)) this.hear(J); },
+  wrong(G, J, q, at, then) { J.tries++; q.tag.mark('wrong'); G.after(1.1, () => { if (q.has) q.tag.mark(then); }); G.lose(4, at); G.sfx.aww && G.sfx.aww(); nay(G, 'ab', 'Not this one!'); if (G.mode === 'solo' || G.mine(J.how === 'see' ? J.doer : J.reader)) this.hear(J); },
   // a question for the ear is spoken: when its card comes and after a wrong answer (at the scanner every line is a question of its own)
   hear(J) { if (J.how !== 'pass') { sayAsk(J.q); return; } const R = J.q.rows[J.row]; if (R && R.sound) show.say(R.sound); },
   // who does what now: d = his job with the tool, r = the job he helps with, out = a piece that waits on the road. ALONE the one who is steered does every job, one after the other, and his partner says the question: nobody has to change only to read

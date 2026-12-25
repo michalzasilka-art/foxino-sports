@@ -9,16 +9,16 @@ import { rng, ready } from '../words.js?v=8';
 import { load, place, P7, TINT, at, frame } from './canyonland.js?v=3';
 import { fleet } from './canyoncars.js?v=3';
 import { makeRide } from './mothride.js?v=11';
-import { makeStops } from './canyonstops.js?v=12';
+import { makeStops } from './canyonstops.js?v=13';
 import { makeFilm } from './canyonfilm.js?v=4';
 import { northern, makeLine, sparks, wind, moon, air } from './canyonlight.js?v=3';
 import { makeSong } from '/shared/future/song.js?v=1';
-import { plainLight } from '/shared/future/gatekit.js?v=5';
+import { plainLight } from '/shared/future/gatekit.js?v=6';
 import { makeGuide } from '/shared/future/guide.js?v=3';
 import { makeBips } from '/shared/future/bips.js?v=1';
 import * as FUTURE from '/shared/future/future.js?v=1';
-import { makeLost } from '../lost.js?v=18';
-import { makeAlive, makeLazy } from '/shared/future/mate.js?v=7';
+import { makeLost } from '../lost.js?v=19';
+import { makeAlive, makeLazy } from '/shared/future/mate.js?v=8';
 import { teach7 } from './p7teach.js?v=6';
 const PI = Math.PI, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), sm = (t) => { t = cl(t); return t * t * (3 - 2 * t); }, WHO = ['a', 'b'], SIDE = { a: 1, b: -1 }, svg = (d) => `<svg viewBox="0 0 24 24"><path d="${d}" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const SING = svg('M12 7v11M12 9c-2-5-8-5-8-1 0 4 5 5 8 4M12 9c2-5 8-5 8-1 0 4-5 5-8 4M12 12c-4 0-6 3-5 6 2 1 4-1 5-4M12 12c4 0 6 3 5 6-2 1-4-1-5-4M10 4l2 3 2-3');
@@ -68,7 +68,7 @@ export default {
     D.back.solid.solid = F.mode === 'rest'; D.ride.update(dt); D.stops.update(dt);
     if (F.mode !== 'rest' && D.step !== 7) D.step = [1, 5, 7][F.leg]; if (D.over) D.step = 8;
     // both beside her: all aboard
-    if (G.host && F.mode === 'rest' && D.ready && !D.duel.on && D.step < 7) { const l = P7.legs3[F.leg], v = at(l.from, 0, -P7.legs, V()), m = D.moth.root.position, far = (p) => Math.min(Math.hypot(p.x - v.x, p.z - v.z), Math.hypot(p.x - m.x, p.z - m.z)), near = WHO.every((w) => !P[w].out && !P[w].pull && far(P[w].pos) < 3.9 && Math.abs(P[w].pos.y - v.y) < 2.6); D.stand = near ? (D.stand || 0) + dt : 0; if (D.stand > 0.35 && D.sent['b' + F.leg] == null) { D.sent['b' + F.leg] = T; G.emit('board', { leg: F.leg }); } }
+    if (G.host && F.mode === 'rest' && D.ready && !D.duel.on && D.step < 7) { const l = P7.legs3[F.leg], v = at(l.from, 0, -P7.legs, V()), m = D.moth.root.position, far = (p) => Math.min(Math.hypot(p.x - v.x, p.z - v.z), Math.hypot(p.x - m.x, p.z - m.z)), here = (w, r) => !P[w].out && !P[w].pull && far(P[w].pos) < r && Math.abs(P[w].pos.y - v.y) < 2.6; D.alone = G.mode === 'solo' && here(G.active, 3.9) ? (D.alone || 0) + dt : 0; const near = WHO.every((w) => here(w, D.alone > 6 && w !== G.active ? 8 : 3.9)); /* (alone: the friend walks up to her like the player; only when the player has stood there for 6 s she takes him from 8 m too) */ D.stand = near ? (D.stand || 0) + dt : 0; if (D.stand > 0.35 && D.sent['b' + F.leg] == null) { D.sent['b' + F.leg] = T; D.alone = 0; G.emit('board', { leg: F.leg }); } }
     D.lost.tick(dt); this.words(G); D.pal();
   },
   words(G) {
