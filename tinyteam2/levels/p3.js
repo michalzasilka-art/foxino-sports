@@ -147,7 +147,7 @@ export default {
         else if (d) G.tell(w, d.how === 'pass' ? `Throw it to {${o}}: <b>GRAB</b>` : `Go there: <b>${tool}</b>`, { tag: `ASK ${N}: WHICH ONE?` });
         else if (out) G.tell(w, 'There it is! <b>Take it!</b>'); else G.tell(w, null); } return; }
     if (S.rope != null) for (const w of WHO) G.tell(w, `Take a rope: <b>GRAB</b>`, { tag: 'TOGETHER!' });
-    else if (S.big) for (const w of WHO) G.tell(w, `Take the big box: <b>GRAB</b>`, { tag: 'TOGETHER!' }); else for (const w of WHO) G.tell(w, null); },
+    else if (S.big) { const L = D.last; for (const w of WHO) G.tell(w, L.up ? 'Carry it together!' : L.by.includes(w) ? `Hold it! {${G.other(w)}} is coming.` : `Take the big box: <b>GRAB</b>`, { tag: 'TOGETHER!' }); }   /* (who has it does not read GRAB any more: a child who pressed it once more let go before the friend was there) */ else for (const w of WHO) G.tell(w, null); },
 
   // how many metres along the tape he is away from where he sees the places on the wall well (1 to 12 m before their middle)
   sees(j, p) { const d = j.mid - p.z; return d < 1.2 ? 1.2 - d : d > 12 ? d - 12 : 0; },
@@ -188,6 +188,7 @@ export default {
     if (S.jobs && S.jobs[0] === 2 && G.host && D.pass.state === 'on' && T - (D.scanS || -9) > 1.2) for (const w of WHO) { const it = P[w].carry; if (it && it.data.i != null && Math.hypot(P[w].pos.x - P0.scan.x, P[w].pos.z - P0.scan.z) < 2.6) { D.scanS = T; G.emit('scan', { id: it.id }); } }
     // near a rope: his hand button shines
     if (S.rope != null) for (const w of WHO) { const p = P[w].pos, on = !!D.hold[w] || !mov && Math.min(Math.hypot(p.x - P0.rope, p.z - P0.ropes[S.rope]), Math.hypot(p.x + P0.rope, p.z - P0.ropes[S.rope])) < 3.3; if (on !== !!D.hand[w]) { D.hand[w] = on; G.hot(w, 'grab', on); } } else for (const w of WHO) if (D.hand[w]) { D.hand[w] = false; G.hot(w, 'grab', false); }
+    if (S.big && !mov) { const n = D.last.by.length + (D.last.up ? 9 : 0); if (n !== D.byN) { D.byN = n; this.cards(G); } }
     if (S.big) D.last.r = 1 + 1.1 * (D.up ? sm((T - D.upT) / SECS) : 0);   /* (the box is folded: one goes on each half, further apart) */
     D.lost.tick(dt); if (!G.host) return;
     // the questions of this step, once: on the first visit two answers only, the right one is near
