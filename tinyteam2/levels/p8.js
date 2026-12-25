@@ -112,7 +112,7 @@ export default {
     D.lost = makeLost(G, { places: P0.bips, points: [40, 20], secs: 5, van: P0.van, K: D.K2, when: () => G.T > 4 && !this.moving(G) && !D.over && !D.up && bipOK(), off: () => !bipOK(), bip: (i) => B.figure({ size: 2, color: [0xff8f33, 0x2f9bf0, 0xff78b4, 0x47c46a, 0x8f6bff][i], top: ['lamp', 'cap', 'propeller', 'phones', 'spoon'][i], act: 'wait' }) });
     for (const q of D.lost.list) if (q.p.z > P0.z0) { const s = q.p.x < 0 ? -1 : 1; for (const o of [q.root, ...q.plates.map((p) => p.m)]) half(o, s); }
     D.pal = makeAlive(G, { off: () => D.over || this.moving(G), puff: () => this.along(G), home: (m) => { const S = STEPS[D.k] || {}, s = SIDE[m]; return S.time != null && TIMES[S.time].at === 'page' && D.ph ? { x: s * P0.page.x, z: P0.page.z - 0.8, r: 0.9 } : S.tickle && m === 'b' ? { x: s * 3, z: -5, r: 0.5 } : null; } });   // (alone the friend is alive: mate.js)
-    this.duel(G); D.guide = makeGuide(G, { area: () => 'r', links: {}, goal: (w) => { const g = this.goal(G, w); return g && { stop: 1.4, ...g, in: 'r' }; } });
+    this.duel(G); D.guide = makeGuide(G, { area: () => 'r', links: {}, doors: () => [D.gate.T], goal: (w) => { const g = this.goal(G, w); return g && { stop: 1.4, ...g, in: 'r' }; } });
     D.film = makeFilms(G, D); G.film(D.film.end); D.K.done(); D.K2.done(); G.add(D.K.root); G.add(D.K2.root); G.fold(F); F.calm(D.sky); D.bips.update(1 / 60, { t: 0, people: [G.P.a, G.P.b], cams: window.TT.view().map((v) => v.cam) });   /* (the shapes of the Bips go to the graphics chip behind the card, not with the first picture of the game) */
   },
   // the side contest on the platform: golden nuts pop up everywhere
