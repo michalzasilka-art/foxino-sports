@@ -189,8 +189,8 @@ export default {
   goal(G, w) {
     const D = G.data, S = SIDE[w], at = (x, z, stop = 0.8) => { const f = D.F.flat(S, V(x, S > 0 ? 0 : -0.7, z)); return { x: f.x, z: f.z, in: 'c', stop }; }, to = (p, stop = 0.8) => ({ x: p.x, z: p.z, in: 'c', stop }); if (D.seat[w]) return null; const up = this.climbs(D, G, w); if (up) return G.P[w].pos.y > 0.4 && G.P[w].pos.z > up.z - 1.3 ? null : at(P1.pins[up.right], up.z, 1);
     if (D.step < 2) { const r = D.pinRows[D.step]; return r.w === w || G.mode === 'solo' ? at(-52, r.z - 2.4, 1) : null; }
-    if (D.step === 2 || D.step === 5) return to(D.pads[w][D.step === 2 ? 0 : 1].position);
-    if (D.step === 4) { const c = G.P[w].carry && D.cubes.find((x) => x.it === G.P[w].carry); if (c) { const q = this.gate2(w); return c.state === 'over' ? at(q.x, q.z, 1) : at(...P2.flap[w], 1); } const m = D.cubes.find((x) => x.state === 'over' && x.of === w); if (m) return to(m.it.pos, 0.9); const L = this.asked(D, G, w); return L.length ? at(this.middle(L), P2.cubeZ, 3) : null; }
+    if (D.step === 2 || D.step === 5) return to(D.pads[w][D.step === 2 ? 0 : 1].position, 0.5);   // (the arrow goes out about 0.8 m before `stop`: the place itself must count from further away, or he stands before it and nothing happens)
+    if (D.step === 4) { const c = G.P[w].carry && D.cubes.find((x) => x.it === G.P[w].carry); if (c) { const q = this.gate2(w); return c.state === 'over' ? at(q.x, q.z, 0.5) : at(...P2.flap[w], 0.5); } const m = D.cubes.find((x) => x.state === 'over' && x.of === w); if (m) return to(m.it.pos, 0.9); const L = this.asked(D, G, w); return L.length ? at(this.middle(L), P2.cubeZ, 3) : null; }
     if (D.step === 7 && D.arms.state === 'turn') return to(D.lever[w].mesh.position, 0.8);
     return null;
   },
@@ -232,7 +232,7 @@ export default {
   cubeStep(G, D, dt) {
     for (const w of WHO) {
       const f = D.flaps[w], it0 = G.P[w].carry, c0 = it0 && D.cubes.find((c) => c.it === it0), p = G.P[w].pos;
-      if (c0 && (G.mode === 'solo' || G.moves(w))) { if (c0.state === 'home' && f.t < 0 && Math.hypot(p.x - f.flat.x, p.z - f.flat.z) < 1.7 && G.T - (f.sent || -9) > 0.8) { f.sent = G.T; G.emit('flap', { w, id: it0.id }); } if (c0.state === 'over' && c0.of === w) { const q = this.gate2(w), g = D.F.flat(SIDE[w], V(q.x, SIDE[w] > 0 ? 0 : -0.7, q.z)); if (Math.hypot(p.x - g.x, p.z - g.z) < 1.5 && G.T - (f.sl || -9) > 0.8) { f.sl = G.T; G.emit('load', { w, id: it0.id }); } } }
+      if (c0 && (G.mode === 'solo' || G.moves(w))) { if (c0.state === 'home' && f.t < 0 && Math.hypot(p.x - f.flat.x, p.z - f.flat.z) < 2.2 && G.T - (f.sent || -9) > 0.8) { f.sent = G.T; G.emit('flap', { w, id: it0.id }); } if (c0.state === 'over' && c0.of === w) { const q = this.gate2(w), g = D.F.flat(SIDE[w], V(q.x, SIDE[w] > 0 ? 0 : -0.7, q.z)); if (Math.hypot(p.x - g.x, p.z - g.z) < 2 && G.T - (f.sl || -9) > 0.8) { f.sl = G.T; G.emit('load', { w, id: it0.id }); } } }
       if (f.t < 0) continue; f.t += dt; const c = f.c, it = c.it;
       if (!f.ok) { f.g.rotation.x = 0.35 * Math.sin(f.t * 22) * Math.exp(-f.t * 4); if (f.t > 0.4 && !f.home) { f.home = true; it.to(it.home, 0.9, 2.6); } if (f.t > 1.5) { f.t = -1; f.home = false; f.g.rotation.x = 0; it.locked = !it.mesh.visible; c.state = 'home'; } continue; }
       // the plate turns over once, the cube goes down here and comes up there
