@@ -8,10 +8,10 @@
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { rng, ready } from '../words.js?v=8';
 import { sign, askHtml, pieces, told, hear, esc, gateEyes, makeLit, makeBlocked } from './taskview.js?v=5';
-import { WHO as NAMES } from '../ui.js?v=19';
+import { WHO as NAMES } from '../ui.js?v=20';
 import { place, load, P5, TINT, LOOK } from './sealand.js?v=3';
 import { shade } from './seareef.js?v=1';
-import { makeRide } from './searide.js?v=13';
+import { makeRide } from './searide.js?v=14';
 import { ACT } from './seawhale.js?v=3';
 import { makeLife } from './sealife.js?v=1';
 import { makeFilms } from './seafilm.js?v=6';

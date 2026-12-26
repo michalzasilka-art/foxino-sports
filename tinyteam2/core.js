@@ -16,13 +16,13 @@ import { sfx, unlock, isMuted, setMuted } from '/penalty/sound.js';
 import { mergeGeometries } from '/penalty/lib/BufferGeometryUtils.js?v=2';
 import { ROOMS } from './rooms.js?v=3';
 import { makeWorld, MOVE } from '/shared/future/phys.js?v=2';
-import { makeInput, KEYS } from './input.js?v=8';
+import { makeInput, KEYS } from './input.js?v=9';
 import { makeNet } from './net.js?v=10';
 import { makeHome } from './home.js?v=2';
-import { makeHud, makeRoomScreen, WHO, FACE, STAR, esc, named } from './ui.js?v=19';
+import { makeHud, makeRoomScreen, WHO, FACE, STAR, esc, named } from './ui.js?v=20';
 import { PAIR } from '/shared/future/heroes.js?v=1';
 import { makeFigures } from '/shared/future/figs.js?v=6';
-import { makeGate, makeDuel, makeSign, makeWall } from './play.js?v=24';
+import { makeGate, makeDuel, makeSign, makeWall } from './play.js?v=25';
 import { makeScatter } from '/shared/future/scatter.js?v=1';
 import { makeHandSign } from '/shared/future/handsign.js?v=1';
 import { firstPage, isFirst } from '/shared/future/firstpage.js?v=1';
@@ -36,11 +36,11 @@ import { makeDay, dress as dressDay, LIGHT as LIGHT2 } from '/shared/future/futu
 import { setGame } from '/shared/future/host.js?v=1';
 import './days.js?v=3';
 import { skin } from './skin.js?v=3';
-import { LEVELS, MAPFILE, bring } from './levels.js?v=36';
+import { LEVELS, MAPFILE, bring } from './levels.js?v=37';
 import { SAVE, store } from './save.js?v=2';
 import { makeSound } from './sound.js?v=4';
 import { ahead } from '/shared/future/packed.js?v=1';   // (all models come packed)
-import AHEAD from './ahead.js?v=16';   // (what each planet needs: written by tests/ahead.cjs)
+import AHEAD from './ahead.js?v=17';   // (what each planet needs: written by tests/ahead.cjs)
 
 const $ = (id) => document.getElementById(id), V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a, b) => Math.max(a, Math.min(b, v)), QS = new URLSearchParams(location.search), FAST = QS.get('fast') === '1', HOLD = QS.get('hold') === '1', TAU = Math.PI * 2, PEOPLE = ['a', 'b'];
 const turnTo = (a, b) => { let d = (b - a) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; }, other = (w) => (w === 'a' ? 'b' : 'a'), num = (v, n = 3) => +(+v).toFixed(n), sum = (o) => Object.values(o).reduce((a, b) => a + b, 0);
@@ -401,6 +401,8 @@ const OWN = { t: 0, key: SAVE.own, save() { OWN.t = 12; if (S.mode === 'room' ||
   get() { try { const r = JSON.parse(sessionStorage.getItem(OWN.key) || 'null'); return r && Date.now() - r.at < 18e5 && LEVELS.some((l) => l.id === r.q.id) ? r : null; } catch (e) { return null; } },
   on(r = OWN.get()) { if (!r) return; S.mode = r.mode; S.active = 'a'; S.me = 'ab'; S.names = { ...WHO }; HUD.names(S.names); open(r.q.id, r.q.seed, r.q.n, r.q); } };
 addEventListener('pagehide', () => OWN.save()); document.addEventListener('visibilitychange', () => { if (document.hidden) OWN.save(); });
+// a phone takes the graphics away (too little memory, another app in front) and sometimes does not give it back: then the last picture stands there for ever and nobody moves. After 4 s the page is loaded anew: PLAY says GO ON, a room comes back by itself (both are saved at pagehide)
+{ let t = 0; const gone = () => { const g = renderer.getContext(); return !!g && g.isContextLost(); }, look = () => { clearTimeout(t); if (gone() && !document.hidden) t = setTimeout(() => { if (gone() && !document.hidden) location.reload(); }, 4000); }; renderer.domElement.addEventListener('webglcontextlost', look); document.addEventListener('visibilitychange', look); }
 async function relive(q, n) {
   const was = [], loops = {}, gone = [], lastT = q.log.length ? q.log[q.log.length - 1][1] : 0, dumb = (o) => { for (const k of Object.keys(o)) if (typeof o[k] === 'function' && !/^(warm|clear|update|early|music)$/.test(k)) { const f = o[k]; was.push(() => { o[k] = f; }); o[k] = k === 'loop' ? (name, ...r) => { loops[name] = r; } : () => undefined; } }, say = HUD.say, banner = E.banner, mine = S.mode === 'room' ? [S.me] : PEOPLE;
   S.redo = []; S.wonOld = false; E.hold = true; for (const o of [FX, sfx, SND]) dumb(o); HUD.say = E.banner = () => {}; was.push(() => { HUD.say = say; E.banner = banner; });
@@ -520,7 +522,7 @@ function frame(dt, rdt) {
   IN.read(S.mode === 'solo' ? [S.active] : S.mode === 'room' ? [S.me] : PEOPLE, S.mode === 'split'); if (tapT > 0) { tapT -= rdt; for (const w of S.mode === 'solo' ? [S.active] : S.mode === 'room' ? [S.me] : PEOPLE) IN[w].jump = true; } if (GOING !== (S.phase === 'play' || (S.phase === 'map' && !!MAP))) document.body.classList.toggle('tt-go', GOING = !GOING); { const wd = !!(S.wide && S.wide.on !== false); if (wd !== WIDE) document.body.classList.toggle('tt-wide', WIDE = wd); } if (IN.swap) { IN.swap = false; swap(); } talk(rdt); if (day) { if (S.phase !== 'menu') DAY.update(dt, [here('a'), here('b')]); } else WD.update(rdt); FX.update(dt); if (!day && (S.phase !== 'map' || !MAP)) NIGHT.update(rdt, S.phase === 'map' ? null : P);
   if (S.phase === 'map') { if (MAP) { MAP.update(dt, S.mode === 'room' ? (NET.host ? { [S.me]: IN[S.me], [other(S.me)]: FARIN } : null) : S.mode === 'split' ? { a: IN.a, b: IN.b } : { a: IN[S.active], b: FARIN }); if (MAP.near !== near0 && (near0 = MAP.near)) soon(near0.id); if (GO) { const id = GO; GO = null; onPlay(id); } } /* (the level opens when the map is done with this picture: its lens would stay otherwise) */ else E.cam(V3(0, 3.4, -11), V3(0, 1, 0), 4, 50); return; }
   if (S.phase === 'menu') { idle(rdt); return; } const D = S.level; if (!D || S.phase === 'build') return; if (S.phase === 'play' || S.film) S.T += dt; if (S.phase === 'play' && !S.paused) S.left = Math.max(0, S.left - dt); W.clock(S.T); movers();
-  for (const w of PEOPLE) player(w, dt); flush(); items(dt); if (S.phase === 'play') { zones(); lost(dt); for (const g of G._gates) g._tick(dt, rdt); for (const d of G._duels) d._tick(dt, rdt); for (let i = 0; i < G.later.length; i++) if (S.T >= G.later[i].t) { const z = G.later.splice(i--, 1)[0]; if (!z.host || host()) run(z.f); } if (D.update) run(D.update, G, dt); flush(); if (S.mode === 'solo') { helps(dt); mates(); along(dt); lone(); } }
+  for (const w of PEOPLE) player(w, dt); if (IN.touch) { const w = S.mode === 'room' ? S.me : S.active, p = P[w], dead = !!S.film || p.frozen; IN.guide(rdt, { dead, can: S.phase === 'play' && S.mode !== 'split' && !dead && !p.held && !p.pull && !p.out && !TURN.moving && !TURN.busy(w), v: Math.hypot(p.vel.x, p.vel.z) }); }   /* (the hand on the stick until he has gone: input.js) */ flush(); items(dt); if (S.phase === 'play') { zones(); lost(dt); for (const g of G._gates) g._tick(dt, rdt); for (const d of G._duels) d._tick(dt, rdt); for (let i = 0; i < G.later.length; i++) if (S.T >= G.later[i].t) { const z = G.later.splice(i--, 1)[0]; if (!z.host || host()) run(z.f); } if (D.update) run(D.update, G, dt); flush(); if (S.mode === 'solo') { helps(dt); mates(); along(dt); lone(); } }
   if (S.phase === 'play' && (OWN.t -= rdt) < 0) OWN.save(); if (S.phase === 'play') SND.mood({ beat: S.left < 30 ? 1 : 0.4 }); if (S.phase === 'end') { S.endT -= rdt; if (S.endT <= 0) result(); } if (S.phase !== 'play') for (const v of VIEWS) { v.yaw += turnTo(v.yaw, v.last ?? v.yaw) * (1 - Math.exp(-2.2 * rdt)); v.free = 1; } drift(rdt); if (TURN.on) { TURN.update(dt); for (const it of G.items) TURN.item(it, P); } for (const v of VIEWS) { const q = TURN.on && !S.film && !S.wide ? TURN.show(v.who) : null; HUD.still(v.who, q ? q.frame : 0, q ? q.cover : 0); } if (!S.film) { for (const v of VIEWS) { lens(v, rdt); if (TURN.on) TURN.lens(v.cam, v.who, v.fl); } wideLens(rdt); }
   figures(dt, rdt); if (D.draw) run(D.draw, G, rdt); if (G._scat.length) { const l = lensesNow().map((v) => v.cam); for (const q of G._scat) q.update(rdt, [P.a, P.b], l); } if (S.film) shoot(VIEWS[0], rdt); labels(rdt); HUD.time(S.left); HUD.tick(); for (const w of ['a', 'b']) { const R = S.phase === 'play' && !S.film && G.guideWay ? G.guideWay(w) : null; HUD.way(w, !!R && R.length > 6); } if (BIGS && (S.phase !== 'play' || performance.now() > BIGS[0])) BIGS = null; else if (BIGS && !HUD.open()) G.big(...BIGS.slice(1)); E.focusAt.copy(S.film ? S.film.at : S.wide && S.wide.k > 0.5 ? S.wide.at : here(VIEWS[0].who)); if (S.phase === 'play' && S.left <= 0 && host()) finish(false); }
 

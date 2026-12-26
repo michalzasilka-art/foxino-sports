@@ -7,7 +7,7 @@
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { rng, ready } from '../words.js?v=8';
 import { sign, html, text, pairOk, told, mix, gateEyes, makeLit } from './taskview.js?v=5';
-import { board } from '../things.js?v=22';
+import { board } from '../things.js?v=23';
 import * as FUTURE from '/shared/future/future.js?v=1';
 import { place, load, laneY, LOOK, PLACES as P0, F1, F2, Z0, USE, WAY } from './zipland.js?v=6';
 import { makeLost } from '../lost.js?v=20';

@@ -6,7 +6,7 @@
 //   ALONE nobody has to change the face: the one who is played reads the question and all words and answers, on the side where he stands; the friend turns the lamp off, takes his lantern, runs over her back, holds the button, runs over the buses and jumps by himself (.friend)
 //   D.stops = makeStops(G, D, cards)   .update(dt)  .draw(rdt, t)  .rest() = where the moth is while nobody flies  .cards()  .say(w) = the hint  .goal(w)
 import * as THREE from '/penalty/lib/three.module.min.js';
-import { WHO as NAMES } from '../ui.js?v=19';
+import { WHO as NAMES } from '../ui.js?v=20';
 import { rng } from '../words.js?v=8';
 import { sign, text, askHtml, pieces, given, told, hear, esc, makeLit } from './taskview.js?v=5';
 import * as FUTURE from '/shared/future/future.js?v=1';

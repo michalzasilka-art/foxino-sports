@@ -5,7 +5,7 @@
 // D.words[n] = the question (T of wordpick.js), D.wordDraw(rdt) in every picture: only the place of the step is drawn
 import * as THREE from '/penalty/lib/three.module.min.js';
 import { wordPick, tint } from '/shared/future/wordpick.js?v=8';
-import { plain } from '../play.js?v=24';
+import { plain } from '../play.js?v=25';
 import { PLACES as P0 } from './clockwork.js?v=4';
 import { nay } from './calm.js?v=4';
 export { tint };

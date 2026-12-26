@@ -15,13 +15,13 @@ import { sfx, unlock, isMuted, setMuted } from '/penalty/sound.js';
 import { mergeGeometries } from '/penalty/lib/BufferGeometryUtils.js';
 import { ROOMS } from './rooms.js?v=3';
 import { makeWorld, MOVE } from './phys.js?v=1';
-import { makeInput, KEYS } from './input.js?v=3';
+import { makeInput, KEYS } from './input.js?v=4';
 import { makeNet } from './net.js?v=5';
-import { makeHud, makeRoomScreen, WHO, FACE, STAR, esc } from './ui.js?v=7';
+import { makeHud, makeRoomScreen, WHO, FACE, STAR, esc } from './ui.js?v=8';
 import { makeFigures } from './figs.js?v=3';
-import { makeGate, makeDuel, makeSign, makeWall } from './play.js?v=10';
+import { makeGate, makeDuel, makeSign, makeWall } from './play.js?v=11';
 import { startScene, AREA } from './start.js?v=5';
-import { LEVELS, MAPFILE } from './levels.js?v=15';
+import { LEVELS, MAPFILE } from './levels.js?v=16';
 import { makeSound } from './sound.js?v=4';
 
 const $ = (id) => document.getElementById(id), V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a, b) => Math.max(a, Math.min(b, v)), QS = new URLSearchParams(location.search), FAST = QS.get('fast') === '1', HOLD = QS.get('hold') === '1', TAU = Math.PI * 2, PEOPLE = ['a', 'b'];
@@ -345,7 +345,7 @@ function frame(dt, rdt) {
   IN.read(S.mode === 'solo' ? [S.active] : S.mode === 'room' ? [S.me] : PEOPLE, S.mode === 'split'); if (tapT > 0) { tapT -= rdt; for (const w of S.mode === 'solo' ? [S.active] : S.mode === 'room' ? [S.me] : PEOPLE) IN[w].jump = true; } if (GOING !== (S.phase === 'play' || (S.phase === 'map' && !!MAP))) document.body.classList.toggle('tt-go', GOING = !GOING); if (IN.swap) { IN.swap = false; swap(); } talk(rdt); WD.update(rdt); FX.update(dt); if (S.phase !== 'map' || !MAP) NIGHT.update(rdt, S.phase === 'map' ? null : P);
   if (S.phase === 'map') { if (MAP) { MAP.update(dt, S.mode === 'room' ? (NET.host ? { [S.me]: IN[S.me], [other(S.me)]: FARIN } : null) : S.mode === 'split' ? { a: IN.a, b: IN.b } : { a: IN[S.active], b: FARIN }); if (GO) { const id = GO; GO = null; onPlay(id); } } /* (the level opens when the map is done with this picture: its lens would stay otherwise) */ else E.cam(V3(0, 3.4, -11), V3(0, 1, 0), 4, 50); return; }
   if (S.phase === 'menu') { idle(rdt); return; } const D = S.level; if (!D || S.phase === 'build') return; if (S.phase === 'play' || S.film) S.T += dt; if (S.phase === 'play' && !S.paused) S.left = Math.max(0, S.left - dt); W.clock(S.T); movers();
-  for (const w of PEOPLE) player(w, dt); flush(); items(dt); if (S.phase === 'play') { zones(); for (const g of G._gates) g._tick(dt, rdt); for (const d of G._duels) d._tick(dt, rdt); for (let i = 0; i < G.later.length; i++) if (S.T >= G.later[i].t) run(G.later.splice(i--, 1)[0].f); if (D.update) run(D.update, G, dt); flush(); }
+  for (const w of PEOPLE) player(w, dt); if (IN.touch) { const p = P[S.mode === 'room' ? S.me : S.active], dead = !!S.film || p.frozen; IN.guide(rdt, { dead, can: S.phase === 'play' && S.mode !== 'split' && !dead && !p.held && !p.pull && !p.out, v: Math.hypot(p.vel.x, p.vel.z) }); }   /* (the hand on the stick until he has gone: input.js) */ flush(); items(dt); if (S.phase === 'play') { zones(); for (const g of G._gates) g._tick(dt, rdt); for (const d of G._duels) d._tick(dt, rdt); for (let i = 0; i < G.later.length; i++) if (S.T >= G.later[i].t) run(G.later.splice(i--, 1)[0].f); if (D.update) run(D.update, G, dt); flush(); }
   if (S.phase === 'play') SND.mood({ beat: S.left < 30 ? 1 : 0.4 }); if (S.phase === 'end') { S.endT -= rdt; if (S.endT <= 0) result(); } if (S.phase !== 'play') for (const v of VIEWS) { v.yaw += turnTo(v.yaw, v.last ?? v.yaw) * (1 - Math.exp(-2.2 * rdt)); v.free = 1; } if (!S.film) for (const v of VIEWS) lens(v, rdt);
   figures(dt, rdt); if (D.draw) run(D.draw, G, rdt); if (S.film) shoot(VIEWS[0], rdt); labels(rdt); HUD.time(S.left); E.focusAt.copy(S.film ? S.film.at : P[VIEWS[0].who].pos); if (S.phase === 'play' && S.left <= 0 && host()) finish(false); }
 
